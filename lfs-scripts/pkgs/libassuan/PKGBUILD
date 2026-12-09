@@ -1,0 +1,57 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libassuan"
+pkgver="3.0.2"
+pkgrel="1"
+pkgdesc="${pkgname} ${pkgver}"
+arch=('x86'
+      'x86_64')
+url="https://www.gnupg.org/ftp/gcrypt"
+license=('GPLv3'
+         'LGPLv2.1')
+groups=('core')
+depends=('glibc'
+         'libgpg-error')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'inetutils'
+             'make'
+             'readline'
+             'sed')
+optdepends=('texlive')
+source=('https://www.gnupg.org/ftp/gcrypt/libassuan/libassuan-3.0.2.tar.bz2')
+md5sums=('c6f1bf4bd2aaa79cd1635dcc070ba51a')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr
+  make
+
+  # Build the documenatation
+  make -C doc html
+  makeinfo --html --no-split -o doc/assuan_nochunks.html doc/assuan.texi
+  makeinfo --plaintext       -o doc/assuan.txt           doc/assuan.texi
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR="${pkgdir}/" install
+
+  # Install documentation
+  install -vdm755 ${pkgdir}/usr/share/doc/libassuan-${pkgver}/html
+  install -vm644  doc/assuan.html/* \
+                  ${pkgdir}/usr/share/doc/libassuan-${pkgver}/html
+  install -vm644  doc/assuan_nochunks.html \
+                  ${pkgdir}/usr/share/doc/libassuan-${pkgver}
+  install -vm644  doc/assuan.{txt,texi} \
+                  ${pkgdir}/usr/share/doc/libassuan-${pkgver}
+}

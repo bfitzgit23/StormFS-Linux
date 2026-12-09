@@ -1,0 +1,61 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="man-db"
+pkgver="2.13.3"
+pkgrel="1"
+pkgdesc="The Man-DB package contains programs for finding and viewing man pages."
+arch=('x86'
+      'x86_64')
+url="https://www.nongnu.org/man-db/"
+license=('GPLv2'
+         'LGPLv2.1')
+groups=('core')
+depends=('bash'
+         'gdbm'
+         'groff'
+         'glibc'
+         'gzip'
+         'less'
+         'libpipeline'
+         'zlib'
+         'rootfs')
+makedepends=('binutils'
+             'bzip2'
+             'coreutils'
+             'flex'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'pkgconf'
+             'sed'
+             'xz')
+checkdepends=('util-linux')
+optdepends=('libseccomp')
+source=('https://download.savannah.gnu.org/releases/man-db/man-db-2.13.3.tar.xz')
+md5sums=('5bb8a42b509c0ad84a1d284a2f382c89')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr                         \
+            --docdir=/usr/share/doc/man-db-2.13.3 \
+              --sysconfdir=/etc                     \
+              --disable-setuid                      \
+              --enable-cache-owner=bin              \
+              --with-browser=/usr/bin/lynx          \
+              --with-vgrind=/usr/bin/vgrind         \
+              --with-grap=/usr/bin/grap             \
+              --with-systemdtmpfilesdir=            \
+              --with-systemdsystemunitdir=
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

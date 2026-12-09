@@ -1,0 +1,84 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="tcl"
+pkgver="8.6.18"
+pkgrel="1"
+pkgdesc="The Tcl package contains the Tool Command Language, a robust general-purpose scripting language."
+arch=('x86'
+      'x86_64')
+url="https://tcl.sourceforge.net/"
+license=('UC-Regents3C')
+groups=('core')
+options=('staticlibs')
+depends=('glibc'
+         'zlib')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'grep'
+             'make'
+             'sed')
+source=('https://downloads.sourceforge.net/tcl/tcl8.6.18-src.tar.gz'
+        'https://downloads.sourceforge.net/tcl/tcl8.6.18-html.tar.gz')
+md5sums=('acfe0c9f7d0c626ecf026e834a888da6'
+         '54d1ff0f5eee4e81e5cdaa4baa343397')
+    
+noextract=("${pkgname}${pkgver}-html.tar.gz")
+
+_tdbc="1.1.10"
+_itcl="4.3.2"
+_ver="8.6"
+
+build() {
+  cd "${srcdir}/tcl${pkgver}"
+  SRCDIR=$(pwd)
+  cd unix
+  ./configure --prefix=/usr           \
+              --mandir=/usr/share/man \
+              --disable-rpath
+
+  make
+
+  sed -e "s|${SRCDIR}/unix|/usr/lib|" \
+      -e "s|${SRCDIR}|/usr/include|"  \
+      -i tclConfig.sh
+
+  sed -e "s|${SRCDIR}/unix/pkgs/tdbc${_tdbc}|/usr/lib/tdbc${_tdbc}|" \
+      -e "s|${SRCDIR}/pkgs/tdbc${_tdbc}/generic|/usr/include|"       \
+      -e "s|${SRCDIR}/pkgs/tdbc${_tdbc}/library|/usr/lib/tcl8.6|"    \
+      -e "s|${SRCDIR}/pkgs/tdbc${_tdbc}|/usr/include|"               \
+      -i "pkgs/tdbc${_tdbc}/tdbcConfig.sh"
+
+  sed -e "s|${SRCDIR}/unix/pkgs/itcl${_itcl}|/usr/lib/itcl${_itcl}|" \
+      -e "s|${SRCDIR}/pkgs/itcl${_itcl}/generic|/usr/include|"       \
+      -e "s|${SRCDIR}/pkgs/itcl${_itcl}|/usr/include|"               \
+      -i "pkgs/itcl${_itcl}/itclConfig.sh"
+}
+
+check() {
+  cd "${srcdir}/tcl${pkgver}/unix"
+  make test
+}
+
+package() {
+  cd "${srcdir}/tcl${pkgver}/unix"
+  make DESTDIR="${pkgdir}" install
+
+  # Make the installed library writable so that it can be stirpped
+  chmod -v u+w "${pkgdir}/usr/lib/libtcl${_ver}.so"
+
+  # Install the headers
+  make DESTDIR="${pkgdir}" install-private-headers
+
+  # Create the normal tclsh link
+  ln -sfv "tclsh${_ver}" "${pkgdir}/usr/bin/tclsh"
+
+  # Rename a man page that conflicts with a Perl man page
+  mv -v "${pkgdir}"/usr/share/man/man3/{,Tcl_}Thread.3
+
+  # Install the documentation
+  tar -xf "${srcdir}/${pkgname}${pkgver}-html.tar.gz" --strip-components=1
+  mkdir -pv "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+  cp -rv    ./html/* "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+}

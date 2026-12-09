@@ -1,0 +1,61 @@
+#!/bin/sh -e
+#
+# mkpkg - build one LFS PKGBUILD, add it to the local pacman repository and
+#         install it.  This follows the procedure in the LFS (w/Pacman) book:
+#         makepkg runs as the unprivileged "pacman" user, the package is added
+#         to /srv/pacman/repos/lfs and then installed with pacman.
+#
+# usage: mkpkg <directory containing PKGBUILD> [pacman options]
+#
+
+REPO=/srv/pacman/repos/lfs
+DB=$REPO/lfs.db.tar.xz
+SRCREPO=/srv/pacman/source/lfs
+BUILD=/sources
+
+dir=$1
+[ -n "$dir" ] || { echo "usage: mkpkg <pkgbuild dir> [pacman options]" >&2; exit 1; }
+shift
+dir=$(cd "$dir" && pwd)
+[ -f "$dir/PKGBUILD" ] || { echo "mkpkg: no PKGBUILD in $dir" >&2; exit 1; }
+
+name=$(basename "$dir")
+build=$BUILD/$name
+
+# The build user must exist and own the build tree.
+id pacman >/dev/null 2>&1 || \
+	useradd -r -m -d /home/pacman -s /bin/bash -g users pacman
+
+rm -rf "$build"
+mkdir -p "$build"
+cp -a "$dir/." "$build/" 2>/dev/null || cp -a "$dir"/* "$build/"
+[ -d "$REPO" ] || mkdir -p "$REPO"
+[ -d "$SRCREPO" ] || mkdir -p "$SRCREPO"
+
+# The pacman PKGBUILD lists /etc/pacman.conf and /etc/makepkg.conf as
+# sources; they are copied here as plain files, as the book does.
+for f in pacman.conf makepkg.conf; do
+	if grep -q "\b$f\b" "$dir/PKGBUILD"; then
+		cp -f "/sources/lfs-scripts/files/$f" "$build/$f" 2>/dev/null || true
+	fi
+done
+
+chown -R root:pacman "$build"
+chmod 2775 "$build"
+chmod 664 "$build/PKGBUILD"
+
+echo "mkpkg: building $name"
+su pacman -s /bin/sh -c "cd $build && makepkg -L --nodeps --holdver -f $*" || exit $?
+
+pkgfile=$(ls -1t "$build"/*.pkg.tar.* 2>/dev/null | grep -v '\.src\.' | head -n1)
+[ -n "$pkgfile" ] || { echo "mkpkg: makepkg produced no package for $name" >&2; exit 1; }
+
+cp -v "$pkgfile" "$REPO/"
+repo-add "$DB" "$REPO/$(basename "$pkgfile")" >/dev/null || exit $?
+
+pacman -Syu --noconfirm
+pacman -S "$name" --overwrite '*' -dd --noconfirm
+
+cp -v "$build/PKGBUILD" "$SRCREPO/$name" 2>/dev/null || cp -v "$build/PKGBUILD" "$SRCREPO/"
+
+echo "mkpkg: $name installed"

@@ -1,0 +1,33 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libxml2"
+pkgver="2.13.6"
+pkgrel="1"
+pkgdesc="The libxml2 package contains libraries and utilities used for parsing XML files."
+arch=('x86'
+      'x86_64')
+url="http://xmlsof.org/"
+license=('GPL3')
+groups=('core')
+depends=('glibc')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'make')
+source=('https://download.gnome.org/sources/libxml2/2.13/libxml2-2.13.6.tar.xz')
+md5sums=('85dffa2387ff756bdf8b3b247594914a')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --with-history   \
+              --with-python=/usr/bin/python3
+  make
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

@@ -1,0 +1,29 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="xml-parser"
+pkgver="2.57"
+pkgrel="1"
+pkgdesc="The XML::Parser module is a Perl interface to James Clark's XML parser, Expat."
+arch=('x86'
+      'x86_64')
+url="https://github.com/chorny/XML-Parser"
+license=('custom')
+groups=('core')
+source=('https://cpan.metacpan.org/authors/id/T/TO/TODDR/XML-Parser-2.57.tar.gz')
+md5sums=('7b146ba2a8e86d9b87ef568b2355ecc4')
+
+build(){
+  cd ${_pkgname}-${pkgver}
+  perl Makefile.PL
+  make
+}
+
+check(){
+  cd ${_pkgname}-${pkgver}
+  make test
+}
+
+package(){
+  cd ${_pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

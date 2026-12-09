@@ -1,0 +1,59 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="tar"
+pkgver="1.35"
+pkgrel="1"
+pkgdesc="The Tar package provides the ability to create and extract tar archives."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/tar/"
+license=('GPLv3')
+groups=('core')
+depends=('acl'
+         'attr'
+         'bzip2'
+         'glibc'
+         'gzip'
+         'xz'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'bison'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'inetutils'
+             'make'
+             'sed'
+             'texinfo')
+checkdepends=('autoconf'
+              'diffutils'
+              'findutils'
+              'gawk'
+              'gzip')
+source=('https://ftpmirror.gnu.org/tar/tar-1.35.tar.xz')
+md5sums=('a2d8042658cfd8ea939e6d911eaf4152')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  # Since building as the pacman user, no need for the workaround in LFS
+  # proper for "FORCE_UNSAFE_CONFIGURE=1":
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  # One test, capabilities: binary store/restore, is known to fail if it is run
+  # because LFS lacks selinux, but will be skipped if the host kernel does not
+  # support extended attributes or security labels on the filesystem used for
+  # building LFS.
+  make -k check || true
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  make DESTDIR="${pkgdir}" -C doc install-html docdir="/usr/share/doc/tar-${pkgver}"
+}

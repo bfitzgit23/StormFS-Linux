@@ -1,0 +1,41 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="patch"
+pkgver="2.8.1"
+pkgrel="1"
+pkgdesc="The Patch package contains a program for modifying or creating files via patch file."
+arch=('x86'
+      'x86_64')
+url="https://savannah.gnu.org/projects/patch/"
+license=('GPLv3')
+groups=('core')
+depends=('attr'
+         'glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'grep'
+             'make'
+             'sed')
+checkdepends=('diffutils')
+optdepends=('ed')
+source=('https://ftpmirror.gnu.org/patch/patch-2.8.1.tar.xz')
+md5sums=('385458c8de6334c36b56ce7fd198411c')
+ 
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

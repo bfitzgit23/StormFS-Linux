@@ -1,0 +1,27 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="pip"
+pkgver="25.0.1"
+pkgrel="1"
+pkgdesc="The Pip package provides a method to easily download, build, install, upgrade, and uninstall Python packages"
+arch=('any')
+url=("https://pypi.org/project/pip/")
+license=('custom'
+         'MIT')
+groups=('core')
+depends=('python'
+         'wheel')
+source=('https://github.com/pypa/pip/archive/25.0.1/pip-25.0.1.tar.gz')
+md5sums=('5ceb1f1c501c5999e907c5ae853e48bc')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  python3 -m build --wheel --no-isolation
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  python3 -m installer dist/*.whl
+  ln -sfv pip3.15 ${pkgdir}/usr/bin/pip3
+  ln -sfv pip3.15 ${pkgdir}/usr/bin/pip
+}

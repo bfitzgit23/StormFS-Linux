@@ -1,0 +1,45 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="autoconf"
+pkgver="2.73"
+pkgrel="1"
+pkgdesc="The Autoconf package contains programs for producing shell scripts that can automatically configure source code."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/autoconf/"
+license=('custom'
+         'GPLv2')
+groups=('core')
+depends=('bash'
+         'coreutils'
+         'grep'
+         'm4'
+         'make'
+         'sed'
+         'texinfo'
+         'rootfs')
+makedepends=('perl')
+checkdepends=('automake'
+              'diffutils'
+              'findutils'
+              'gcc'
+              'libtool')
+optdepends=('emacs')
+source=('https://ftpmirror.gnu.org/autoconf/autoconf-2.73.tar.xz')
+md5sums=('9cbad9a116ef845bafeed8e7bc771bf4')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

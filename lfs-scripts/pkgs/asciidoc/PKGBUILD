@@ -1,0 +1,33 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="asciidoc"
+pkgver="10.2.1"
+pkgrel="1"
+pkgdesc="Text document format for short documents, articles, books and UNIX man pages"
+arch=('any')
+url="https://github.com/asciidoc/"
+license=('GPL3')
+groups=('core')
+depends=('docbook-xsl-nons'
+         'libxslt'
+         'python')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'make')
+optdepends=('fop'
+            'libxslt'
+            'lynx')
+source=('https://files.pythonhosted.org/packages/source/a/asciidoc/asciidoc-10.2.1.tar.gz')
+md5sums=('460824075b51381a4b5f478c60a18165')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  pip3 install --root "${pkgdir}" --no-index --find-links dist --no-user asciidoc
+}

@@ -1,0 +1,78 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="util-linux"
+pkgver="2.42.4"
+pkgrel="1"
+pkgdesc="The Util-linux package contains miscellaneous utility programs."
+arch=('x86'
+      'x86_64')
+url="https://git.kernel.org/pub/scm/utils/util-linux/util-linux.git/"
+license=('GPLv2')
+groups=('core')
+depends=('glibc'
+         'ncurses'
+         'readline'
+         'udev'
+         'zlib'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'file'
+             'findutils'
+             'gawk'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'pkgconf'
+             'sed')
+optdepends=('smartmontools')
+source=('https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.xz')
+md5sums=('0d25a2070c56b1f9f0b5a0ac6b29135a')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  # The --disable and --without options prevent warnings about
+  # building components that either require packages not in LFS, or are
+  # inconsistent with programs installed by other packages.
+  ./configure --bindir=/usr/bin     \
+            --libdir=/usr/lib     \
+            --runstatedir=/run    \
+            --sbindir=/usr/sbin   \
+            --disable-chfn-chsh   \
+            --disable-login       \
+            --disable-nologin     \
+            --disable-su          \
+            --disable-setpriv     \
+            --disable-runuser     \
+            --disable-pylibmount  \
+            --disable-liblastlog2 \
+            --disable-static      \
+            --without-python      \
+            --without-systemd     \
+            --without-systemdsystemunitdir        \
+            ADJTIME_PATH=/var/lib/hwclock/adjtime \
+            --docdir=/usr/share/doc/util-linux-2.42.4
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  # The hardlink tests will fail if the host's kernel does not have the option
+  # CONFIG_CRYPTO_USER_API_HASH enabled or does not have any options providing
+  # a SHA256 implementation (for example, CONFIG_CRYPTO_SHA256, or
+  # CONFIG_CRYPTO_SHA256_SSSE3 if the CPU supports Supplemental SSE3) enabled.
+  # In addition, the 'lsfd: inotify' test will fail if the kernel option
+  # CONFIG_NETLINK_DIAG is not enabled.
+  # The 'lsfd: SOURCE column' and 'utmp: last' tests are also known to fail in
+  # the chroot environment.
+  # Finally, the fstab file was put into place by the rootfs package.
+  make -k check || true
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

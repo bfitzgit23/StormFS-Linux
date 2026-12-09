@@ -1,0 +1,45 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="bison"
+pkgver="3.8.2"
+pkgrel="1"
+pkgdesc="The Bison package contains a parser generator."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/bison/"
+license=('GPLv3')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'm4'
+             'make'
+             'perl'
+             'sed')
+checkdepends=('diffutils'
+              'findutils'
+              'flex')
+optdepends=('doxygen: to build additional documetation')
+source=('https://ftpmirror.gnu.org/bison/bison-3.8.2.tar.xz')
+md5sums=('c28f119f405a2304ff0a7ccdcc629713')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr --docdir=/usr/share/doc/${pkgname}-${pkgver}
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

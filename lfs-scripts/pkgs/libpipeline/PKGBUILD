@@ -1,0 +1,42 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libpipeline"
+pkgver="1.5.8"
+pkgrel="1"
+pkgdesc="The Libpipeline package contains a library for manipulating pipelines of subprocesses in a flexible and convenient way."
+arch=('x86'
+      'x86_64')
+url="https://libpipeline.nongnu.org/"
+license=('GPLv3')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'sed'
+             'texinfo')
+checkdepends=('check')
+source=('https://download.savannah.gnu.org/releases/libpipeline/libpipeline-1.5.8.tar.gz')
+md5sums=('17ac6969b2015386bcb5d278a08a40b5')
+ 
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

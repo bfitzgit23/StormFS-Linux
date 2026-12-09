@@ -1,0 +1,70 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="rootfs"
+pkgver="12.3"
+pkgrel="1"
+pkgdesc="Skeleton directory layout and core /etc and /var/log files for initial install"
+arch=('any')
+url="https://www.linuxfromscartch.org/"
+license=('Creative Commons Attribution-NonCommercial-ShareAlike 4.0')
+groups=('core')
+options=('emptydirs')
+backup=('etc/bashrc'
+        'etc/dircolors'
+        'etc/fstab'
+        'etc/group'
+        'etc/hosts'
+        'etc/inputrc'
+        'etc/ld.so.conf'
+        'etc/locale.conf'
+        'etc/passwd'
+        'etc/profile'
+        'etc/profile.d/bash_completion.sh'
+        'etc/profile.d/dircolors.sh'
+        'etc/profile.d/extrapaths.sh'
+        'etc/profile.d/readline.sh'
+        'etc/profile.d/umask.sh'
+        'etc/profile.d/i18n.sh'
+        'etc/skel/.bash_logout'
+        'etc/skel/.bash_profile'
+        'etc/skel/.bashrc'
+        'etc/skel/.profile'
+        'etc/shells'
+        'root/.bash_logout'
+        'root/.bash_profile'
+        'root/.bashrc'
+        'root/.profile'
+        'var/log/btmp'
+        'var/log/faillog'
+        'var/log/lastlog'
+        'var/log/wtmp')
+
+package(){
+  # 4.2
+  install -vdm755  "${pkgdir}"/{etc,usr/{bin,lib,sbin},var}
+  ln -sfv usr/bin  "${pkgdir}/bin"
+  ln -sfv usr/lib  "${pkgdir}/lib"
+  ln -sfv usr/sbin "${pkgdir}/sbin"
+  install -vdm755  "${pkgdir}/lib64"
+  # 7.3
+  install -vdm755  "${pkgdir}"/{dev,proc,run,sys}
+  # 7.5
+  install -vdm755  "${pkgdir}"/{boot,home,mnt,opt,srv}
+  install -vdm755  "${pkgdir}"/etc/{opt,sysconfig}
+  install -vdm755  "${pkgdir}"/lib/firmware
+  install -vdm755  "${pkgdir}"/media/{floppy,cdrom}
+  install -vdm755  "${pkgdir}"/usr/{,local/}{include,src}
+  install -vdm755  "${pkgdir}"/usr/lib/locale
+  install -vdm755  "${pkgdir}"/usr/local/{bin,lib,sbin}
+  install -vdm755  "${pkgdir}"/usr/{,local/}share/{color,dict,doc,info,locale,man}
+  install -vdm755  "${pkgdir}"/usr/{,local/}share/{misc,terminfo,zoneinfo}
+  install -vdm755  "${pkgdir}"/usr/{,local/}share/man/man{1..8}
+  install -vdm755  "${pkgdir}"/var/{cache,local,log,mail,opt,spool}
+  install -vdm755  "${pkgdir}"/var/lib/{color,misc,locate}
+  install -vdm750  "${pkgdir}"/root
+  install -vdm1777 "${pkgdir}"{,/var}/tmp
+  ln -sfv /run "${pkgdir}/var/run"
+  ln -sfv /run/lock "${pkgdir}/var/lock"
+  # 7.6
+ln -sv /proc/self/mounts "${pkgdir}/etc/mtab"
+}

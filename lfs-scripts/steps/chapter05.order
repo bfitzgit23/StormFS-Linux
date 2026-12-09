@@ -1,0 +1,5 @@
+binutils-pass1
+gcc-pass1
+linux-headers
+glibc
+libstdc++

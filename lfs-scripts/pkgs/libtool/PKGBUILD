@@ -1,0 +1,49 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libtool"
+pkgver="2.6.2"
+pkgrel="1"
+pkgdesc="The Libtool package contains the GNU generic library support script."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/libtool/"
+license=('GPLv2')
+groups=('core')
+depends=('autoconf'
+         'automake'
+         'bash'
+         'binutils'
+         'coreutils'
+         'file'
+         'gcc'
+         'glibc'
+         'grep'
+         'make'
+         'sed'
+         'rootfs')
+makedepends=('diffutils'
+             'gawk'
+             'texinfo')
+checkdepends=('autoconf'
+              'automake'
+              'findutils')
+source=('https://ftpmirror.gnu.org/libtool/libtool-2.6.2.tar.xz')
+md5sums=('87743862e6cabfb9e76651bc64e31e5c')
+
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+  # Remove a useless static library
+  rm -fv ${pkgdir}/usr/lib/libltdl.a
+}

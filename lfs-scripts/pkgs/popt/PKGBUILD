@@ -1,0 +1,48 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="popt"
+pkgver="1.19"
+pkgrel="1"
+pkgdesc="The popt package contains the popt libraries which are used by some programs to parse command-line options."
+arch=('x86'
+      'x86_64')
+url="https://github.com/rpm-software-management/popt"
+license=('custom'
+         'MIT')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'sed'
+             'texinfo')
+source=('https://ftp.osuosl.org/pub/rpm/popt/releases/popt-1.x/popt-1.19.tar.gz')
+md5sums=('eaa2135fddb6eb03f2c87ee1823e5a78')
+ 
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr --disable-static
+  make
+
+  # If you have Doxygen installed, uncomment the following:
+  # sed -i 's@\./@src/@' Doxyfile
+  # doxygen
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+
+  # Again, if Doxygen is installed:
+  # install -vdm755 "${pkgdir}/usr/share/doc/popt-1.19"
+  # install -v -m644 doxygen/html/* "${pkgdir}/usr/share/doc/popt-1.19"
+}

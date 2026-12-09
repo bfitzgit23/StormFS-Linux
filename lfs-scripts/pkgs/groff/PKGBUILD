@@ -1,0 +1,60 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="groff"
+pkgver="1.25.0"
+pkgrel="1"
+pkgdesc="The Groff package contains programs for processing and formatting text."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/groff/"
+license=('GPLv3')
+groups=('core')
+depends=('gcc'
+         'glibc'
+         'perl'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'bison'
+             'coreutils'
+             'gawk'
+             'grep'
+             'make'
+             'patch'
+             'sed'
+             'texinfo')
+optdepends=('ghostscript'
+            'uchardet')
+backup=('etc/papersize')
+source=('https://ftpmirror.gnu.org/groff/groff-1.25.0.tar.gz')
+md5sums=('d75ab76a307f35ed24fb4845a8f0595a')
+_ps=A4
+echo "$LANG" | grep "US" > /dev/null 2>&1 && _ps=letter
+echo "$LANG" | grep "CA" > /dev/null 2>&1 && _ps=letter
+
+build(){
+  cd "${pkgname}-${pkgver}"
+
+  # Groff expects the environment variable PAGE to contain the default paper
+  # size. For users in the United States, PAGE=letter is appropriate. Elsewhere,
+  # PAGE=A4 may be more suitable. While the default paper size is configured
+  # during compilation, it can be overridden later by echoing either “A4” or
+  # “letter” to the /etc/papersize file.
+
+  PAGE="${_ps}" ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+
+  # Create the /etc/papersize file
+  install -vdm755 "${pkgdir}/etc"
+  echo "${_ps}" > "${pkgdir}/etc/papersize"
+}

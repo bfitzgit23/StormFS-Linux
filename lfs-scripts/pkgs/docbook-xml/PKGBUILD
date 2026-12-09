@@ -1,0 +1,101 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="docbook-xml"
+pkgver="4.5"
+pkgrel="1"
+pkgdesc="The DocBook-4.5 XML DTD-4.5 package contains document type definitions for verification of XML data files against the DocBook rule set."
+arch=('any')
+url="http://www.docbook.org/"
+license=('MIT')
+groups=('core')
+install=docbook-xml.install
+depends=('libxml2')
+makedepends=('bash'
+             'coreutils'
+             'libarchive'
+             'unzip')
+source=('https://www.oasis-open.org/docbook/xml/4.5/docbook-xml-4.5.zip')
+md5sums=('03083e288e87a7e829e437358da7ef9e')
+
+package(){
+  # No need to change directory, it just unzips in ${srcdir}
+  install -vdm755 "${pkgdir}/usr/share/xml/docbook/xml-dtd-4.5"
+  install -vdm755 "${pkgdir}/etc/xml"
+  cp -v -af --no-preserve=ownership docbook.cat *.dtd ent/ *.mod \
+      "${pkgdir}/usr/share/xml/docbook/xml-dtd-4.5"
+
+  # Create (or update) and populate the /etc/xml/docbook catalog
+  xmlcatalog --noout --create "${pkgdir}/etc/xml/docbook"
+  xmlcatalog --noout --add "public" \
+      "-//OASIS//DTD DocBook XML V4.5//EN" \
+      "http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd" \
+      "${pkgdir}/etc/xml/docbook"
+  xmlcatalog --noout --add "public" \
+      "-//OASIS//DTD DocBook XML CALS Table Model V4.5//EN" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5/calstblx.dtd" \
+      "${pkgdir}/etc/xml/docbook"
+xmlcatalog --noout --add "public" \
+      "-//OASIS//DTD XML Exchange Table Model 19990315//EN" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5/soextblx.dtd" \
+      "${pkgdir}/etc/xml/docbook"
+xmlcatalog --noout --add "public" \
+      "-//OASIS//ELEMENTS DocBook XML Information Pool V4.5//EN" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5/dbpoolx.mod" \
+      "${pkgdir}/etc/xml/docbook"
+xmlcatalog --noout --add "public" \
+      "-//OASIS//ELEMENTS DocBook XML Document Hierarchy V4.5//EN" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5/dbhierx.mod" \
+      "${pkgdir}/etc/xml/docbook"
+xmlcatalog --noout --add "public" \
+      "-//OASIS//ELEMENTS DocBook XML HTML Tables V4.5//EN" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5/htmltblx.mod" \
+      "${pkgdir}/etc/xml/docbook"
+xmlcatalog --noout --add "public" \
+      "-//OASIS//ENTITIES DocBook XML Notations V4.5//EN" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5/dbnotnx.mod" \
+      "${pkgdir}/etc/xml/docbook"
+xmlcatalog --noout --add "public" \
+      "-//OASIS//ENTITIES DocBook XML Character Entities V4.5//EN" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5/dbcentx.mod" \
+      "${pkgdir}/etc/xml/docbook"
+xmlcatalog --noout --add "public" \
+      "-//OASIS//ENTITIES DocBook XML Additional General Entities V4.5//EN" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5/dbgenent.mod" \
+      "${pkgdir}/etc/xml/docbook"
+xmlcatalog --noout --add "rewriteSystem" \
+      "http://www.oasis-open.org/docbook/xml/4.5" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5" \
+      "${pkgdir}/etc/xml/docbook"
+xmlcatalog --noout --add "rewriteURI" \
+      "http://www.oasis-open.org/docbook/xml/4.5" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5" \
+      "${pkgdir}/etc/xml/docbook"
+
+  # The above installation creates the files and updates the catalogs.
+  # In order to utilize DocBook XML DTD V4.5 when any version 4.x is
+  # requested in the System Identifier, you need to add additional
+  # statements to the catalog files:
+  for DTDVERSION in 4.1.2 4.2 4.3 4.4
+  do
+    xmlcatalog --noout --add "public" \
+      "-//OASIS//DTD DocBook XML V$DTDVERSION//EN" \
+      "http://www.oasis-open.org/docbook/xml/$DTDVERSION/docbookx.dtd" \
+      "${pkgdir}/etc/xml/docbook"
+    xmlcatalog --noout --add "rewriteSystem" \
+      "http://www.oasis-open.org/docbook/xml/$DTDVERSION" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5" \
+      "${pkgdir}/etc/xml/docbook"
+    xmlcatalog --noout --add "rewriteURI" \
+      "http://www.oasis-open.org/docbook/xml/$DTDVERSION" \
+      "file:///usr/share/xml/docbook/xml-dtd-4.5" \
+      "${pkgdir}/etc/xml/docbook"
+    xmlcatalog --noout --add "delegateSystem" \
+      "http://www.oasis-open.org/docbook/xml/$DTDVERSION/" \
+      "file:///etc/xml/docbook" \
+      "${pkgdir}/etc/xml/catalog"
+    xmlcatalog --noout --add "delegateURI" \
+      "http://www.oasis-open.org/docbook/xml/$DTDVERSION/" \
+      "file:///etc/xml/docbook" \
+      "${pkgdir}/etc/xml/catalog"
+  done
+}

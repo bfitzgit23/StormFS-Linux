@@ -1,0 +1,78 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="perl"
+pkgver="5.44.0"
+pkgrel="1"
+pkgdesc="The Perl package contains the Practical Extraction and Report Language."
+arch=('x86'
+      'x86_64')
+url="https://www.perl.org/"
+license=('GPLv1')
+groups=('core')
+depends=('db'
+         'gdbm'
+         'glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'groff'
+             'make'
+             'sed'
+             'zlib')
+checkdepends=('iana-etc'
+              'less'
+              'procps-ng')
+source=('https://www.cpan.org/src/5.0/perl-5.44.0.tar.xz')
+md5sums=('55761cf1543af326492fd194647796d1')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+
+  # This version of Perl builds the Compress::Raw::Zlib and
+  # Compress::Raw::BZip2 modules. By
+  # default Perl will use an internal copy of the sources for the build.
+  # Issue the following command so that Perl will use the libraries
+  # installed on the system:
+  export BUILD_ZLIB=False
+  export BUILD_BZIP2=0
+
+  sh Configure -des                                          \
+               -D prefix=/usr                                \
+               -D vendorprefix=/usr                          \
+               -D privlib=/usr/lib/perl5/5.40/core_perl      \
+               -D archlib=/usr/lib/perl5/5.40/core_perl      \
+               -D sitelib=/usr/lib/perl5/5.40/site_perl      \
+               -D sitearch=/usr/lib/perl5/5.40/site_perl     \
+               -D vendorlib=/usr/lib/perl5/5.40/vendor_perl  \
+               -D vendorarch=/usr/lib/perl5/5.40/vendor_perl \
+               -D man1dir=/usr/share/man/man1                \
+               -D man3dir=/usr/share/man/man3                \
+               -D pager="/usr/bin/less -isR"                 \
+               -D useshrplib                                 \
+               -D usethreads
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+
+  # Same as before
+  export BUILD_ZLIB=False
+  export BUILD_BZIP2=0
+
+  TEST_JOBS=$(nproc) make test_harness
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+
+  # Same as before
+  export BUILD_ZLIB=False
+  export BUILD_BZIP2=0
+
+  make DESTDIR=${pkgdir} install  
+}

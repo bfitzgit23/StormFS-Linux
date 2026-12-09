@@ -1,0 +1,235 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="glibc"
+pkgver="2.44"
+pkgrel="1"
+pkgdesc="The Glibc package contains the main C library. This library provides the basic routines for allocating memory, searching directories, opening and closing files, reading and writing files, string handling, pattern matching, arithmetic, and so on."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/libc/"
+groups=('core')
+options=('!emptydirs'
+         'staticlibs'
+         '!strip') 
+license=('GPLv2'
+         'LGPLv2.1'
+         'PD')
+install='glibc.install'
+depends=('rootfs')
+makedepends=('bash'
+             'binutils'
+             'bison'
+             'coreutils'
+             'diffutils'
+             'gawk'
+             'gcc'
+             'gettext'
+             'grep'
+             'gzip'
+             'linux-api-headers'
+             'make'
+             'perl'
+             'python'
+             'sed'
+             'texinfo')
+checkdepends=('file')
+backup=('etc/nsswitch.conf'
+        'etc/locale.gen')
+source=("https://ftpmirror.gnu.org/glibc/glibc-2.44.tar.xz"
+        "https://www.linuxfromscratch.org/patches/lfs/12.3/glibc-fhs-1.patch"
+        'locale.gen.txt'
+        'locale-gen')
+md5sums=('7677da43ef759c68e005f5d4c37986a6'
+         '9a5997c3452909b1769918c759eff8a2'
+         ''
+         '')
+
+prepare(){
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  patch -Np1 -i "${srcdir}/${pkgname}-${pkgver}-fhs-1.patch"
+  mkdir build
+}
+
+build(){
+
+  # D_FORTIFY_SOURCE=2 causes testsuite build failure and is unnecessary during
+  # actual builds (support is built-in via --enable-fortify-source).
+  CFLAGS=${CFLAGS/-Wp,-D_FORTIFY_SOURCE=3/}
+
+  cd "${srcdir}/${pkgname}-${pkgver}/build"
+
+  # Make sure everything is correclty installed in the /usr prefix
+  echo "slibdir=/usr/lib"      >> configparms
+  echo "rtlddir=/usr/lib"      >> configparms
+  echo "sbindir=/usr/sbin"     >> configparms
+  echo "rootsbindir=/usr/sbin" >> configparms
+
+  ../configure                                        \
+      --prefix=/usr                                   \
+      --libdir=/usr/lib                               \
+      --disable-werror                                \
+      --enable-kernel=5.4                             \
+      --enable-stack-protector=strong                 \
+      --enable-fortify-source                         \
+      --disable-nscd                                  \
+      --enable-cet                                    \
+      libc_cv_slibdir=/usr/lib
+  make
+}
+
+check(){
+  cd "${srcdir}/${pkgname}-${pkgver}/build"
+
+  # adjust/remove buildflags that cause false-positive testsuite failures
+  # failure to build testsuite:
+  sed -i 's/-Werror=format-security/-Wformat-security/' config.make
+  # 27 test failures:
+  sed -i '/CFLAGS/s/-fno-plt//' config.make
+  # 1 test failure
+  sed -i '/CFLAGS/s/-fexceptions//' config.make
+
+  make -k check || true
+
+  # Get test rusults together into one file
+  for file in `find . -name "*.sum"`
+  do
+    cat $file >> tests-summary
+  done
+  _FAILCOUNT=`grep -c "^FAIL" tests-summary`
+
+  # Known test failures:
+  # io/tst-lchmod
+  # misc/tst-sched-affinity-inheritance
+  # nptl/tst-default-attr
+  # nptl/tst-pthread-affinity-inheritance
+  # posix/tst-sysconf-empty-chroot
+
+  # Possible arch specific failures:
+  # nss/tst-nss-files-hosts-multi
+  # nptl/tst-thread-affinity-pthread
+  # nptl/tst-thread-affinity-pthread2
+  # nptl/tst-thread-affinity-sched
+  # elf/tst-cpu-features-cpuinfo
+  # stdlib/tst-arc4random-thread
+
+  # Just make sure number of failures is no more than the known 5
+  # and 7 possible arch specific failures
+  test x"${_FAILCOUNT}" != "x" || _FAILCOUNT="0"
+  test "${_FAILCOUNT}" -lt "13" || exit 1
+}
+
+package(){
+
+  # locale-gen taken from Arch Linux
+  install -vdm755 "${pkgdir}/usr/bin"
+  install -vm755 "${srcdir}/locale-gen" "${pkgdir}/usr/bin"
+  install -vdm755 "${pkgdir}/etc"
+  install -vm644 "${srcdir}/locale.gen.txt" "${pkgdir}/etc/locale.gen"
+
+  # uncommet locales by default required for LFS testsuites
+  echo "# These locales are requried for LFS testsuites, do not comment out" \
+       >> "${pkgdir}/etc/locale.gen"
+  echo "C.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "cs_CZ.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "de_DE ISO-8859-1" >> "${pkgdir}/etc/locale.gen"
+  echo "de_DE@euro ISO-8859-15" >> "${pkgdir}/etc/locale.gen"
+  echo "de_DE.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "el_GR ISO-8859-7" >> "${pkgdir}/etc/locale.gen"
+  echo "en_GB ISO-8859-1" >> "${pkgdir}/etc/locale.gen"
+  echo "en_GB.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "en_HK ISO-8859-1" >> "${pkgdir}/etc/locale.gen"
+  echo "en_PH ISO-8859-1" >> "${pkgdir}/etc/locale.gen"
+  echo "en_US ISO-8859-1" >> "${pkgdir}/etc/locale.gen"
+  echo "en_US.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "es_ES@euro ISO-8859-15" >> "${pkgdir}/etc/locale.gen"
+  echo "es_MX ISO-8859-1" >> "${pkgdir}/etc/locale.gen"
+  echo "fa_IR UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "fr_FR ISO-8859-1" >> "${pkgdir}/etc/locale.gen"
+  echo "fr_FR@euro ISO-8859-15" >> "${pkgdir}/etc/locale.gen"
+  echo "fr_FR.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "is_IS ISO-8859-1" >> "${pkgdir}/etc/locale.gen"
+  echo "is_IS.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "it_IT ISO-8859-1" >> "${pkgdir}/etc/locale.gen"
+  echo "it_IT@euro ISO-8859-15" >> "${pkgdir}/etc/locale.gen"
+  echo "it_IT.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "ja_JP EUC-JP" >> "${pkgdir}/etc/locale.gen"
+  echo "ja_JP.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "nl_NL@euro ISO-8859-15" >> "${pkgdir}/etc/locale.gen"
+  echo "ru_RU.KOI8-R KOI8-R" >> "${pkgdir}/etc/locale.gen"
+  echo "ru_RU.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "se_NO.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "ta_IN.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "tr_TR.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "zh_CN.GB18030 GB18030" >> "${pkgdir}/etc/locale.gen"
+  echo "zh_HK.BIG5-HKSCS BIG5-HKSCS"
+  echo "zh_TW.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
+  echo "" >> "${pkgdir}/etc/locale.gen"
+
+  # Supply a list of all available locales
+  sed -e '1,3d' -e 's|/| |g' -e 's|\\| |g' -e 's|^|#|g' \
+    ${srcdir}/${pkgname}-${pkgver}/localedata/SUPPORTED \
+    >> "${pkgdir}/etc/locale.gen"
+
+  # Create the locale directory
+  install -vdm755 ${pkgdir}/usr/lib/locale
+
+  # Finally do the installation
+  cd "${srcdir}/${pkgname}-${pkgver}/build"
+  make DESTDIR="${pkgdir}" install
+
+  # Remove these as they are part of the tzdata package
+  rm -f "${pkgdir}"/usr/bin/{tzselect,zdump,zic}
+
+  # Don't install ld.so.c{onf,ache} files - included in rootfs package
+  rm -f ${pkgdir}/etc/ld.so.c{onf,ache}
+
+  # If not a debug build, then we need to specify !strip and do it manually
+  if check_option 'debug' n; then
+    options+=('!strip')
+
+    # Executables
+    find "${pkgdir}"/usr/bin -type f -executable -exec strip $STRIP_BINARIES {} + 2> /dev/null || true
+    find "${pkgdir}"/usr/sbin -type f -executable -exec strip $STRIP_BINARIES {} + 2> /dev/null || true
+    find "${pkgdir}"/bin -type f -executable -exec strip $STRIP_BINARIES {} + 2> /dev/null || true
+    find "${pkgdir}"/sbin -type f -executable -exec strip $STRIP_BINARIES {} + 2> /dev/null || true
+
+    # Libraries
+    find "${pkgdir}"/usr/lib -name '*.a' -type f -exec strip $STRIP_STATIC {} + 2> /dev/null || true
+    find "{$pkgdir}"/lib -name '*.a' -type f -exec strip $STRIP_STATIC {} + 2> /dev/null || true
+    find "{$pkgdir}"/usr/lib \
+      -name '*.so' -type f -exec strip $STRIP_SHARED {} + 2> /dev/null || true
+
+    # Do not strip these four for gdb and valgrind useability, strip the rest
+    find "${pkgdir}"/lib \
+      -not -name 'ld-*.so' \
+      -not -name 'libc-*.so' \
+      -not -name 'libpthread-*.so' \
+      -not -name 'libthread_db-*.so' \
+      -name '*.so' -type f -exec strip $STRIP_SHARED {} + 2> /dev/null || true
+  fi
+
+  # Create /etc/nsswitch.conf
+  cat > ${pkgdir}/etc/nsswitch.conf << "EOF"
+# Begin /etc/nsswitch.conf
+
+passwd: files
+group: files
+shadow: files
+
+hosts: files dns
+networks: files
+
+protocols: files
+services: files
+ethers: files
+rpc: files
+
+# End /etc/nsswitch.conf
+EOF
+
+  # Install compatibility and lsb symlinks for x86_64
+  install -vdm755 "${pkgdir}/lib64"
+  ln -s ../lib/ld-linux-x86-64.so.2 "${pkgdir}/lib64"
+  ln -s ../lib/ld-linux-x86-64.so.2 "${pkgdir}/lib64/ld-lsb-x86-64.so.3"
+
+}

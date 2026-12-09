@@ -1,0 +1,36 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="efivar"
+pkgver="39"
+pkgrel="1"
+pkgdesc="The efivar package provides tools and libraries to manipulate EFI variables."
+arch=('x86'
+      'x86_64')
+url="https://github.com/rhboot/efivar/"
+license=('LGPLv2.1')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'make')
+optdepends=('mandoc')
+source=('https://github.com/rhboot/efivar/archive/39/efivar-39.tar.gz')
+md5sums=('a8fc3e79336cd6e738ab44f9bc96a5aa')
+ 
+build(){
+  cd "${pkgname}-${pkgver}"
+  # Set to 1 if mandoc is installed
+  make ENABLE_DOCS=0
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install ENABLE_DOCS=0 LIBDIR=/usr/lib
+
+  # Install shipped man pages if mandoc is not installed
+  install -vDm644 docs/efivar.1 "${pkgdir}/usr/share/man/man1"
+  install -vDm644 docs/*.3      "${pkgdir}/usr/share/man/man3"
+}

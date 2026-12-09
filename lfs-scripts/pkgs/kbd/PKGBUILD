@@ -1,0 +1,64 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="kbd"
+pkgver="2.10.0"
+pkgrel="1"
+pkgdesc="The Kbd package contains key-table files, console fonts, and keyboard utilities."
+arch=('x86'
+      'x86_64')
+url="https://kbd-project.org/"
+license=('GPLv2')
+groups=('core')
+depends=('bash'
+         'coreutils'
+         'glibc'
+         'linux-pam'
+         'rootfs')
+makedepends=('binutils'
+             'bison'
+             'check'
+             'flex'
+             'gcc'
+             'gettext'
+             'gzip'
+             'make'
+             'patch'
+             'sed')
+source=('https://www.kernel.org/pub/linux/utils/kbd/kbd-2.10.0.tar.xz'
+        'https://www.linuxfromscratch.org/patches/lfs/12.3/kbd-2.10.0-backspace-1.patch')
+md5sums=('77ff950dfa4c34fdf41125547bfa831a'
+         'f75cca16a38da6caa7d52151f7136895')
+
+prepare(){
+  cd "${pkgname}-${pkgver}"
+
+  # The behaviour of the backspace and delete keys is not consistent
+  # across the keymaps in the Kbd package. The following patch fixes this
+  # issue for i386 keymaps
+  patch -Np1 -i "${srcdir}/${pkgname}-${pkgver}-backspace-1.patch"
+
+  # Remove the redundant resizeicons program (it requires the defunct svgalib to
+  # provide the video mode files - for normal use setfont sizes the console
+  # appropriately) together with its manpage.
+  sed -i '/RESIZECONS_PROGS=/s/yes/no/' configure
+  sed -i 's/resizecons.8 //' docs/man/man8/Makefile.in
+}
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  # Unlike in vanila LFS, we do not disable vclock as PAM is installed
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make -j1 DESTDIR="${pkgdir}" install
+  install -vdm755     "${pkgdir}/usr/share/doc/kbd-${pkgver}"
+  cp -R -v docs/doc/* "${pkgdir}/usr/share/doc/kbd-${pkgver}"
+}

@@ -1,0 +1,81 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="pacman"
+pkgver="7.0.0"
+pkgrel="1"
+pkgdesc="A library-based package manager with dependency support"
+arch=('x86'
+      'x86_64')
+url="https://sources.archlinux.org/"
+license=('GPLv2')
+groups=('core')
+depends=('bash'
+         'curl'
+         'glibc'
+         'gpgme'
+         'libarchive')
+makedepends=('asciidoc'
+             'libxslt')
+backup=('etc/pacman.conf'
+        'etc/makepkg.conf')
+source=("https://gitlab.archlinux.org/pacman/pacman/-/releases/v7.0.0/downloads/pacman-7.0.0.tar.xz"
+        "https://www.linuxfromscratch.org/~dj/pacman-hooks-20210910.tar.xz"
+        "makepkg.conf"
+        "pacman.conf")
+md5sums=('e17ef35f24ad3b3dd3f8ee963554ba37'
+         '721fd08ae68cae1a0f0f849436c51145'
+         ''
+         '')
+noextract=('pacman-hooks-20210910.tar.xz')
+prepare(){
+  cd "${pkgname}-${pkgver}"
+  # Extract collection of pacman hooks that are useful for LFS
+  tar -xf ../pacman-hooks-20210910.tar.xz
+}
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  meson --prefix=/usr \
+        --buildtype=plain \
+        -Dscriptlet-shell=/usr/bin/bash \
+        -Dldconfig=/usr/bin/ldconfig \
+        build
+  meson compile -C build
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  meson test -C build
+
+  # Install pacman hooks
+  # These aren't needed on SysV
+  rm -f pacman-hooks-20210910/hooks/*systemd*
+  rm -f pacman-hooks-20210910/hooks/dbus-reload.hook
+  rm -f pacman-hooks-20210910/scripts/*systemd*
+
+  sed '/^Target/s@/\*@/*.info*@' -i \
+     pacman-hooks-20210910/hooks/texinfo-install.hook
+  install -vdm755 /usr/share/libalpm/{hooks,scripts}/
+  install -vm644  pacman-hooks-20210910/hooks/* \
+                  "${pkgdir}/usr/share/libalpm/hooks/"
+  install -vm755  pacman-hooks-20210910/scripts/* \
+                  "${pkgdir}/usr/share/libalpm/scripts/"
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  DESTDIR="${pkgdir}" meson install -C build
+  # Install pacman hooks
+  # These aren't needed on SysV
+  rm -f pacman-hooks-20210910/hooks/*systemd*
+  rm -f pacman-hooks-20210910/hooks/dbus-reload.hook
+  rm -f pacman-hooks-20210910/scripts/*systemd*
+
+  sed '/^Target/s@/\*@/*.info*@' -i \
+     pacman-hooks-20210910/hooks/texinfo-install.hook
+  install -vdm755 /usr/share/libalpm/{hooks,scripts}/
+  install -vm644  pacman-hooks-20210910/hooks/* \
+                  "${pkgdir}/usr/share/libalpm/hooks/"
+  install -vm755  pacman-hooks-20210910/scripts/* \
+                  "${pkgdir}/usr/share/libalpm/scripts/"
+}

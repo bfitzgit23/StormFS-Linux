@@ -1,0 +1,74 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="python"
+pkgver="3.15.2"
+pkgrel="1"
+pkgdesc="The Python 3 package contains the Python development environment."
+arch=('x86'
+      'x86_64')
+url="https://www.python.org/"
+license=('PSFLv2')
+groups=('core')
+depends=('bzip2'
+         'expat'
+         'gdbm'
+         'glibc'
+         'libffi'
+         'libnsl'
+         'libxcrypt'
+         'ncurses'
+         'openssl'
+         'rootfs'
+         'sqlite'
+         'zlib')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'pkgconf'
+             'sed'
+             'util-linux')
+checkdepends=('gdb'
+              'valgrind')
+optdepends=('berkeley-db'
+            'tk')
+source=('https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz'
+        'https://www.python.org/ftp/python/doc/3.15.2/python-3.15.2-docs-html.tar.bz2')
+md5sums=('fa9fdb83b421033bd86f43662d311f69'
+         '0e00ffa02d844bc89ea83c00af42ec91')
+    
+build(){
+  cd ${_pkgname}-${pkgver}
+  ./configure --prefix=/usr        \
+              --enable-shared      \
+              --with-system-expat  \
+              --without-ensurepip  \
+              --enable-optimizations
+  make
+}
+
+check(){
+  cd ${_pkgname}-${pkgver}
+  make test TESTOPTS="--timeout 120"
+}
+
+package(){
+  cd ${_pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+
+  # Install the Python documentation
+  install -v -dm755 ${pkgdir}/usr/share/doc/${pkgname}-${pkgver}/html
+  tar --strip-components=1  \
+      --no-same-owner       \
+      --no-same-permissions \
+      -C ${pkgdir}/usr/share/doc/${pkgname}-${pkgver}/html \
+      -xvf ${srcdir}/${pkgname}-${pkgver}-docs-html.tar.bz2
+
+  # Remove pycache from pkgdir
+  for dir in `find ${pkgdir} -name __pycache__`; do
+    rm -rf $dir
+  done
+}

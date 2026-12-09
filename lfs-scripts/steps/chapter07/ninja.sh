@@ -1,0 +1,12 @@
+#!/bin/sh
+# Generated from the LFS book: chapter07/ninja.xml
+set -e
+
+sed -i '/int Guess/a \
+  int   j = 0;\
+  char* jobs = getenv( "NINJAJOBS" );\
+  if ( jobs != NULL ) j = atoi( jobs );\
+  if ( j > 0 ) return j;\
+' src/ninja.cc
+python3 configure.py --bootstrap --verbose
+install -vm755 ninja /usr/bin/

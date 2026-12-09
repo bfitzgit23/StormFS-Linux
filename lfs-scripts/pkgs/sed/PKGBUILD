@@ -1,0 +1,47 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="sed"
+pkgver="4.10"
+pkgrel="1"
+pkgdesc="The Sed package contains a stream editor."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/sed/"
+license=('GPLv3')
+groups=('core')
+depends=('acl'
+         'attr'
+         'glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'sed'
+             'texinfo')
+checkdepends=('diffutils'
+              'gawk')
+source=('https://ftpmirror.gnu.org/sed/sed-4.10.tar.xz')
+md5sums=('c70dc5372db95c816442ffedf77a0d0f')
+    
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr  --bindir=/bin
+  make
+  make html
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  install -d -m755 "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+  install -m644 doc/sed.html "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+}

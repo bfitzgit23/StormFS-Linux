@@ -1,0 +1,57 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="tzdata"
+_ver="2026f"
+pkgver=${_ver/[a-z]/.${_ver//[0-9.]/}}
+pkgrel="1"
+pkgdesc="The Time Zone Database (often called tz or zoneinfo) contains code and data that represent the history of local time for many representative locations around the globe."
+arch=('x86'
+      'x86_64')
+url="http://www.iana.org/time-zones/"
+license=('PD')
+groups=('core')
+options=('!debug'
+         '!emptydirs'
+         '!strip')
+depends=('bash'
+         'glibc')
+makedepends=('binutils'
+             'coreutils'
+             'gcc'
+             'gzip'
+             'make'
+             'sed'
+             'tar')
+source=('https://www.iana.org/time-zones/repository/releases/tzdata2026f.tar.gz'
+        'https://www.iana.org/time-zones/repository/releases/tzcode2026f.tar.gz')
+md5sums=('573f4cf01bdcdbf0eda06876db101397'
+         'c690058bd8c597041241e9edc870e127')
+
+_timezones=('africa' 'antarctica' 'asia' 'australasia'                                                                             'europe' 'northamerica' 'southamerica'                                                                                  'etcetera' 'backward' 'factory')
+
+build() {
+  make LFLAGS="${LDFLAGS} ${LTOFLAGS}" CC="gcc -std=c99"
+}
+
+package() {
+  cd "${srcdir}"
+  # install tzcode stuff
+  make DESTDIR="${pkgdir}" install
+
+  # install tzdata stuff
+  ./zic -b fat -d "${pkgdir}"/usr/share/zoneinfo ${_timezones[@]}
+  ./zic -b fat -d "${pkgdir}"/usr/share/zoneinfo/posix ${_timezones[@]}
+  ./zic -b fat -d "${pkgdir}"/usr/share/zoneinfo/right -L leapseconds ${_timezones[@]}
+
+  # This creates the posixrules file.
+  # We use New York because POSIX requires the daylight savings time rules
+  # to be in accordance with US rules.
+  ./zic -b fat -d "${pkgdir}"/usr/share/zoneinfo -p America/New_York
+  install -m644 -t "${pkgdir}"/usr/share/zoneinfo \
+                   iso3166.tab leap-seconds.list \
+                   zone1970.tab zone.tab SECURITY
+  # zone.tab is depricated and will go soon
+
+  # cleanup
+  rm "${pkgdir}/etc/localtime"
+}

@@ -1,0 +1,47 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libarchive"
+pkgver="3.7.8"
+pkgrel="1"
+pkgdesc="Provides a single interface for reading/writing various compression formats."
+arch=('x86'
+      'x86_64')
+url="https://github.com/libarchive/"
+groups=('core')
+license=('BSD3C')
+depends=('acl'
+         'bzip2'
+         'glibc'
+         'libxml2'
+         'lz4'
+         'nettle'
+         'openssl'
+         'rootfs'
+         'xz'
+         'zlib'
+         'zstd')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'sed')
+source=('https://github.com/libarchive/libarchive/releases/download/v3.7.8/libarchive-3.7.8.tar.xz')
+md5sums=('ac32a73d5b7bf9556f6438b55927970f')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --with-nettle
+  make
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  ln -sfv bsdunzip "${pkgdir}/usr/bin/unzip"
+}

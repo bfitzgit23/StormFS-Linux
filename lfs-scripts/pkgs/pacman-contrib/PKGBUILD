@@ -1,0 +1,47 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="pacman-contrib"
+pkgver="1.11.0"
+pkgrel="1"
+pkgdesc="Contains utilities useful for working with pacman based packages"
+arch=('x86'
+      'x86_64')
+url="https://sources.archlinux.org/"
+license=('GPLv2')
+groups=('core')
+depends=('bash'
+         'diffutils'
+         'fakeroot'
+         'findutils'
+         'glibc'
+         'pacman'
+         'perl'
+         'sudo'
+         'vim')
+makedepends=('gcc'
+             'make')
+source=('https://gitlab.archlinux.org/pacman/pacman-contrib/-/archive/v1.11.0/pacman-contrib-v1.11.0.tar.bz2')
+md5sums=('c6215cec282ee72b5a27713350a2c41a')
+
+prepare(){
+  cd "${pkgname}-v${pkgver}"
+  ./autogen.sh
+}
+
+build(){
+  cd "${pkgname}-v${pkgver}"
+  ./configure --prefix=/usr     \
+              --disable-doc     \
+              --sysconfdir=/etc \
+              --localstatedir=/var
+  make
+{
+
+package(){
+  cd "${pkgname}-v${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  rm -rf "${pkgdir}/usr/lib/systemd/"
+}
+}
+
+}

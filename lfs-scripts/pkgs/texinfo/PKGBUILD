@@ -1,0 +1,42 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="texinfo"
+pkgver="7.3"
+pkgrel="1"
+pkgdesc="The Texinfo package contains programs for reading, writing, and converting info pages."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/texinfo/"
+license=('GPLv3')
+groups=('core')
+depends=('glibc'
+         'ncurses'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'patch'
+             'sed')
+source=('https://ftpmirror.gnu.org/texinfo/texinfo-7.3.tar.xz')
+md5sums=('915a09fcdfc2bf0f5ecf9e556d5698ff')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  make DESTDIR="${pkgdir}" TEXMF=/usr/share/texmf install-tex
+}

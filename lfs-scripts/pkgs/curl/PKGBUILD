@@ -1,0 +1,75 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="curl"
+pkgver="8.12.1"
+pkgrel="1"
+pkgdesc="cURL is a URL retrieval utility and library"
+arch=('x86'
+      'x86_64')
+url="https://curl.haxx.se/"
+license=('MIT')
+groups=('core')
+depends=('glibc'
+         'make-ca'
+         'libidn2'
+         'libpsl'
+         'openssl'
+         'rootfs'
+         'zlib')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'pacman'
+             'sed'
+             'texinfo'
+             'xz')
+optdepends=('apache'
+           'axtls'
+           'brotli'
+           'c-ares'
+           'cyassl'
+           'gnutls'
+           'impacket'
+           'krb5'
+           'libidn'
+           'libmetalink'
+           'librtmp'
+           'libssh2'
+           'mbedtls'
+           'nghttp2'
+           'ngtcp2'
+           'nss'
+           'openldap'
+           'openssh'
+           'polarssl'
+           'quiche'
+           'samba'
+           'spnego'
+           'stunnel'
+           'valgrind')
+source=('https://curl.haxx.se/download/curl-8.12.1.tar.xz')
+md5sums=('7940975dd510399c4b27831165ab62e0')
+ 
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr                           \
+              --disable-static                        \
+              --enable-threaded-resolver              \
+              --with-ca-path=/etc/ssl/certs
+  make
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  rm -rf docs/examples/.deps
+  find docs \( -name Makefile\* -o  \
+               -name \*.1       -o  \
+               -name \*.3       -o  \
+               -name CMakeLists.txt \) -delete
+  install -vdm755 "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+  cp -v -R docs -T "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+}

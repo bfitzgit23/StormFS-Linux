@@ -1,0 +1,81 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="coreutils"
+pkgver="9.12"
+pkgrel="1"
+pkgdesc="The Coreutils package contains utilities for showing and setting the basic system characteristics."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/coreutils/"
+license=('GPLv3'
+         'LGPLv2.1'
+         'LGPLv3')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('autoconf'
+             'automake'
+             'bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'gmp'
+             'grep'
+             'libcap'
+             'make'
+             'openssl'
+             'patch'
+             'perl'
+             'sed'
+             'texinfo')
+checkdepends=('diffutils'
+              'findutils'
+              'shadow'
+              'util-linux')
+optdepends=('expectpm'
+            'io-tty')
+source=('https://ftpmirror.gnu.org/coreutils/coreutils-9.12.tar.xz'
+        'https://www.linuxfromscratch.org/patches/lfs/12.3/coreutils-9.12-i18n-1.patch')
+md5sums=('d7451ac748c319e6e1bc30e9ec63956c'
+         'e776ce5c8e03e065dc07dc6f20ab65e9')
+    
+prepare(){
+  cd ${pkgname}-${pkgver}
+
+  # POSIX requires that programs from Coreutils recognize character
+  # boundaries correctly even in multibyte locales. The following patch
+  # fixes this non-compliance and other internationalization-related bugs.
+  patch -Np1 -i ${srcdir}/${pkgname}-${pkgver}-i18n-1.patch
+
+  # In the past, many bugs were found in this patch. When reporting new
+  # bugs to Coreutils maintainers, please check first if they are reproducible
+  # without this patch.
+}
+
+build(){
+  cd ${pkgname}-${pkgver}
+  autoreconf -fv
+  automake -af
+  ./configure       \
+      --prefix=/usr \
+      --enable-no-install-program=kill,uptime
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  # Unfortunately, a few tests are known to fail with the i18n patch
+  # Just continue on failures and pass, check the logs afterward
+  make -k check || true
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+  install -vdm755 ${pkgdir}/usr/sbin
+  mv -v ${pkgdir}/usr/bin/chroot ${pkgdir}/usr/sbin
+  install -vdm755 ${pkgdir}/usr/share/man/man8
+  mv -v ${pkgdir}/usr/share/man/man1/chroot.1 ${pkgdir}/usr/share/man/man8/chroot.8
+  sed -i 's/"1"/"8"/' ${pkgdir}/usr/share/man/man8/chroot.8
+}

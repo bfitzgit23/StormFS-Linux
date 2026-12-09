@@ -1,0 +1,49 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="gettext"
+pkgver="1.0"
+pkgrel="1"
+pkgdesc="The Gettext package contains utilities for internationalization and localization."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/gettext/"
+license=('GPLv3')
+groups=('core')
+depends=('acl'
+         'bash'
+         'gcc'
+         'glibc'
+         'rootfs')
+makedepends=('binutils'
+             'coreutils'
+             'gawk'
+             'grep'
+             'make'
+             'ncurses'
+             'sed'
+             'texinfo')
+checkdepends=('diffutils'
+              'perl'
+              'tcl')
+source=('https://ftpmirror.gnu.org/gettext/gettext-1.0.tar.xz')
+md5sums=('dc8b2911535929cec1e263706b0a13a1')
+
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --docdir=/usr/share/doc/gettext-${pkgver}
+  make
+}
+
+check(){
+  # Note, this takes a long time, about 3 SBU
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+  chmod -v 0755 ${pkgdir}/usr/lib/preloadable_libintl.so
+}

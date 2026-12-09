@@ -1,0 +1,52 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="sqlite"
+pkgver="3540100"
+pkgrel="1"
+_docver="3540100"
+pkgdesc="The SQLite package is a software library that implements a self-contained, serverless, zero-configuration, transactional SQL database engine."
+arch=('x86'
+      'x86_64')
+url="https://sqlite.org"
+license=('GPL3')
+groups=('core')
+depends=('glibc')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'grep'
+             'libarchive'
+             'make'
+             'sed')
+source=('https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz'
+        'https://sqlite.org/2026/sqlite-doc-3540100.zip')
+md5sums=('5578c8ff43f5eb1ec671f0a2766b53c9'
+         'f6dfc9d04e7c837ab03a5bb28b3cce9b')
+noextract=("${pkgname}-doc-${_docver}.zip") 
+
+prepare(){
+  cd "${pkgname}-autoconf-${_docver}"
+  unzip -q ../sqlite-doc-.zip
+}
+
+build(){
+  cd "${pkgname}-autoconf-${_docver}"
+  ./configure --prefix=/usr         \
+              --disable-static      \
+              --enable-fts{4,5}     \
+              CPPFLAGS="${CPPFLAGS} \
+                        -D SQLITE_ENABLE_COLUMN_METADATA=1 \
+                        -D SQLITE_ENABLE_UNLOCK_NOTIFY=1   \
+                        -D SQLITE_ENABLE_DBSTAT_VTAB=1     \
+                        -D SQLITE_SECURE_DELETE=1"
+  make
+}
+
+package(){
+  cd "${pkgname}-autoconf-${_docver}"
+  make DESTDIR="${pkgdir}" install
+  install -vdm755 "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+  cp -Rv "${pkgname}-doc-${_docver}"/* \
+         "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+}

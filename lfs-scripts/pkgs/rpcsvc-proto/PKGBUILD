@@ -1,0 +1,32 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="rpcsvc-proto"
+pkgver="1.4.3"
+pkgrel="1"
+pkgdesc="The rpcsvc-proto package contains the rcpsvc protocol files and headers, formerly included with glibc."
+arch=('x86'
+      'x86_64')
+license=('BSD3C')
+groups=('core')
+depends=('glibc')
+makedepends=('binutils'
+             'coreutils'
+             'gettext'
+             'gcc'
+             'glibc'
+             'grep'
+             'make'
+             'sed')
+source=("https://github.com/thkukuk/${pkgname}/releases/download/v${pkgver}/${pkgname}-${pkgver}.tar.xz")
+md5sums=('5cc9a871db85e34ab68a9cecfb448a97')
+
+build() {
+  cd ${pkgname}-${pkgver}
+  ./configure --sysconfdir=/etc
+  make
+}
+
+package() {
+  cd ${pkgname}-${pkgver}
+  make DESTDIR="$pkgdir" install
+}

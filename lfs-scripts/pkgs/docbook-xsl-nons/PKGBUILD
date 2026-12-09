@@ -1,0 +1,49 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="docbook-xsl-nons"
+pkgver="1.79.2"
+pkgrel="1"
+pkgdesc="The DocBook XSL Stylesheets (No Namespace) package contains XSL stylesheets."
+arch=('any')
+url="https://github.com/docbook/"
+license=(custom)
+install=docbook-xsl-nons.install
+groups=('core')
+depends=('docbook-xml'
+         'libxml2'
+         'libxslt')
+source=('https://github.com/docbook/xslt10-stylesheets/releases/download/release/1.79.2/docbook-xsl-nons-1.79.2.tar.bz2'
+        'https://www.linuxfromscratch.org/patches/lfs/12.3/docbook-xsl-nons-1.79.2-stack_fix-1.patch'
+        'https://github.com/docbook/xslt10-stylesheets/releases/download/release/1.79.2/docbook-xsl-doc-1.79.2.tar.bz2')
+md5sums=('2666d1488d6ced1551d15f31d7ed8c38'
+         '8457bd6ee6b06fbc6dc540e1b096f766'
+         '62375ca864fc198cb2b17d98209d0b8c')
+noextract=("docbook-xsl-doc-${pkgver}.tar.bz2")
+
+prepare() {
+  cd "${pkgname}-${pkgver}"
+  # Fix a problem that causes stack overflows when doing recursion
+  patch -Np1 -i "${srcdir}/${pkgname}-${pkgver}-stack_fix-1.patch"
+  # Extract the documentation
+  tar -xf "${srcdir}/docbook-xsl-doc-${pkgver}.tar.bz2" --strip-components=1
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  install -vdm755 "${pkgdir}/usr/share/xml/docbook/${pkgname}-${pkgver}"
+  cp -Rv VERSION assembly common eclipse epub epub3 extensions fo        \
+         highlighting html htmlhelp images javahelp lib manpages params  \
+         profiling roundtrip slides template tests tools webhelp website \
+         xhtml xhtml-1_1 xhtml5                                          \
+         "${pkgdir}/usr/share/xml/docbook/${pkgname}-${pkgver}"
+
+  ln -sfv VERSION "${pkgdir}/usr/share/xml/docbook/${pkgname}-${pkgver}/VERSION.xls"
+
+  install -vdm755 "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+  install -vm644 README \
+                    "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}/README.txt"
+  install -vm644  RELEASE-NOTES* NEWS* \
+                    "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+
+  cp -v -R doc/* "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+}

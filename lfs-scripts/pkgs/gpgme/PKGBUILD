@@ -1,0 +1,39 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="gpgme"
+pkgver="1.24.2"
+pkgrel="1"
+pkgdesc="The GPGME package is a C library that allows cryptography support to be added to a program."
+arch=('x86'
+      'x86_64')
+url="https://www.gnupg.org/gcrypt/gpgme/"
+license=('GPL3')
+groups=('core')
+depends=('glibc'
+         'gnupg'
+         'libassuan'
+         'python')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'grep'
+             'make')
+optdepends=('clisp'
+            'doxygen'
+            'graphviz'
+            'qt'
+            'swig')
+source=('https://www.gnupg.org/ftp/gcrypt/gpgme/gpgme-1.24.2.tar.bz2')
+md5sums=('2e0cc1df9f3da8c2a7d7c9dc33b7f0bf')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr --disable-gpg-test
+  make
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

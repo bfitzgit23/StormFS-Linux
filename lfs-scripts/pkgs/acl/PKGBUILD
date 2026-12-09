@@ -1,0 +1,49 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="acl"
+pkgver="2.4.0"
+pkgrel="1"
+pkgdesc="The Acl package contains utilities to administer Access Control Lists."
+arch=('x86'
+      'x86_64')
+license=('GPLv2'
+         'LGPLv2.1')
+groups=('core')
+depends=('attr'
+         'glibc')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'm4'
+             'make'
+             'perl'
+             'sed'
+             'texinfo')
+checkdepends=('automake'
+              'diffutils'
+              'findutils'
+              'libtool')
+source=('https://download.savannah.gnu.org/releases/acl/acl-2.4.0.tar.xz')
+md5sums=('e289f370161698a96f50b2a3fdadf411')
+
+build() {
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr         \
+              --disable-static      \
+              --docdir=/usr/share/doc/acl-${pkgver}
+  make
+}
+
+# The Acl tests must be run on a filesystem that supports access controls.
+check() {
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package() {
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

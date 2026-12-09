@@ -1,0 +1,42 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="xz"
+pkgver="5.8.4"
+pkgrel="1"
+pkgdesc="The Xz package contains programs for compressing and decompressing files. It provides capabilities for the lzma and the newer xz compression formats."
+arch=('x86'
+      'x86_64')
+url="https://tukaani.org/xz"
+license=('custom'
+         'GPLv2'
+         'GPLv3'
+         'LGPLv2.1'
+         'PD')
+groups=('core')
+depends=('glibc')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gcc'
+             'make')
+source=('https://github.com//tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.xz')
+md5sums=('8b2f092ad33e560bc04ffdbe3101daa7')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --docdir="/usr/share/doc/${pkgname}-${pkgver}"
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

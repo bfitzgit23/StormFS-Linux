@@ -1,0 +1,44 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libusb"
+pkgver="1.0.28"
+pkgrel="1"
+pkgdesc="Contains a library used by some applications for USB device access"
+arch=('x86'
+      'x86_64')
+url="https://github.com/libusb"
+license=('GPL3')
+groups=('core')
+depends=('glibc')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'make'
+             'sed'
+             'texinfo')
+optdepends=('doxygen')
+source=('https://github.com//libusb/libusb/releases/download/v1.0.28/libusb-1.0.28.tar.bz2')
+md5sums=('4022135a84975b292cf48381fbc8ffd8')
+
+prepare(){
+  cd "${pkgname}-${pkgver}"
+  # Prevent a warning when building documentation
+  sed -i "s/^PROJECT_LOGO/#&/" doc/doxygen.cfg.in
+{
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr --disable-static
+  # This package does not build correctly in parallel
+  make -j1
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}
+}
+
+}

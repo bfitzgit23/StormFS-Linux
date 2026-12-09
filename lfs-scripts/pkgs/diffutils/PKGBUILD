@@ -1,0 +1,42 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="diffutils"
+pkgver="3.12"
+pkgrel="1"
+pkgdesc="The Diffutils package contains programs that show the differences between files or directories."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/diffutils/"
+license=('GPLv3')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gawk'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'sed'
+             'texinfo')
+checkdepends=('perl')
+source=('https://ftpmirror.gnu.org/diffutils/diffutils-3.12.tar.xz')
+md5sums=('d1b18b20868fb561f77861cd90b05de4')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

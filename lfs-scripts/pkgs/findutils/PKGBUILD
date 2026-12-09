@@ -1,0 +1,43 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="findutils"
+pkgver="4.11.0"
+pkgrel="1"
+pkgdesc="The Findutils package contains programs to find files."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/findutils/"
+license=('GPLv3')
+groups=('core')
+depends=('bash'
+         'glibc'
+         'rootfs')
+makedepends=('binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'sed'
+             'texinfo')
+checkdepends=('dejagnu'
+              'diffutils'
+              'expect')
+source=('https://ftpmirror.gnu.org/findutils/findutils-4.11.0.tar.xz')
+md5sums=('512c6875ed84034dca240c4bc9380b96')
+ 
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr --localstatedir=/var/lib/locate
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

@@ -1,0 +1,37 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="nettle"
+pkgver="3.10.1"
+pkgrel="1"
+pkgdesc="The Nettle package contains a low-level cryptographic library."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/nettle/"
+groups=('core')
+license=('LGPLv3')
+depends=('glibc'
+         'gmp'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'sed')
+source=('https://ftp.gnu.org/gnu/nettle/nettle-3.10.1.tar.gz')
+md5sums=('c3dc1729cfa65fcabe2023dfbff60beb')
+ 
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr --disable-static
+  make
+}
+
+package(){
+  make DESTDIR="${pkgdir}" install
+  chmod -v 755 "${pkgdir}"/usr/lib/lib{hogweed,nettle}.so
+  install -vdm755 -d "${pkgdir}/usr/share/doc/nettle-${pkgver}"
+  install -vm644 nettle.{html,pdf} "${pkgdir}/usr/share/doc/nettle-${pkgver}"
+}

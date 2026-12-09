@@ -1,0 +1,39 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="make-ca"
+pkgver="1.10"
+pkgrel="1"
+pkgdesc="The make-ca script generates system certificate stores."
+arch=('any')
+url="https://github.com/djlucas/make-ca/"
+license=('MIT'
+         'GPLv3')
+groups=('core')
+install="make-ca.install"
+depends=('bash'
+         'coreutils'
+         'diffutils'
+         'gawk'
+         'grep'
+         'openssl'
+         'p11-kit'
+         'sed')
+makedepends=('make')
+optdepends=('nss: to generate a shared NSSDB')
+source=('https://github.com/lfs-book/make-ca/releases/download/v1.10/make-ca-1.10.tar.xz')
+md5sums=('74f1ad16d7a086ac76e0424fd4dfe67b')
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  install -vdm755 "${pkgdir}/etc/ssl/local"
+  rm -r "${pkgdir}/usr/lib/systemd"
+
+  # Install a weekly cron script to update the ca-certificates automatically
+  install -vdm755 "${pkgdir}/etc/cron.weekly/"
+  cat > "${pkgdir}/etc/cron.weekly/update-pki.sh" << "EOF"
+#!/bin/bash
+/usr/sbin/make-ca -g
+EOF
+  chmod 754 "${pkgdir}/etc/cron.weekly/update-pki.sh"
+}

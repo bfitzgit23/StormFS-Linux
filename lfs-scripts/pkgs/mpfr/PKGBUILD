@@ -1,0 +1,48 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="mpfr"
+pkgver="4.2.2"
+pkgrel="1"
+pkgdesc="The MPFR package contains functions for multiple precision math."
+arch=('x86'
+      'x86_64')
+url="https://www.mpfr.org/"
+license=('GPLv3'
+         'LGPLv3')
+groups=('core')
+depends=('glibc'
+         'gmp')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'gmp'
+             'make'
+             'sed'
+             'texinfo')
+source=('https://ftpmirror.gnu.org/mpfr/mpfr-4.2.2.tar.xz')
+md5sums=('7c32c39b8b6e3ae85f25156228156061')
+    
+build() {
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr        \
+              --disable-static     \
+              --enable-thread-safe \
+              --docdir="/usr/share/doc/${pkgname}-${pkgver}"
+  make
+  make html
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  make DESTDIR="${pkgdir}" install-html
+}

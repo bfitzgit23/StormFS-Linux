@@ -1,0 +1,49 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libxcrypt"
+pkgver="4.5.2"
+pkgrel="1"
+pkgdesc="The Libxcrypt package contains a modern library for one-way hashing of passwords."
+arch=('x86'
+      'x86_64')
+url="https://github.com/besser82/libxcrypt/"
+license=('LGPL2.1'
+         'GPL2'
+         'BSD0C'
+         'BSD1C'
+         'BSD3C'
+         'PD')
+groups=('core')
+depends=('glibc')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'perl'
+             'sed')
+source=('https://github.com/besser82/libxcrypt/releases/download/v4.5.2/libxcrypt-4.5.2.tar.xz')
+md5sums=('25e888919ddcd153a07daa95224fa436')
+    
+build() {
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr                \
+              --enable-hashes=strong,glibc \
+              --enable-obsolete-api=no     \
+              --disable-static             \
+              --disable-failure-tokens
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

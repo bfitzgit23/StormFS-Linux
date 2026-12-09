@@ -1,0 +1,51 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="grep"
+pkgver="3.12"
+pkgrel="1"
+pkgdesc="The Grep package contains programs for searching through the contents of files."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/grep/"
+license=('GPLv3')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'patch'
+             'sed'
+             'texinfo')
+checkdepends=('gawk')
+optdepends=('pcre'
+            'libsigsegv')
+source=('https://ftpmirror.gnu.org/grep/grep-3.12.tar.xz')
+md5sums=('5d9301ed9d209c4a88c8d3a6fd08b9ac')
+
+prepare(){
+  cd ${pkgname}-${pkgver}
+  # First, remove a warning about using egrep and fgrep that makes tests on some packages fail
+  sed -i "s/echo/#echo/" src/egrep.sh
+}
+
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

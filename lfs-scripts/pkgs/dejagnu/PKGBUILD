@@ -1,0 +1,47 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="dejagnu"
+pkgver="1.6.3"
+pkgrel="1"
+pkgdesc="The DejaGnu package contains a framework for running test suites on GNU tools."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/dejagnu/"
+license=('GPLv3')
+groups=('core')
+depends=('bash'
+         'expect')
+makedepends=('coreutils'
+             'diffutils'
+             'gcc'
+             'grep'
+             'make'
+             'sed'
+             'texinfo')
+source=('https://ftpmirror.gnu.org/dejagnu/dejagnu-1.6.3.tar.gz')
+md5sums=('68c5208c58236eba447d7d6d1326b821')
+    
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  # Upstream recommends a dedicated build directory
+  mkdir -v build
+  cd build
+
+  ../configure --prefix=/usr
+  makeinfo --html --no-split -o doc/dejagnu.html ../doc/dejagnu.texi
+  makeinfo --plaintext       -o doc/dejagnu.txt  ../doc/dejagnu.texi
+}
+
+check() {
+  cd "${pkgname}-${pkgver}/build"
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}/build"
+  make DESTDIR="${pkgdir}" install
+  install -vdm755 "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+  install -vm644  doc/dejagnu.{html,txt} \
+                  "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+}

@@ -1,0 +1,57 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="openssl"
+pkgver="4.1.0"
+pkgrel="1"
+pkgdesc="The OpenSSL package contains management tools and libraries relating to cryptography."
+arch=('x86'
+      'x86_64')
+url="https://www.openssl-library.org/"
+license=('OpenSSL'
+         'SSLeay')
+groups=('core')
+depends=('glibc'
+         'perl'
+         'rootfs')
+makedepends=('binutils'
+             'coreutils'
+             'gcc'
+             'make')
+source=('https://github.com/openssl/openssl/releases/download/openssl-4.1.0/openssl-4.1.0.tar.gz')
+md5sums=('3dd690cc5ed65605cf4d125c1176439c')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+  ./config --prefix=/usr         \
+           --openssldir=/etc/ssl \
+           --libdir=/lib         \
+           shared                \
+           zlib-dynamic
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  HARNESS_JOBS=$(nproc) make -k test || true
+
+  # One test, 30-test_afalg.t, is known to fail if the host kernel does
+  # not have CONFIG_CRYPTO_USER_API_SKCIPHER enabled, or does not have
+  # any options providing an AES with CBC implementation (for example,
+  # the combination of CONFIG_CRYPTO_AES and CONFIG_CRYPTO_CBC, or
+  # CONFIG_CRYPTO_AES_NI_INTEL if the CPU supports AES-NI) enabled.
+  # If it fails, it can safely be ignored.
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+
+  # Do not install static libs
+  sed -i '/INSTALL_LIBS/s/libcrypto.a libssl.a//' Makefile
+
+  make DESTDIR=${pkgdir} MANSUFFIX=ssl install
+
+  # move docu to versioned directory and install the remainder
+  mv -v ${pkgdir}/usr/share/doc/openssl \
+        ${pkgdir}/usr/share/doc/openssl-${pkgver}
+  cp -vfr doc/* ${pkgdir}/usr/share/doc/openssl-${pkgver}
+}

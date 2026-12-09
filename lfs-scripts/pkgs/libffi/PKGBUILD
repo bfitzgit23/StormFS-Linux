@@ -1,0 +1,54 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libffi"
+pkgver="3.8.2"
+pkgrel="1"
+pkgdesc="The Libffi library provides a portable, high level programming interface to various calling conventions."
+arch=('x86'
+      'x86_64')
+url="https://sourceware.org/libffi/"
+license=('custom'
+         'GPLv2'
+         'MIT')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'make'
+             'sed')
+checkdepends=('dejagnu')
+source=('https://github.com/libffi/libffi/releases/download/v3.8.2/libffi-3.8.2.tar.gz')
+md5sums=('dc4caa3794ac519cd8b15aee40fd74b0')
+
+build(){
+cd "${pkgdir}-${pkgver}"
+
+  # Determine arch
+  case $(uname -m) in
+    x86_64)
+      chost="x86-64"
+    ;;
+    *)
+      chost="i686"
+    ;;
+  esac
+
+  ./configure --prefix=/usr               \
+              --disable-static            \
+              --disable-exec-static-tramp \
+              --with-gcc-arch="${chost}"
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

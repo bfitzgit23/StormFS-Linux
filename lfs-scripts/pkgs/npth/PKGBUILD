@@ -1,0 +1,38 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="npth"
+pkgver="1.8"
+pkgrel="1"
+pkgdesc="${pkgname} ${pkgver}"
+arch=('x86'
+      'x86_64')
+url="https://www.gnupg.org/gcrypt/"
+license=('LGPLv2.1')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'grep'
+             'make'
+             'sed')
+source=('https://www.gnupg.org/ftp/gcrypt/npth/npth-1.8.tar.bz2')
+md5sums=('cb4fc0402be5ba67544e499cb2c1a74d')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

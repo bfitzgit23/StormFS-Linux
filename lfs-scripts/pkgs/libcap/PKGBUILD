@@ -1,0 +1,50 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libcap"
+pkgver="2.78"
+pkgrel="1"
+pkgdesc="The Libcap package implements the user-space interfaces to the POSIX 1003.1e capabilities available in Linux kernels."
+arch=('x86'
+      'x86_64')
+url="https://sites.google.com/site/fullycapable/"
+license=('BSD3C'
+         'GPLv2')
+groups=('core')
+depends=('glibc')
+makedepends=('attr'
+             'bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'make'
+             'perl'
+             'sed')
+optdepends=('linux-pam')
+backup=('etc/security/capability.conf')
+source=('https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.xz')
+md5sums=('0ff11419aa4813c0a0f84fe67bf3b39e')
+    
+prepare() {
+  cd "${pkgname}-${pkgver}"
+  # Prevent installation of the static library
+  sed -i '/install -m.*STA/d' libcap/Makefile
+}
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  make pefix=/usr lib=lib
+  make -C pam_cap
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make test
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make prefix=/usr lib=lib FAKEROOT="${pkgdir}" install
+  install -vdm755 "${pkgdir}"/{etc,usr/lib}/security
+  install -v -m755 pam_cap/pam_cap.so "${pkgdir}/usr/lib/security"
+  install -v -m644 pam_cap/capability.conf "${pkgdir}/etc/security"
+}

@@ -1,0 +1,50 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="gnupg"
+pkgver="2.4.7"
+pkgrel="1"
+pkgdesc="The GnuPG package is GNU's tool for secure communication and data storage."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/gnupg/"
+license=('GPL3')
+groups=('core')
+depends=('curl'
+         'glibc'
+         'libassuan'
+         'libgcrypt'
+         'libksba'
+         'libusb'
+         'npth'
+         'sqlite')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'sed'
+             'texinfo')
+makedepends=('fuse'
+            'gnutls'
+            'openldap'
+            'tex')
+source=('https://www.gnupg.org/ftp/gcrypt/gnupg/gnupg-2.4.7.tar.bz2')
+md5sums=('59ec68633deefcd38a5012f39a9d9311')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr --libexecdir=/usr/lib
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

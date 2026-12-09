@@ -1,0 +1,39 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="gperf"
+pkgver="3.3"
+pkgrel="1"
+pkgdesc="Gperf generates a perfect hash function from a key set."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/gperf/"
+license=('GPLv3')
+groups=('core')
+depends=('gcc'
+         'glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'make')
+checkdepends=('diffutils'
+              'expect')
+source=('https://ftpmirror.gnu.org/gperf/gperf-3.3.tar.gz')
+md5sums=('31753b021ea78a21f154bf9eecb8b079')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr --docdir=/usr/share/doc/gperf-${pkgver}
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  # The tests are known to fail if j>1
+  make -j1 check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

@@ -1,0 +1,138 @@
+# lfs-scripts
+
+Scripts to build a Linux From Scratch base system that is managed by
+**pacman** and starts with **SysVinit**.
+
+This is [emmett1/lfs-scripts](https://github.com/emmett1/lfs-scripts), adapted to
+follow this book instead of the stock LFS book:
+
+<https://linuxfromscratch.org/~dj/lfs-pacman-sysv-2025-03-26/>
+
+The book is *Linux From Scratch (w/Pacman)*, version r12.3, SysVinit edition.
+It changes the stock book in two ways: every package in chapter 8 is built as a
+PKGBUILD, added to a local pacman repository and installed with `pacman`, and
+the system boots with SysVinit plus the LFS bootscripts (chapter 9).
+
+Package versions are taken from the current **LFS development book
+(r13.1-42)**, not from the March 2025 book. The recipes themselves are the
+book's own PKGBUILDs; only the version, URL and checksum entities were
+replaced with the development values.
+
+## Kernel
+
+The kernel is **7.3.8**, not 7.4.0. There is no 7.4 release yet: the newest
+tarball in `https://www.kernel.org/pub/linux/kernel/v7.x/` is
+`linux-7.3.8.tar.xz`, and `linux-7.4.0.tar.xz` returns 404. Set `KERNEL=` to
+another version to override.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `bootstrap.sh` | driver: sources, toolchain, base system, rebuild, archive, kernel |
+| `steps/chapter05`, `steps/chapter06` | the book's commands for the temporary toolchain |
+| `steps/chapter07` | the book's commands for the chroot and the temporary tools |
+| `steps/*.order` | the order the book installs the packages in |
+| `pkgs/<name>/PKGBUILD` | the book's PKGBUILD for every chapter 7, 8 and 9 package |
+| `files/mkpkg` | build one PKGBUILD as the `pacman` user, add it to the local repo, install it |
+| `files/pacman.conf` | `/etc/pacman.conf`, repository `[lfs]` at `/srv/pacman/repos/lfs` |
+| `files/makepkg.conf` | `/etc/makepkg.conf` from the book |
+| `files/sources.list` | every source and patch of the book, with checksums |
+
+There is no `ports/` tree any more. The original repository built packages with
+CRUX `pkgutils` and `prt-get`; this book uses `makepkg` and `pacman`, so the
+port recipes were replaced by the book's PKGBUILDs.
+
+## Use
+
+```sh
+# 1. Prepare and mount the target, then set it:
+export LFS=/mnt/lfs
+
+# 2. Download and check every source
+./bootstrap.sh sources
+
+# 3. Temporary toolchain (regular user, writes to $LFS)
+./bootstrap.sh 1
+
+# 4. Base system (root, runs the chroot and pacman)
+sudo ./bootstrap.sh 2
+
+# 5. Optional: rebuild the base system with its own toolchain
+sudo ./bootstrap.sh 3
+
+# 6. Archive the result
+./bootstrap.sh 4 lfs-rootfs.tar.xz
+
+# 7. Kernel
+sudo ./bootstrap.sh kernel
+```
+
+Stage 2 copies `steps/`, `pkgs/` and `files/` into `$LFS/sources/lfs-scripts/`
+and installs `mkpkg` as `/usr/bin/mkpkg`. Every package is built with
+
+```sh
+mkpkg /sources/lfs-scripts/pkgs/<name>
+```
+
+which runs `makepkg` as the unprivileged `pacman` user, adds the package to
+`/srv/pacman/repos/lfs` with `repo-add`, and installs it with `pacman -S`.
+
+## SysVinit, not runit
+
+The original repository used runit and `/etc/sv` service links. This tree
+follows the book:
+
+* `sysvinit` supplies `/sbin/init`, `shutdown`, `reboot`, `halt`, `telinit`.
+* `lfs-bootscripts` supplies `/etc/rc.d/init.d/*` and `/etc/rc.d/rc*.d/`.
+* `/etc/inittab` and `/etc/sysconfig/rc.site` come from the book (chapters 9.2
+  and 9.4).
+* Start and stop services with `service <name> start|stop`, or use the
+  `/etc/rc.d/init.d/<name>` scripts directly. There is no `/etc/sv` and no
+  `runsvdir`.
+
+After the first boot, finish the book's chapters 9 and 10: `/etc/inittab`,
+`/etc/fstab`, the network configuration in `/etc/sysconfig/`, and GRUB.
+
+## Book bugs that this tree repairs
+
+The book's PKGBUILDs contain typing errors that stop `makepkg`. These edits are
+the only places where this tree does not copy the book text:
+
+* `depends(` and `source(` without `=` (asciidoc, curl, flit-core, gnupg,
+  libnsl)
+* missing `{` in `prepare()` / `build()` (fakeroot, libusb, pacman, perl)
+* missing quote or parenthesis in arrays (coreutils, libgcrypt, libksba,
+  libtasn1, nettle, sed, sgml-common)
+* `cp / mv / pip3` lines with an unterminated string (asciidoc, fakeroot, udev,
+  gettext)
+* a missing `esac` in `libffi`
+
+Every PKGBUILD now passes `bash -n`, and every step script passes `sh -n`.
+
+Three source URLs in the book no longer serve the file. They are repointed to
+hosts that do, and every download was checked:
+
+* `pacman-7.0.0.tar.xz`: `sources.archlinux.org` returns 404, so it now comes
+  from the GitLab release asset of the same version. The file is identical
+  (md5 `e17ef35f24ad3b3dd3f8ee963554ba37`).
+* `docbook-xml-4.5.zip`: `docbook.org` returns 404; the copy at
+  `oasis-open.org` has the same md5 that the book lists.
+* `lfs-bootscripts-20250827.tar.xz`: the `12.3-rc0` path does not exist; the
+  file is served from `downloads/development/`.
+
+## What is not verified
+
+The tree has never been built end to end. A full build takes hours and needs
+root and a spare partition, so the following are still unproven:
+
+* that every recipe builds against the development versions (some build
+  functions may need edits when upstream changes configure options)
+* that the package order in chapter 8 is complete for a first install
+* that the kernel builds with `make defconfig`; run `make menuconfig` before
+  the kernel stage if you need specific drivers
+
+The `gcc` recipe is not the Arch split-package PKGBUILD that the book ships.
+That one calls `sudo`, needs a previous gcc, and builds every language front
+end. The recipe here builds the C and C++ front ends only, as the LFS book
+describes, and runs as the unprivileged `pacman` user with no extra sources.

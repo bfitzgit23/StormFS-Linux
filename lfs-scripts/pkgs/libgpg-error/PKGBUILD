@@ -1,0 +1,43 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libgpg-error"
+pkgver="1.51"
+pkgrel="1"
+pkgdesc="Libgpg-error contains a library that defines common error values for GnuPG components."
+arch=('x86'
+      'x86_64')
+url="https://www.gnupg.org/ftp/gcrypt"
+license=('GPLv2'
+         'LGPLv2.1')
+groups=('core')
+depends=('glibc')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gawk'
+             'gcc'
+             'gettext'
+             'grep'
+             'inetutils'
+             'make'
+             'readline'
+             'sed')
+source=('https://www.gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.51.tar.bz2')
+md5sums=('74b73ea044685ce9fd6043a8cc885eac')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  install -vDm644 README "${pkgdir}/usr/share/doc/libgpg-error-${pkgver}/README"
+}

@@ -1,0 +1,42 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="expat"
+pkgver="2.11.0"
+pkgrel="1"
+pkgdesc="The Expat package contains a stream oriented C library for parsing XML."
+arch=('x86'
+      'x86_64')
+url="https://libexpat.github.io/"
+license=('custom'
+         'MIT')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'sed')
+source=('https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz')
+md5sums=('90d463c3335cb0450fd31a8ecad50d1c')
+
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --docdir=/usr/share/doc/expat-${pkgver}
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

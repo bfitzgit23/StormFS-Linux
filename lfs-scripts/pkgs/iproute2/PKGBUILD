@@ -1,0 +1,52 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="iproute2"
+pkgver="7.3.0"
+pkgrel="1"
+pkgdesc="The IPRoute2 package contains programs for basic and advanced IP-based networking."
+arch=('x86'
+      'x86_64')
+url="https://www.kernel.org/pub/linux/utils/net/iproute2/"
+license=('GPLv2')
+groups=('core')
+depends=('bash'
+         'coreutils'
+         'glibc'
+         'libcap'
+         'libelf'
+         'zlib'
+         'rootfs')
+makedepends=('bison'
+             'flex'
+             'gcc'
+             'make'
+             'libtirpc'
+             'linux-api-headers'
+             'pkgconf')
+optdepends=('db'
+            'iptables'
+            'libbpf
+            'libmnl)
+source=('https://www.kernel.org/pub/linux/utils/net/iproute2/iproute2-7.3.0.tar.xz')
+md5sums=('b51e7e3eaf2cee927417192045f3466d')
+
+prepare(){
+  cd "${pkgname}-${pkgver}"
+  # The arpd program included in this package will not be built since it
+  # depends on Berkeley DB, which is not installed in LFS. However, a
+  # directory and a man page for arpd will still be installed. Prevent this
+  # by running the commands shown below.
+  sed -i /ARPD/d Makefile
+  rm -fv man/man8/arpd.8
+}
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  make NETNS_RUN_DIR=/run/netns
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR=${pkgdir} SBINDIR=/usr/sbin install
+  install -vDm644 COPYING README* -t ${pkgdir}/usr/share/doc/${pkgname}-${pkgver}
+}

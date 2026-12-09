@@ -1,0 +1,51 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="bash"
+pkgver="5.3"
+pkgrel="1"
+pkgdesc="The Bash package contains the Bourne-Again SHell."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/bash/"
+license=('GPLv3')
+groups=('core')
+depends=('glibc'
+         'ncurses'
+         'readline'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'bison'
+             'coreutils'
+             'diffutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'patch'
+             'sed'
+             'texinfo')
+checkdepends=('expect'
+              'shadow')
+optdepends=('xorg')
+source=('https://ftpmirror.gnu.org/bash/bash-5.3.tar.gz')
+md5sums=('977c8c0c5ae6309191e7768e28ebc951')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr             \
+              --without-bash-malloc     \
+              --with-installed-readline \
+              --docdir=/usr/share/doc/bash-${version}
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  make -k check || true
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

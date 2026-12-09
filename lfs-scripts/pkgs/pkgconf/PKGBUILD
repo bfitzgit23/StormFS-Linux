@@ -1,0 +1,38 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="pkgconf"
+pkgver="3.0.11"
+pkgrel="1"
+pkgdesc="The pkgconf package is a successor to pkg-config and contains a tool for passing the include path and/or library paths to build tools during the configure and make phases of package installations."
+arch=('x86'
+      'x86_64')
+url="https://github.com/pkgconf/pkgconf"
+license=('custom'
+         'MIT')
+groups=('core')
+depends=('glibc')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'sed')
+source=('https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.11.tar.xz')
+md5sums=('d5c53daae80ef33dd46108af84f65e0a')
+    
+build() {
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr     \
+              --disable-static  \
+              --docdir="/usr/share/doc/${pkgname}-${pkgver}"
+  make
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  ln -sv pkgconf   "${pkgdir}/usr/bin/pkg-config"
+  ln -sv pkgconf.1 "${pkgdir}/usr/share/man/man1/pkg-config.1"
+}

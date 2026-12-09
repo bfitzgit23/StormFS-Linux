@@ -1,0 +1,24 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="wheel"
+pkgver="0.48.0"
+pkgrel="1"
+pkgdesc="The wheel module is the reference implementation of the Python wheel packaging standard."
+arch=('any')
+url="https://pypi.org/project/wheel/"
+license=('custom'
+         'MIT')
+groups=('core')
+depends=('python')
+makedepends=('flit-core')
+source=('https://pypi.org/packages/source/w/wheel/wheel-0.48.0.tar.gz')
+md5sums=('f668e4885de814378b332eceea04a8a0')
+    
+build(){
+  cd "${pkgname}-${pkgver}"
+  pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD
+}
+package(){
+  cd "${pkgname}-${pkgver}"
+  pip3 install --root "${pkgdir}" --no-index --find-links dist wheel
+}

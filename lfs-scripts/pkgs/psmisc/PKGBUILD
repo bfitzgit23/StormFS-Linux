@@ -1,0 +1,38 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="psmisc"
+pkgver="23.7"
+pkgrel="1"
+pkgdesc="The Psmisc package contains programs for displaying information about running processes."
+arch=('x86'
+      'x86_64')
+url="https://gitlab.com/psmisc/psmisc"
+license=('GPLv2')
+groups=('core')
+depends=('glibc'
+         'ncurses')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'sed')
+source=('https://sourceforge.net/projects/psmisc/files/psmisc/psmisc-23.7.tar.xz')
+md5sums=('53eae841735189a896d614cba440eb10')
+    
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

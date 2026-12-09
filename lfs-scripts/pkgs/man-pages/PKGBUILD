@@ -1,0 +1,35 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="man-pages"
+pkgver="6.20"
+pkgrel="1"
+pkgdesc="The Man-pages package contains over 2,400 man pages."
+arch=('any')
+url="https://www.kernel.org/doc/man-pages/"
+license=('BSD2C'
+         'BSD3C'
+         'BSD4C'
+         'GPLv1'
+         'GPLv2'
+         'GPLv2+'
+         'GPLv3+'
+         'LGPLv3+Link'
+         'LGPLv3+'
+         'custom'
+         'MIT') 
+groups=('core')
+depends=('rootfs')
+makedepends=('bash'
+             'coreutils'
+             'make'
+             'sed')
+source=('https://www.kernel.org/pub/linux/docs/man-pages/man-pages-6.20.tar.xz')
+md5sums=('a9a0c253b048d38dfc0c994f1dff993b')
+
+package(){
+  cd "${pkgname}-${pkgver}"
+
+  # Remove two man pages for password hashing functions - provided by libxcrypt
+  rm -v man3/crypt*
+  make DESTDIR="${pkgdir}" -R GIT=false prefix=/usr install
+}

@@ -1,0 +1,88 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="binutils"
+pkgver="2.47"
+pkgrel="1"
+pkgdesc="The Binutils package contains a linker, an assembler, and other tools for handling object files."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/binutils/"
+license=('GPLv2'
+         'GPLv3'
+         'LGPLv2'
+         'LGPLv3')
+groups=('core')
+options=('!emptydirs'
+         'staticlibs'
+         '!strip')
+depends=('glibc'
+         'zlib'
+         'zstd')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'file'
+             'flex'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'perl'
+             'pkgconf'
+             'sed'
+             'texinfo')
+checkdepends=('gawk')
+source=('https://sourceware.org/pub/binutils/releases/binutils-2.47.tar.xz')
+md5sums=('d772acfbd55a81644e9fe7b8189cd2a5')
+
+prepare(){
+  cd "${pkgname}-${pkgver}"
+
+  # Turn off development mode (-Werror, gas run-time checks, date in sonames)
+  sed -i '/^development=/s/true/false/' bfd/development.sh
+
+  mkdir -v build
+}
+
+build(){
+  cd "${pkgname}-${pkgver}/build"
+  ../configure --prefix=/usr       \
+               --sysconfdir=/etc   \
+               --enable-ld=default \
+               --enable-plugins    \
+               --enable-shared     \
+               --disable-werror    \
+               --enable-64-bit-bfd \
+               --enable-new-dtags  \
+               --with-system-zlib  \
+               --enable-default-hash-style=gnu
+
+  make tooldir=/usr
+}
+
+check(){
+  cd "${pkgname}-${pkgver}/build"
+  make -O CFLAGS_FOR_TARGET="-O2 -g" \
+          CXXFLAGS="-O2 -no-pie -fno-PIC" \
+          CFLAGS="-O2 -no-pie" \
+          LDFLAGS="" \
+          check || true
+
+  # one test is known to fail (binutils-all/ar.exp)
+  failcount=`grep '^FAIL:' $(find -name '*.log') | wc -l`
+  if test "${failcount}" -gt "1"; then
+    echo "Unexpected test failures..." && exit 1
+  fi
+}
+
+package(){
+  cd "${pkgname}-${pkgver}/build"
+  make DESTDIR="${pkgdir}" tooldir=/usr install
+
+  # Remove unneeded static libraries
+  rm -fv "${pkgdir}"/usr/lib/lib{bfd,ctf,ctf-nobfd,gprofng,opcodes,sframe}.a
+
+  # Remove unused gprofng directory
+  rm -rfv "${pkgdir}/usr/share/doc/gprofng/"
+}

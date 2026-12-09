@@ -1,0 +1,37 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="lz4"
+pkgver="1.11.1"
+pkgrel="1"
+pkgdesc="Lz4 is a lossless compression algorithm, providing compression speed greater than 500 MB/s per core."
+arch=('x86'
+      'x86_64')
+url="https://lz4.org/"
+groups=('core')
+license=('BSD3C'
+         'custom')
+groups=('core')
+depends=('glibc')
+makedepends=('bash'
+         'binutils'
+         'coreutils'
+         'gcc'
+         'make')
+checkdepends=('python')
+source=('https://github.com/lz4/lz4/releases/download/v1.11.1/lz4-1.11.1.tar.gz')
+md5sums=('c7e92491e736fcf5916315103cc188c8')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  make BUILD_STATIC=no PREFIX=/usr
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make -j1 check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make BUILD_STATIC=no PREFIX=/usr DESTDIR="${pkgdir}" install
+}

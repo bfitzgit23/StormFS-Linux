@@ -1,0 +1,26 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="lfs-bootscripts"
+pkgver="20250827"
+pkgrel="1"
+pkgdesc="Contains a set of scripts to start/stop the LFS system at bootup/shutdown"
+arch=('any')
+url=" "
+license=('MIT')
+groups=('core')
+depends=('bash'
+         'coreutils'
+         'findutils'
+         'gawk'
+         'grep'
+         'rootfs'
+         'sed'
+         'udev')
+makedepends=('make')
+source=('https://www.linuxfromscratch.org/lfs/downloads/development/lfs-bootscripts-20250827.tar.xz')
+md5sums=('68041e1251735f1806e08e4c1f96582f')
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

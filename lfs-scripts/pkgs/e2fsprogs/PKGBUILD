@@ -1,0 +1,74 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="e2fsprogs"
+pkgver="1.47.4"
+pkgrel="1"
+pkgdesc="The e2fsprogs package contains the utilities for handling the ext2, ext3, and ext4 file systems."
+arch=('x86'
+      'x86_64')
+url="https://e2fsprogs.sourceforge.net/"
+license=('custom'
+         'GPLv2'
+         'MIT')
+groups=('core')
+depends=('glibc'
+         'util-linux'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'gzip'
+             'make'
+             'pkgconf'
+             'sed'
+             'texinfo')
+checkdepends=('procps-ng'
+              'psmisc')
+backup=('etc/mke2fs.conf')
+source=('https://downloads.sourceforge.net/project/e2fsprogs/e2fsprogs/v1.47.4/e2fsprogs-1.47.4.tar.gz')
+md5sums=('733a93bc688314834ff2d10530ff4dc4')
+
+prepare(){
+  cd "${pkgname}-${pkgver}"
+  # Create a build directory
+  mkdir -v build
+}
+
+build(){
+  cd "${pkgname}-${pkgver}/build"
+  ../configure --prefix=/usr           \
+               --sysconfdir=/etc       \
+               --enable-elf-shlibs     \
+               --disable-libblkid      \
+               --disable-libuuid       \
+               --disable-uuidd         \
+               --disable-fsck
+make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}/build"
+  # One test named m_assume_storage_prezeroed is known to fail. Another test
+  # named m_rootdir_acl is known to fail if the file system used for the LFS
+  # system is not ext4.
+  make -k check || true
+}
+
+package(){
+  cd "${pkgname}-${pkgver}/build"
+    make DESTDIR="${pkgdir}" install
+
+  # Remove static libraries
+  rm -fv "${pkgdir}"/usr/lib/{libcom_err,libe2p,libext2fs,libss}.a
+
+  # Use uncompressed info page in package
+  gunzip -v "${pkgdir}/usr/share/info/libext2fs.info.gz"
+
+  # Build additonal info doc
+  makeinfo -o    doc/com_err.info ../lib/et/com_err.texinfo
+  install -vm644 doc/com_err.info "${pkgdir}/usr/share/info"
+}

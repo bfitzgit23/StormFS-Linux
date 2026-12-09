@@ -1,0 +1,60 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="inetutils"
+pkgver="2.8"
+pkgrel="1"
+pkgdesc="The Inetutils package contains programs for basic networking."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/inetutils/"
+license=('GPLv3')
+groups=('core')
+depends=('gcc'
+         'glibc'
+         'ncurses'
+         'readline'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'grep'
+             'make'
+             'patch'
+             'sed'
+             'texinfo'
+             'zlib')
+source=('https://ftpmirror.gnu.org/inetutils/inetutils-2.8.tar.gz')
+md5sums=('f0f9ad13045a67da9c882148f9efae6b')
+
+prepare(){
+  cd ${pkgname}-${pkgver}
+  # Fix a build issue with gcc-14.1 or later
+  sed -i 's/def HAVE_TERMCAP_TGETENT/ 1/' telnet/telnet.c
+}
+
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr        \
+              --bindir=/usr/bin    \
+              --localstatedir=/var \
+              --disable-logger     \
+              --disable-whois      \
+              --disable-rcp        \
+              --disable-rexec      \
+              --disable-rlogin     \
+              --disable-rsh        \
+              --disable-servers
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+  install -vdm755 ${pkgdir}/usr/sbin
+  mv -v ${pkgdir}/usr/{,s}bin/ifconfig
+}

@@ -1,0 +1,40 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libpsl"
+pkgver="0.21.5"
+pkgrel="1"
+pkgdesc="Provides a library for accessing and resolving information from the Public Suffix List (PSL)"
+arch=('x86'
+      'x86_64')
+url="https://github.com/rockdaboot/libpsl/"
+license=('MIT')
+groups=('core')
+depends=('libidn2'
+         'libunistring'
+         'glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'make'
+             'sed')
+optdepends=('gtk-doc'
+            'icu'
+            'libidn'
+            'valgrind')
+source=('https://github.com/rockdaboot/libpsl/releases/download/0.21.5/libpsl-0.21.5.tar.gz')
+md5sums=('870a798ee9860b6e77896548428dba7b')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  mkdir build
+  cd    build
+  meson setup --prefix=/usr --buildtype=release
+  ninja
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  DESTDIR="${pkgdir}" ninja install
+}

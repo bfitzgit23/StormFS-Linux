@@ -1,0 +1,54 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="automake"
+pkgver="1.20"
+pkgrel="1"
+pkgdesc="The Automake package contains programs for generating Makefiles for use with Autoconf."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/automake/"
+license=('GPLv2')
+groups=('core')
+depends=('bash'
+         'coreutils'
+         'grep'
+         'm4'
+         'sed'
+         'texinfo'
+         'rootfs')
+makedepends=('autoconf'
+             'gettext'
+             'make'
+             'perl')
+checkdepends=('binutils'
+              'bison'
+              'bzip2'
+              'dejagnu'
+              'diffutils'
+              'expect'
+              'findutils'
+              'flex'
+              'gcc'
+              'gettext'
+              'gzip'
+              'libtool'
+              'tar')
+source=('https://ftpmirror.gnu.org/automake/automake-1.20.tar.xz')
+md5sums=('7252eb0ea603064a64134ba7602c0089')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr --docdir=/usr/share/doc/automake-${pkgver}
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  # Use -j4 at a minimum due to long waits
+  make -j$(($(nproc)>4?$(nproc):4)) check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

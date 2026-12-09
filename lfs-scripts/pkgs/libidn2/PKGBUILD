@@ -1,0 +1,37 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libidn2"
+pkgver="2.3.8"
+pkgrel="1"
+pkgdesc="A library for internationalized string handling based on standards from the IETF IDN working group"
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/libidn2/"
+groups=('core')
+license=('GPLv2'
+         'LGPLv3')
+depends=('libunistring'
+         'glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'sed')
+source=('https://ftpmirror.gnu.org/libidn/libidn2-2.3.8.tar.gz')
+md5sums=('a8e113e040d57a523684e141970eea7a')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr --disable-static
+  make
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

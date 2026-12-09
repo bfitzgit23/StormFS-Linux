@@ -1,0 +1,42 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="gdbm"
+pkgver="1.26"
+pkgrel="1"
+pkgdesc="The GDBM package contains the GNU Database Manager."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/gdbm/"
+license=('GPLv3')
+groups=('core')
+depends=('bash'
+         'glibc'
+         'readline'
+         'rootfs')
+makedepends=('binutils'
+             'coreutils'
+             'diffutils'
+             'gcc'
+             'grep'
+             'make'
+             'sed')
+source=('https://ftpmirror.gnu.org/gdbm/gdbm-1.26.tar.gz')
+md5sums=('aaa600665bc89e2febb3c7bd90679115')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --enable-libgdbm-compat
+  make
+}
+
+check(){
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

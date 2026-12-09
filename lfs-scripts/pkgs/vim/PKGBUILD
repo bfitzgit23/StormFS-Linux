@@ -1,0 +1,96 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="vim"
+pkgver="9.2.1434"
+pkgrel="1"
+pkgdesc="The Vim package contains a powerful text editor."
+arch=('x86'
+      'x86_64')
+url="https://www.vim.org"
+license=('VIM')
+groups=('core')
+depends=('acl'
+         'attr'
+         'glibc'
+         'python'
+         'ncurses'
+         'tcl'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gcc'
+             'grep'
+             'make'
+             'sed')
+optdepends=('xorg'
+            'gtk+2'
+            'lesstif'
+            'ruby'
+            'gpm')
+backup=('etc/vimrc')
+source=('https://github.com/vim/vim/archive/v9.2.1434/vim-9.2.1434.tar.gz')
+md5sums=('81dbf2947047fabfc8215b022609b602')
+
+prepare(){
+  cd "${pkgname}-${pkgver}"
+
+  # Change the default location of the vimrc configuration file to /etc
+  echo '#define SYS_VIMRC_FILE "/etc/vimrc"' >> src/feature.h
+}
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  # The test suite outputs a lot of binary data to the screen. This can cause
+  # issues with the settings of the current terminal (especially while we are
+  # overriding the TERM variable to satisfy some assumptions of the test suite).
+  # The problem can be avoided by redirecting the output to a log file as shown
+  # below. A successful test will result in the words ALL DONE in the log file
+  # at completion.
+  # The tests are also known to have timing issues if run in parrallel
+  LANG=en_US.UTF-8 make -j1 test &> vim-test.log || true
+  grep "ALL DONE" vim-test.log > /dev/null 2>&1 || false
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+
+  # Create a vi compatibility link and man pages
+  ln -sv vim "${pkgdir}/usr/bin/vi"
+  for L in "${pkgdir}"/usr/share/man/{,*/}man1/vim.1; do
+      ln -sv vim.1 $(dirname $L)/vi.1
+  done
+
+  # By default, vim installs documentation in /usr/share/vim
+  install -vdm755 "${pkgdir}/usr/share/doc"
+  ln -sv ../vim/vim82/doc "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+
+  # Create a default vimrc
+  # Note: this will be updated manually immediately after the build
+  install -vdm755 "${pkgdir}/etc"
+  cat > "${pkgdir}/etc/vimrc" << "EOF"
+" Begin /etc/vimrc
+
+" Ensure defaults are set before customizing settings, not after
+source $VIMRUNTIME/defaults.vim
+let skip_defaults_vim=1
+
+set nocompatible
+set backspace=2
+set mouse=
+syntax on
+if (&term == "xterm") || (&term == "putty")
+  set background=dark
+endif
+
+" End /etc/vimrc
+EOF
+}

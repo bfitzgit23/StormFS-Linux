@@ -1,0 +1,48 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="procps-ng"
+pkgver="4.0.7"
+pkgrel="1"
+pkgdesc="The Procps-ng package contains programs for monitoring processes."
+arch=('x86'
+      'x86_64')
+url="https://gitlab.com/procps-ng/procps/"
+license=('GPLv2'
+         'LGPLv2')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'make'
+             'ncurses'
+             'pkgconf')
+checkdepends=('dejagnu')
+optdepends=('elogind')
+source=('https://sourceforge.net/projects/procps-ng/files/Production/procps-ng-4.0.7.tar.xz')
+md5sums=('d47bdda51c4bd595a1ab21b8e538bcb3')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr                           \
+            --docdir=/usr/share/doc/procps-ng-4.0.7 \
+            --disable-static                        \
+            --disable-kill                          \
+            --enable-watch8bit
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  # One test named ps with output flag bsdtime,cputime,etime,etimes is known to
+  # fail if the host kernel is not built with CONFIG_BSD_PROCESS_ACCT enabled.
+  # In addition, one pgrep test may fail in the chroot environment.
+  make -k check || true
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

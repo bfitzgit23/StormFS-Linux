@@ -1,0 +1,40 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libnsl"
+pkgver="2.0.0"
+pkgrel="1"
+pkgdesc="The libnsl package contains the public client interface for NIS(YP) and NIS+."
+arch=(x86_64)
+license=('LGPLv2.1'
+         'LGPLv3')
+# Optional Dependencies:
+# $(pacman -Q keyutils >/dev/null 2>&1 && echo 'keyutils')
+# $(pacman -Q mitkrb5 >/dev/null 2>&1 && echo 'mitkrb5')
+depends=('glibc'
+         'libtirpc')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'glibc'
+             'grep'
+             'libtirpc'
+             'sed')
+# $(pacman -Q keyutils >/dev/null 2>&1 || echo 'keyutils:use key management')
+# $(pacman -Q mitkrb5 >/dev/null 2>&1 || echo 'mitkrb5:add GSSAPI suppot')
+optdepends=('keyutils'
+            'mitkrb5')
+source=("https://github.com/thkukuk/${pkgname}/releases/download/v${pkgver}/${pkgname}-${pkgver}.tar.xz")
+md5sums=('1e8c0615071ea13202452304de1eaab9')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  ./configure --sysconfdir=/etc --disable-static
+  make
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+make DESTDIR="${pkgdir}" install
+}

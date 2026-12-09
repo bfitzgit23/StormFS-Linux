@@ -1,0 +1,32 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="efibootmgr"
+pkgver="18"
+pkgrel="1"
+pkgdesc="A Linux user-space application to modify the EFI Boot Manager."
+arch=('x86'
+      'x86_64')
+url="https://github.com/rhboot/efibootmgr/"
+license=('GPLv2')
+groups=('core')
+depends=('efivar'
+         'glibc'
+         'popt'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'make')
+source=('https://github.com/rhboot/efibootmgr/archive/18/efibootmgr-18.tar.gz')
+md5sums=('e170147da25e1d5f72721ffc46fe4e06')
+ 
+build(){
+  cd "${pkgname}-${pkgver}"
+  make EFIDIR=LFS EFI_LOADER=grubx64.efi
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install EFIDIR=LFS
+}

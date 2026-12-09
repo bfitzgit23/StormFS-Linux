@@ -1,0 +1,56 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="p11-kit"
+pkgver="0.25.5"
+pkgrel="1"
+pkgdesc="The p11-kit package provides a way to load and enumerate PKCS #11 modules"
+arch=('x86'
+      'x86_64')
+url="https://github.com/p11-glue/p11-kit/"
+depends=('glibc'
+         'libtasn1'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'make'
+             'sed'
+             'texinfo')
+optdepends=('gtk-doc'
+            'libxslt'
+            'nss')
+source=('https://github.com/p11-glue/p11-kit/releases/download/0.25.5/p11-kit-0.25.5.tar.xz')
+md5sums=('e9c5675508fcd8be54aa4c8cb8e794fc')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr     \
+              --sysconfdir=/etc \
+              --with-trust-paths=/etc/pki/anchors
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  ln -sfv ./pkcs11/p11-kit-trust.so "${pkgdir}/usr/lib/libnssckbi.so"
+
+  # Configure the trust-extract-compat script to use make-ca
+  cat >> "{pkgdir}/usr/libexec/p11-kit/trust-extract-compat" << "EOF"
+
+# Copy existing anchor modifications to /etc/ssl/local
+/usr/libexec/make-ca/copy-trust-modifications
+
+# Update trust stores
+/usr/sbin/make-ca -r
+EOF
+  ln -sfv /usr/libexec/p11-kit/trust-extract-compat \
+          "${pkgdir}/usr/bin/update-ca-certificates"
+}

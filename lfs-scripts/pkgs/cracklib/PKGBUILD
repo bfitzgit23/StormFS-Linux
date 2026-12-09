@@ -1,0 +1,56 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="cracklib"
+pkgver="2.10.3"
+pkgrel="1"
+pkgdesc="The CrackLib package contains a library used to enforce strong passwords by comparing user selected passwords to words in chosen word lists." 
+arch=('x86'
+      'x86_64')
+url="http://www.gnu.org/software/cracklib"
+license=('GPLv3')
+depends=('glibc'
+         'linux-pam')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'glibc'
+             'grep'
+             'linux-pam'
+             'shadow'
+             'sed')
+source=("https://github.com/cracklib/cracklib/releases/download/v2.10.3/cracklib-2.10.3.tar.xz"
+        "https://github.com/cracklib/cracklib/releases/download/v2.10.3/cracklib-words-2.10.3.xz")
+md5sums=('e8ea2b86de774fc09fdd0f2829680b19'
+         'f27804022dbf2682a7f7c353317f9a53')
+install="cracklib.install"
+backup=("usr/share/dict/cracklib-extra-words")
+options=('emptydirs')
+
+prepare(){
+  cd "${pkgname}-${pkgver}"
+  # Remove a meaningless warning
+  sed -i '/skipping/d' util/packer.c
+  # Fix build with newer Python
+  sed -i '15209 s/.*/am_cv_python_version=3.15/' configure
+}
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  PYTHON=python3 CPPFLAGS=-I/usr/include/python3.10 \
+  ./configure --prefix=/usr    \
+              --disable-static \
+              --with-default-dict=/usr/lib/cracklib/pw_dict
+  make
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  install -v -m644 -D "${srcdir}/cracklib}-words-${pkgver}.bz2" \
+                      "${pkgdir}/usr/share/dict/cracklib-words.bz2"
+  bzip2 -d -v "${pkgdir}/usr/share/dict/cracklib-words.bz2"
+  ln -v -sf cracklib-words "${pkgdir}/usr/share/dict/words"
+  echo "linuxfromscratch" >> "${pkgdir}/usr/share/dict/cracklib-extra-words"
+  install -v -m755 -d "${pkgdir}/usr/lib/cracklib"
+}

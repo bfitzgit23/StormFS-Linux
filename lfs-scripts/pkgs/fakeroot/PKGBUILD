@@ -1,0 +1,42 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="fakeroot"
+pkgver="1.37.1"
+pkgrel="1"
+pkgdesc="The fakeroot package provides a tool for simulating superuser privileges."
+arch=('x86'
+      'x86_64')
+url="https://salsa.debian.org/clint/fakeroot/"
+license=('GPL')
+groups=('core')
+depends=('bash'
+         'gcc'
+         'glibc'
+         'sed'
+         'util-linux')
+makedepends=('autoconf'
+             'automake'
+             'm4'
+             'make'
+             'patch')
+source=('https://salsa.debian.org/clint/fakeroot/-/archive/upstream/1.37.1/fakeroot-upstream-1.37.1.tar.bz2')
+md5sums=('9e803523bea331398eb06b795fc55472')
+
+prepare(){
+  "cd ${pkgname}-upstream-${pkgver}"
+  autoreconf -fiv
+}
+
+build(){
+  "cd ${pkgname}-upstream-${pkgver}"
+  ./configure --prefix=/usr     \
+              --libdir=/usr/lib \
+              --disable-static  \
+              --with-ipc=sysv
+  make
+}
+
+package(){
+  cd "${pkgname}-upstream-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

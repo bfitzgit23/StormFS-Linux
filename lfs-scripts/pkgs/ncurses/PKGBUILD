@@ -1,0 +1,61 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="ncurses"
+pkgver="6.6"
+pkgrel="1"
+pkgdesc="The Ncurses package contains libraries for terminal-independent handling of character screens."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/ncurses/"
+license=('custom'
+         'MIT')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'patch'
+             'sed')
+source=('https://invisible-mirror.net/archives/ncurses/ncurses-6.6.tar.gz')
+md5sums=('dd45bf6854430af403452a7a6a40652c')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr           \
+              --mandir=/usr/share/man \
+              --with-shared           \
+              --without-debug         \
+              --without-normal        \
+              --with-cxx-shared       \
+              --enable-pc-files       \
+              --with-pkg-config-libdir=/usr/lib/pkgconfig
+  make
+}
+
+package(){
+  make DESTDIR="${pkgdir}" install
+
+  # Not strictly necessary, but remove static archives
+  rm -v  "${pkgdir}"/usr/lib/{libncursesw.so."${pkgver}",libncurses++w.a}
+
+  # Edit curses.h so that the wide curses library is used
+  sed -e 's/^#if.*XOPEN.*$/#if 1/' -i "${pkgdir}/usr/include/curses.h"
+  # Create compatibility symlinks for non-wide ncurses
+  for lib in ncurses form panel menu ; do
+      ln -sfv lib${lib}w.so "${pkgdir}/usr/lib/lib${lib}.so"
+      ln -sfv ${lib}w.pc    "${pkgdir}/usr/lib/pkgconfig/${lib}.pc"
+  done
+
+  # Same thing for curses intead of ncurses
+  ln -sfv libncurses.so "${pkgdir}/usr/lib/libcurses.so"
+
+  # install documentation
+  mkdir -v       "${pkgdir}/usr/share/doc/ncurses-${pkgver}"
+  cp -v -R doc/* "${pkgdir}/usr/share/doc/ncurses-${pkgver}"
+}

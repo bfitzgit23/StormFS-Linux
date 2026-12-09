@@ -1,0 +1,50 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="attr"
+pkgver="2.6.0"
+pkgrel="1"
+pkgdesc="The Attr package contains utilities to administer the extended attributes of filesystem objects."
+arch=('x86'
+      'x86_64')
+url="https://savannah.nongnu.org/projects/attr"
+license=('GPLv2'
+         'LGPLv2.1')
+groups=('core')
+depends=('glibc')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'm4'
+             'make'
+             'perl'
+             'sed'
+             'texinfo')
+checkdepends=('automake'
+              'diffutils'
+              'findutils'
+              'libtool')
+source=('https://download.savannah.gnu.org/releases/attr/attr-2.6.0.tar.gz')
+md5sums=('910a09c3ae0a211569d180586371cf7e')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr     \
+              --disable-static  \
+              --sysconfdir=/etc \
+              --docdir=/usr/share/doc/attr-${pkgver}
+  make
+}
+
+# The tests must be run on a filesystem that supports extended attributes.
+check(){
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

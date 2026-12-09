@@ -1,0 +1,36 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="less"
+pkgver="710"
+pkgrel="1"
+pkgdesc="The Less package contains a text file viewer."
+arch=('x86'
+      'x86_64')
+url="https://www.greenwoodsoftware.com/less/"
+license=('GPLv3')
+groups=('core')
+depends=('glibc'
+         'ncurses'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gcc'
+             'grep'
+             'make'
+             'sed')
+optdepends=('pcre')
+source=('https://www.greenwoodsoftware.com/less/less-710.tar.gz')
+md5sums=('c5b0ed0d7cebd3869feeae499c66a97b')
+    
+build(){
+  cd ${pkgname}-${pkgver}
+  ./configure --prefix=/usr --sysconfdir=/etc
+  make
+}
+
+package(){
+  cd ${pkgname}-${pkgver}
+  make DESTDIR=${pkgdir} install
+}

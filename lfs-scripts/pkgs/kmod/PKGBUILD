@@ -1,0 +1,55 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="kmod"
+pkgver="34.4"
+pkgrel="1"
+pkgdesc="The Kmod package contains libraries and utilities for loading kernel modules."
+arch=('x86'
+      'x86_64')
+url="https://github.com/kmod-project/kmod"
+license=('LGPLv2.1')
+groups=('core')
+depends=('glibc'
+         'xz'
+         'zlib'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'bison'
+             'coreutils'
+             'flex'
+             'gcc'
+             'gettext'
+             'gzip'
+             'make'
+             'pkg-config'
+             'sed')
+source=('https://www.kernel.org/pub/linux/utils/kernel/kmod/kmod-34.4.tar.xz')
+md5sums=('5f83469509fe082ee4ef0e31cf4ab979')
+    
+prepare(){
+  cd "${pkgname}-${pkgver}"
+  mkdir -p build
+  cd       build
+}
+
+build(){
+  cd "${pkgname}-${pkgver}/build"
+  meson setup --prefix=/usr ..    \
+              --sbindir=/usr/sbin \
+              --buildtype=release \
+              -D manpages=false
+  ninja
+}
+
+check(){
+  cd "${pkgname}-${pkgver}/build"
+  # Do nothing as the test suite depends on raw kernel headers
+  # A "linux-source" package would make sense here
+  echo ""
+}
+
+package(){
+  cd "${pkgname}-${pkgver}/build"
+  DESTDIR="${pkgdir}" ninja install
+}

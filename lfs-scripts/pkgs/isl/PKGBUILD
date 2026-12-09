@@ -1,0 +1,48 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="isl"
+pkgver="0.27"
+pkgrel="1"
+pkgdesc="The ISL (Integer Set Library) contains a library for manipulating sets and relations of integer points bounded by linear constraints."
+arch=('x86'
+      'x86_64')
+url="http://isl.gforge.inria.fr/"
+license=('LGPLv3')
+groups=('core')
+depends=('glibc'
+         'gmp')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'sed')
+source=('https://libisl.sourceforge.io/isl-0.27.tar.xz')
+md5sums=('11ee9d335b227ea2e8579c4ba6e56138')
+    
+build() {
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr        \
+              --disable-static
+  make
+  make html
+
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+
+  # Install the gdb.py file in the auto-load directory
+  install -dm755 "${pkgdir}"/usr/share/gdb/auto-load/usr/lib/
+  mv "${pkgdir}"/usr/lib/libisl.so.*-gdb.py "${pkgdir}"/usr/share/gdb/auto-load/usr/lib/
+
+}

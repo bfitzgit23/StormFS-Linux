@@ -1,0 +1,41 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="sysvinit"
+pkgver="3.14"
+pkgrel="1"
+pkgdesc="The Sysvinit package contains programs for controlling the startup, running, and shutdown of the system."
+arch=('x86'
+      'x86_64')
+url="https://savannah.nongnu.org/projects/sysvinit"
+license=('GPLv2')
+options=('emptydirs')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('binutils'
+             'coreutils'
+             'gcc'
+             'make'
+             'sed')
+backup=('etc/inittab')
+source=('https://github.com/slicer69/sysvinit/releases/download/3.14/sysvinit-3.14.tar.xz'
+        'https://www.linuxfromscratch.org/patches/lfs/12.3/sysvinit-3.14-consolidated-1.patch')
+md5sums=('bc6890b975d19dc9db42d0c7364dd092'
+         '3af8fd8e13cad481eeeaa48be4247445')
+
+prepare(){
+  cd "${pkgname}-${pkgver}"
+  # Apply a patch that removes several programs installed by other packages,
+  # clarifies a message, and fixes a compiler warning
+  patch -Np1 -i "${srcdir}/sysvinit-3.14-consolidated-1.patch"
+}
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  make
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make ROOT="${pkgdir}" install
+}

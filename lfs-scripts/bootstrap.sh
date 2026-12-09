@@ -1,0 +1,245 @@
+#!/bin/sh -e
+#
+# lfs-scripts bootstrap - builds the base Linux system described by
+# "Linux From Scratch (w/Pacman)" with the SysVinit bootscripts, using the
+# package versions of the current LFS development book.
+#
+#   1  build the temporary toolchain      (chapters 5 and 6, regular user)
+#   2  build the base system with pacman  (chapters 7 and 8, root)
+#   3  rebuild the base system            (chapter 8 packages, root)
+#   4  compress the finished base system
+#   k  build the Linux kernel             (root, inside the finished system)
+#
+# The scripts in ./steps are generated from the book; the recipes in ./pkgs
+# are the book's PKGBUILDs.  See README.md.
+#
+
+export LC_ALL=C
+export LANG=C
+umask 022
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+LFS=${LFS:-/mnt/lfs}
+SOURCES=$LFS/sources
+STEPS=$HERE/steps
+SRC_LIST=$HERE/files/sources.list
+
+# Kernel to build.  There is no 7.4.0 release: the newest v7.x tarball on
+# kernel.org is 7.3.8, so that is the default.
+KERNEL=${KERNEL:-7.3.8}
+KERNEL_URL="https://www.kernel.org/pub/linux/kernel/v7.x/linux-$KERNEL.tar.xz"
+
+export LFS
+export LFS_TGT=x86_64-lfs-linux-gnu
+export MAKEFLAGS="-j$(nproc 2>/dev/null || echo 4)"
+export PATH=$LFS/tools/bin:$PATH
+MAKEFLAGS_J=$MAKEFLAGS
+
+die() { echo "lfs-scripts: $*" >&2; exit 1; }
+need_root() { [ "$(id -u)" = 0 ] || die "$1 must run as root"; }
+need_user() { [ "$(id -u)" != 0 ] || die "$1 must not run as root"; }
+
+# ------------------------------------------------------------------ sources --
+_download() {
+	[ -d "$SOURCES" ] || mkdir -p "$SOURCES"
+	echo "Downloading sources into $SOURCES"
+	grep -v '^#' "$SRC_LIST" | while read -r md5 file url; do
+		[ -n "$url" ] || continue
+		[ -f "$SOURCES/$file" ] && continue
+		echo "  $file"
+		curl -fL --retry 3 --connect-timeout 20 -o "$SOURCES/$file" "$url" || \
+			die "download failed: $url"
+		if [ "$md5" != "-" ]; then
+			echo "$md5  $SOURCES/$file" | md5sum -c - >/dev/null || \
+				die "md5 mismatch: $file"
+		fi
+	done
+	if [ ! -f "$SOURCES/linux-$KERNEL.tar.xz" ]; then
+		echo "  linux-$KERNEL.tar.xz"
+		curl -fL --retry 3 --connect-timeout 20 \
+			-o "$SOURCES/linux-$KERNEL.tar.xz" "$KERNEL_URL" || \
+			die "download failed: $KERNEL_URL"
+	fi
+}
+
+# Source archive for a build step, e.g. m4 -> m4-1.4.21.tar.xz
+_tarball() {
+	case $1 in
+		binutils-pass1|binutils-pass2) ls "$SOURCES"/binutils-*.tar.* 2>/dev/null | head -n1 ;;
+		gcc-pass1|gcc-pass2|libstdc++) ls "$SOURCES"/gcc-*.tar.* 2>/dev/null | head -n1 ;;
+		linux-headers) echo "$SOURCES/linux-$KERNEL.tar.xz" ;;
+		*) ls "$SOURCES/$1"-*.tar.* 2>/dev/null | head -n1 ;;
+	esac
+}
+
+_unpack() {
+	tar=$1
+	[ -f "$tar" ] || die "missing source: $tar"
+	dir=$(tar -tf "$tar" | head -n1 | cut -d/ -f1)
+	[ -d "$SOURCES/$dir" ] || tar -xf "$tar" -C "$SOURCES"
+	echo "$dir"
+}
+
+_chroot() {
+	chroot "$LFS" /usr/bin/env -i \
+		HOME=/root TERM=dumb PS1='(lfs chroot) # ' \
+		PATH=/usr/bin:/usr/sbin MAKEFLAGS="$MAKEFLAGS_J" \
+		/bin/sh -e -c "$1"
+}
+
+# ------------------------------------------------------------- toolchain ----
+_toolchain() {
+	need_user "stage 1"
+	_download
+	[ -d "$LFS/tools" ] || mkdir -p "$LFS/tools"
+	for chap in chapter05 chapter06; do
+		while read -r name; do
+			[ -n "$name" ] || continue
+			step=$STEPS/$chap/$name.sh
+			[ -f "$step" ] || continue
+			tar=$(_tarball "$name")
+			[ -n "$tar" ] || { echo "skip $name (no source archive)"; continue; }
+			dir=$(_unpack "$tar")
+			echo "==> $name"
+			(cd "$SOURCES/$dir" && sh "$step")
+		done < "$STEPS/$chap.order"
+	done
+	echo
+	echo "temporary toolchain complete"
+}
+
+# ------------------------------------------------------------ base system ---
+_mountfs() {
+	[ -d "$LFS/dev" ] || mkdir -p "$LFS/dev"
+	mountpoint -q "$LFS/dev" || mount --bind /dev "$LFS/dev"
+	mountpoint -q "$LFS/proc" || mount -t proc proc "$LFS/proc"
+	mountpoint -q "$LFS/sys" || mount -t sysfs sysfs "$LFS/sys"
+	mountpoint -q "$LFS/run" || mount -t tmpfs tmpfs "$LFS/run"
+}
+
+_umountfs() {
+	for m in run sys proc dev; do
+		mountpoint -q "$LFS/$m" && umount "$LFS/$m"
+	done
+	true
+}
+
+# Copy the driver and the SysVinit/pacman helpers into the new system.
+_seed_target() {
+	mkdir -p "$LFS/sources/lfs-scripts"
+	cp -a "$HERE/steps" "$HERE/pkgs" "$HERE/files" "$LFS/sources/lfs-scripts/"
+	install -m755 "$HERE/files/mkpkg" "$LFS/usr/bin/mkpkg"
+}
+
+_install_pkgs() {
+	list=$1
+	while read -r name; do
+		[ -n "$name" ] || continue
+		[ -f "$LFS/sources/lfs-scripts/pkgs/$name/PKGBUILD" ] || \
+			{ echo "skip $name (no PKGBUILD)"; continue; }
+		echo "==> $name"
+		_chroot "mkpkg /sources/lfs-scripts/pkgs/$name"
+	done < "$list"
+}
+
+_base() {
+	need_root "stage 2"
+	[ -d "$SOURCES" ] || die "run '$0 sources' first"
+	_mountfs
+	_seed_target
+
+	echo "==> chapter 7: filesystem"
+	for name in changingowner kernfs creatingdirs createfiles; do
+		step=$STEPS/chapter07/$name.sh
+		[ -f "$step" ] && (cd "$LFS/sources" && sh "$step")
+	done
+
+	echo "==> chapter 7: temporary tools in chroot"
+	while read -r name; do
+		case $name in
+			''|chroot|changingowner|kernfs|creatingdirs|createfiles) continue ;;
+		esac
+		step=$STEPS/chapter07/$name.sh
+		echo "==> $name"
+		if [ ! -f "$step" ]; then
+			# No plain commands in the book: build it as a PKGBUILD.
+			# This works because pacman is installed earlier in chapter 7.
+			_chroot "mkpkg /sources/lfs-scripts/pkgs/$name"
+			continue
+		fi
+		tar=$(_tarball "$name")
+		[ -n "$tar" ] || { echo "skip $name (no source archive)"; continue; }
+		dir=$(_unpack "$tar")
+		_chroot "cd /sources/$dir && sh /sources/lfs-scripts/steps/chapter07/$name.sh"
+	done < "$STEPS/chapter07.order"
+
+	echo "==> chapter 8: basic system software"
+	_install_pkgs "$STEPS/chapter08.order"
+
+	echo "==> chapter 9: SysVinit and the LFS bootscripts"
+	_install_pkgs "$STEPS/chapter09.order"
+
+	_umountfs
+	echo
+	echo "base system build complete"
+}
+
+_rebuild() {
+	need_root "stage 3"
+	_mountfs
+	echo "==> rebuilding chapter 8 with the system's own toolchain"
+	_install_pkgs "$STEPS/chapter08.order"
+	_umountfs
+	echo "rebuild complete"
+}
+
+_compress() {
+	out=${1:-$PWD/lfs-rootfs.tar.xz}
+	(cd "$LFS" && XZ_DEFAULTS='-T0' tar \
+		--exclude='./sources' \
+		--exclude='./tools' \
+		--exclude='./tmp/*' \
+		--exclude='./dev/*' \
+		--exclude='./sys/*' \
+		--exclude='./proc/*' \
+		--exclude='./run/*' \
+		-cvJpf "$out" .)
+	echo "base rootfs: $out"
+}
+
+_kernel() {
+	need_root "kernel stage"
+	[ -f "$SOURCES/linux-$KERNEL.tar.xz" ] || _download
+	dir=linux-$KERNEL
+	[ -d "$LFS/sources/$dir" ] || tar -xf "$SOURCES/$dir.tar.xz" -C "$LFS/sources"
+	_mountfs
+	_chroot "cd /sources/$dir && make defconfig && make && make modules_install && \
+		cp -v arch/x86/boot/bzImage /boot/vmlinuz-$KERNEL && \
+		cp -v System.map /boot/System.map-$KERNEL && cp -v .config /boot/config-$KERNEL"
+	_umountfs
+	echo "kernel $KERNEL installed in $LFS/boot"
+}
+
+case $1 in
+	sources) _download ;;
+	1) _toolchain ;;
+	2) _base ;;
+	3) _rebuild ;;
+	4) _compress "$2" ;;
+	k|kernel) _kernel ;;
+	*)
+		cat <<EOF
+usage: $0 <stage>
+
+  sources   download and verify every package of the book
+  1         build the temporary toolchain      (regular user)
+  2         build the base system with pacman  (root)
+  3         rebuild the base system            (root)
+  4 [file]  compress the base system
+  kernel    build Linux $KERNEL              (root)
+
+Environment: LFS (default $LFS), KERNEL (default $KERNEL)
+EOF
+		;;
+esac
+exit 0

@@ -1,0 +1,38 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="zstd"
+pkgver="1.6.0"
+pkgrel="1"
+pkgdesc="Zstandard is a real-time compression algorithm, providing high compression ratios."
+arch=('x86'
+      'x86_64')
+url="https://facebook.github.io/zstd/"
+groups=('core')
+license=('GPLv2')
+depends=('glibc')
+makedepends=('binutils'
+             'coreutils'
+             'gcc'
+             'gzip'
+             'lz4'
+             'make'
+             'xz'
+             'zlib')
+source=('https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz')
+md5sums=('b9ed8b476cd65a9c0122d630684237fc')
+
+build(){
+  cd ${srcdir}/${pkgname}-${pkgver}
+  make prefix=/usr
+}
+
+check(){
+  cd ${srcdir}/${pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${srcdir}/${pkgname}-${pkgver}
+  make prefix=/usr DESTDIR=${pkgdir} install
+  rm -v ${pkgdir}/usr/lib/libzstd.a
+}

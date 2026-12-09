@@ -1,0 +1,57 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libgcrypt"
+pkgver="1.11.0"
+pkgrel="1"
+pkgdesc="The libgcrypt package contains a general purpose crypto library based on the code used in GnuPG."
+arch=('x86'
+      'x86_64')
+license=('GPLv2'
+         'LGPLv2.1')
+url="https://www.gnupg.org/gcrypt/"
+groups=('core')
+depends=('glibc'
+         'libcap'
+         'libgpg-error'
+         'rootfs')
+makedepends=('bash'
+         'binutils'
+         'coreutils'
+         'gawk'
+         'gcc'
+         'gettext'
+         'glibc'
+         'grep'
+         'make'
+         'sed')
+source=('https://www.gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.11.0.tar.bz2')
+md5sums=('321c4975cfd6a496f0530b65a673f9a4')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr --with-capabilities
+  make
+  make -C doc html
+  makeinfo --html --no-split -o doc/gcrypt_nochunks.html doc/gcrypt.texi
+  makeinfo --plaintext       -o doc/gcrypt.txt           doc/gcrypt.texi
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  install -vdm755 "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+  install -vm644  README doc/{README.apichanges,fips*,libgcrypt*} \
+                  "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+  install -vdm755 "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}/html"
+  install -vm644  doc/gcrypt.html/* \
+                  "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}/html"
+  install -vm644  doc/gcrypt_nochunks.html \
+                  "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+  install -vm644  doc/gcrypt.{txt,texi} \
+                  "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
+}

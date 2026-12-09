@@ -1,0 +1,35 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libtasn1"
+pkgver="4.20.0"
+pkgrel="1"
+pkgdesc="Libtasn1 is a highly portable C library that encodes and decodes DER/BER data following an ASN.1 schema."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/libtasn/"
+license=('GPL3')
+groups=('core')
+depends=('libgpg-error'
+         'npth')
+makedepends=('bash'                                                                                                                  'binutils'                                                                                                              'coreutils'                                                                                                             'gcc'                                                                                                                   'gettext'                                                                                                               'make'                                                                                                                  'texinfo')
+optdepends=('gtk-doc'
+            'valgrind')
+source=('https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.20.0.tar.gz')
+md5sums=('930f71d788cf37505a0327c1b84741be')
+ 
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr --disable-static
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  make DESTDIR="${pkgdir}" -C doc/reference install-data-local
+}

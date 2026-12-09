@@ -1,0 +1,47 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="mpc"
+pkgver="1.4.1"
+pkgrel="1"
+pkgdesc="The MPC package contains a math library for arbitrarily high precision with proper rounding."
+arch=('x86'
+      'x86_64')
+url="https://www.multiprecision.org/"
+license=('LGPLv3')
+groups=('core')
+depends=('glibc'
+         'gmp'
+         'mpfr')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'gawk'
+             'gcc'
+             'grep'
+             'make'
+             'sed'
+             'texinfo')
+source=('https://ftpmirror.gnu.org/mpc/mpc-1.4.1.tar.xz')
+md5sums=('40c5fba305125279ea46041160e81daf')
+    
+build() {
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr        \
+              --disable-static     \
+              --docdir="/usr/share/doc/${pkgname}-${pkgver}"
+  make
+  make html
+
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  make DESTDIR="${pkgdir}" install-html
+}

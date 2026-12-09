@@ -1,0 +1,78 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="grub"
+pkgver="2.16"
+pkgrel="1"
+_ufver="16.0.01"
+pkgdesc="The GRUB package contains the GRand Unified Bootloader."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/grub/"
+license=('GPLv3')
+groups=('core')
+depends=('bash'
+         'efivars'
+         'efibootmgr'
+         'gcc'
+         'gettext'
+         'glibc'
+         'xz'
+         'sed'
+         'rootfs')
+makedepends=('binutils'
+             'bison'
+             'coreutils'
+             'diffutils'
+             'grep'
+             'make'
+             'ncurses'
+             'texinfo')
+optdepends=('freetype'
+            'fuse'
+            'lvm2')
+backup=('etc/grub/grub.cfg')
+source=('https://gitlab.freedesktop.org/api/v4/projects/26558/packages/generic/source-assets/grub-2.16/grub-2.16.tar.xz'
+        'https://unifoundry.com/pub/unifont/unifont-16.0.01/font-builds/unifont-16.0.01.pcf.gz')
+md5sums=('1c611aa4712ce1ea447b9cbdfdb072a4'
+         '007ffa7aab47ed3f270caee84d12148b')
+noextract=("unifont-${_ufver}.pcf.gz")
+
+prepare(){
+  cd "${pkgname}-${pkgver}"
+  # Add a file missing from the release tarball
+  echo depends bli part_gpt > grub-core/extra_deps.lst
+}
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr          \
+              --sysconfdir=/etc      \
+              --disable-efiemu       \
+              --with-platform=efi    \
+              --target=x86_64        \
+              --disable-werror
+  make
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+
+  # Install an empty grub.cfg
+  install -vdm755 "${pkgdir}/etc/grub"
+  touch "${pkgdir}/etc/grub/grub.cfg"
+
+  # Install the Bash completion file
+  install -vdm755 "${pkgdir}/usr/share/bash-completions/completions"
+  mv -v "${pkgdir}/etc/bash_completion.d/grub" \
+        "${pkgdir}/usr/share/bash-completion/completions"
+
+  # If you have Freetype installed, uncomment the next two lines
+  # mkdir -pv "${pkgdir}/usr/share/fonts/unifont"
+  # gunzip -c "${srcdir}/unifont-${_ufver}.pcf.gz" > /usr/share/fonts/unifont/unifont.pcf
+  # install -vDm755 grub-mkfont "${pkgdir}/usr/bin/"
+  # install -vDm644 ascii.h widthspec.h *.pf2 "${pkgdir}/usr/share/grub/"
+
+  # If Fuse and LVM2 are installed, install grub-mount
+  # install -vDm755 grub-mount ${pkgdir}/usr/bin/
+}

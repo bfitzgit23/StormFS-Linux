@@ -1,0 +1,47 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libelf"
+pkgver="0.197"
+pkgrel="1"
+pkgdesc="Libelf is a library for handling ELF (Executable and Linkable Format) files."
+arch=('x86'
+      'x86_64')
+url="https://sourceware.org/elfutils/"
+license=('GPLv2'
+         'GPLv3'
+         'LGPLv3')
+groups=('core')
+depends=('bzip2'
+         'glibc'
+         'xz'
+         'zlib'
+         'zstd')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'make')
+checkdepends=('iproute2')
+source=('https://sourceware.org/ftp/elfutils/0.197/elfutils-0.197.tar.bz2')
+md5sums=('072992c8388b958dc006c6cfb74a0100')
+ 
+build(){
+  cd ${_pkgname}-${pkgver}
+  ./configure --prefix=/usr                \
+              --disable-debuginfod         \
+              --enable-libdebuginfod=dummy
+  make
+}
+
+check(){
+  cd ${_pkgname}-${pkgver}
+  make check
+}
+
+package(){
+  cd ${_pkgname}-${pkgver}
+  # Install only libelf
+  make DESTDIR=${pkgdir} -C libelf install
+  install -vm644 config/libelf.pc ${pkgdir}/usr/lib/pkgconfig
+  rm ${pkgdir}/usr/lib/libelf.a
+}

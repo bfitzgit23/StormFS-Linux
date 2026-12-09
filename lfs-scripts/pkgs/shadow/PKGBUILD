@@ -1,0 +1,318 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="shadow"
+pkgver="4.20.4"
+pkgrel="1"
+pkgdesc="The Shadow package contains programs for handling passwords in a secure way."
+arch=('x86'
+      'x86_64')
+url="https://github.com/shadow-maint/shadow/"
+license=('BSD3C')
+groups=('core')
+depends=('glibc'
+         'libxcrypt'
+         'linux-pam')
+makedepends=('acl'
+             'attr'
+             'bash'
+             'binutils'
+             'coreutils'
+             'diffutils'
+             'findutils'
+             'gawk'
+             'gcc'
+             'gettext'
+             'grep'
+             'libcap'
+             'make'
+             'sed')
+source=('https://github.com/shadow-maint/shadow/releases/download/4.20.4/shadow-4.20.4.tar.xz')
+md5sums=('afcc4fb5b6ddce28ba20fc7df480670b')
+backup=('etc/default/useradd'
+        'etc/login.defs'
+        'etc/pam.d/login'
+        'etc/pam.d/passwd'
+        'etc/pam.d/su'
+        'etc/pam.d/chage'
+        'etc/pam.d/chfn'
+        'etc/pam.d/chgpasswd'
+        'etc/pam.d/chpasswd'
+        'etc/pam.d/chsh'
+        'etc/pam.d/groupadd'
+        'etc/pam.d/groupdel'
+        'etc/pam.d/groupmems'
+        'etc/pam.d/groupmod'
+        'etc/pam.d/newusers'
+        'etc/pam.d/useradd'
+        'etc/pam.d/userdel'
+        'etc/pam.d/usermod')
+
+prepare() {
+  cd "${pkgname}-${pkgver}"
+
+  # Don't install groups utility (use Coreutils version)
+  sed -i 's/groups$(EXEEXT) //' src/Makefile.in
+
+  # Don't install groups man-page either
+  find man -name Makefile.in -exec sed -i 's/groups\.1 / /'   {} \;
+
+  # Don't install these as man-pages version is better
+  find man -name Makefile.in -exec sed -i 's/getspnam\.3 / /' {} \;
+  find man -name Makefile.in -exec sed -i 's/passwd\.5 / /'   {} \;
+
+  # Use YESCRYPT instead of MD5, correct mail spool dir, and correct
+  # duplicate PATH entries due to merged /usr
+  sed -e 's@#ENCRYPT_METHOD DES@ENCRYPT_METHOD YESCRYPT@' \
+      -e 's@/var/spool/mail@/var/mail@'                   \
+      -e '/PATH=/{s@/sbin:@@;s@/bin:@@}'                  \
+      -i etc/login.defs
+}
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  ./configure --sysconfdir=/etc   \
+              --disable-static    \
+              --without-libbsd    \
+              --with-{b,yes}crypt
+  make
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" exec_prefix=/usr pamddir= install
+  make DESTDIR="${pkgdir}" -C man install-man
+
+  # Disable login.defs functions that are hanled by Linud-PAM
+  for FUNCTION in FAIL_DELAY               \
+                  FAILLOG_ENAB             \
+                  LASTLOG_ENAB             \
+                  MAIL_CHECK_ENAB          \
+                  OBSCURE_CHECKS_ENAB      \
+                  PORTTIME_CHECKS_ENAB     \
+                  QUOTAS_ENAB              \
+                  CONSOLE MOTD_FILE        \
+                  FTMP_FILE NOLOGINS_FILE  \
+                  ENV_HZ PASS_MIN_LEN      \
+                  SU_WHEEL_ONLY            \
+                  CRACKLIB_DICTPATH        \
+                  PASS_CHANGE_TRIES        \
+                  PASS_ALWAYS_WARN         \
+                  CHFN_AUTH ENCRYPT_METHOD \
+                  ENVIRON_FILE
+  do
+    sed -i "s/^${FUNCTION}/# &/" "${pkgdir}/etc/login.defs"
+  done
+
+  install -vdm755 "${pkgdir}/etc/pam.d"
+
+  # login
+  cat > "${pkgdir}/etc/pam.d/login" << "EOF"
+# Begin /etc/pam.d/login
+
+# Set failure delay before next prompt to 3 seconds
+auth      optional    pam_faildelay.so  delay=3000000
+
+# Check to make sure that the user is allowed to login
+auth      requisite   pam_nologin.so
+
+# Check to make sure that root is allowed to login
+# Disabled by default. You will need to create /etc/securetty
+# file for this module to function. See man 5 securetty.
+#auth      required    pam_securetty.so
+
+# Additional group memberships - disabled by default
+#auth      optional    pam_group.so
+
+# include system auth settings
+auth      include     system-auth
+
+# check access for the user
+account   required    pam_access.so
+
+# include system account settings
+account   include     system-account
+
+# Set default environment variables for the user
+session   required    pam_env.so
+
+# Set resource limits for the user
+session   required    pam_limits.so
+
+# Display the message of the day - Disabled by default
+#session   optional    pam_motd.so
+
+# Check user's mail - Disabled by default
+#session   optional    pam_mail.so      standard quiet
+
+# include system session and password settings
+session   include     system-session
+password  include     system-password
+
+# End /etc/pam.d/login
+EOF
+
+  # passwd
+  cat > "${pkgdir}/etc/pam.d/passwd" << "EOF"
+# Begin /etc/pam.d/passwd
+
+password  include     system-password
+
+# End /etc/pam.d/passwd
+EOF
+
+  # su
+  cat > "${pkgdir}/etc/pam.d/su" << "EOF"
+# Begin /etc/pam.d/su
+
+# always allow root
+auth      sufficient  pam_rootok.so
+
+# Allow users in the wheel group to execute su without a password
+# disabled by default
+#auth      sufficient  pam_wheel.so trust use_uid
+
+# include system auth settings
+auth      include     system-auth
+
+# limit su to users in the wheel group
+# disabled by default
+#auth      required    pam_wheel.so use_uid
+
+# include system account settings
+account   include     system-account
+
+# Set default environment variables for the service user
+session   required    pam_env.so
+
+# include system session settings
+session   include     system-session
+
+# End /etc/pam.d/su
+EOF
+
+  # chpasswd and newusers
+  cat > "${pkgdir}/etc/pam.d/chpasswd" << "EOF"
+# Begin /etc/pam.d/chpasswd
+
+# always allow root
+auth      sufficient  pam_rootok.so
+
+# include system auth and account settings
+auth      include     system-auth
+account   include     system-account
+password  include     system-password
+
+# End /etc/pam.d/chpasswd
+EOF
+  sed -e s/chpasswd/newusers/ \
+      "${pkgdir}/etc/pam.d/chpasswd" > \
+      "${pkgdir}/etc/pam.d/newusers"
+
+  # chage
+  cat > "${pkgdir}/etc/pam.d/chage" << "EOF"
+# Begin /etc/pam.d/chage
+
+# always allow root
+auth      sufficient  pam_rootok.so
+
+# include system auth and account settings
+auth      include     system-auth
+account   include     system-account
+
+# End /etc/pam.d/chage
+EOF
+
+  # chfn chgpasswd chsh groupadd groupdel
+  # groupmems groupmod useradd userdel usermod
+  for PROGRAM in chfn chgpasswd chsh groupadd groupdel \
+                 groupmems groupmod useradd userdel usermod
+  do
+    install -v -m644 "${pkgdir}/etc/pam.d/chage" \
+                     "${pkgdir}/etc/pam.d/${PROGRAM}"
+    sed -i "s/chage/${PROGRAM}/" "${pkgdir}/etc/pam.d/${PROGRAM}"
+  done
+
+  install -vdm755 "${pkgdir}/etc/default"
+  cat > "${pkgdir}/etc/default/useradd" << "EOF"
+# useradd defaults file
+GROUP=999
+GROUPS=
+HOME=/home
+INACTIVE=-1
+EXPIRE=
+SHELL=/bin/bash
+SKEL=/etc/skel
+USRSKEL=/usr/etc/skel
+CREATE_MAIL_SPOOL=no
+LOG_INIT=yes
+EOF
+
+  # remove /etc/login.access and /etc/limits as they are not used
+  rm -fv "${pkgdir}"/etc/{login.access,limits}
+
+  # Install the Linux-PAM file here too
+  cat > /etc/pam.d/system-account << "EOF"
+# Begin /etc/pam.d/system-account
+
+account   required    pam_unix.so
+
+# End /etc/pam.d/system-account
+EOF
+
+  cat > /etc/pam.d/system-auth << "EOF"
+# Begin /etc/pam.d/system-auth
+
+auth      optional    pam_cap.so
+auth      required    pam_unix.so
+
+# End /etc/pam.d/system-auth
+EOF
+
+  cat > /etc/pam.d/system-session << "EOF"
+# Begin /etc/pam.d/system-session
+
+session   required    pam_unix.so
+
+# End /etc/pam.d/system-session
+EOF
+
+  cat > /etc/pam.d/system-password << "EOF"
+# Begin /etc/pam.d/system-password
+
+# check new passwords for strength (man pam_pwquality)
+password  required    pam_pwquality.so   authtok_type=UNIX retry=1 difok=1 \
+                                         minlen=8 dcredit=0 ucredit=0 \
+                                         lcredit=0 ocredit=0 minclass=1 \
+                                         maxrepeat=0 maxsequence=0 \
+                                         maxclassrepeat=0 gecoscheck=0 \
+                                         dictcheck=1 usercheck=1 \
+                                         enforcing=1 badwords="" \
+                                         dictpath=/usr/lib/cracklib/pw_dict
+
+# use yescrypt hash for encryption, use shadow, and try to use any
+# previously defined authentication token (chosen password) set by any
+# prior module.
+password  required    pam_unix.so        yescrypt shadow try_first_pass
+
+# End /etc/pam.d/system-password
+EOF
+
+  cat > /etc/pam.d/other << "EOF"
+# Begin /etc/pam.d/other
+
+auth        required        pam_warn.so
+auth        required        pam_deny.so
+account     required        pam_warn.so
+account     required        pam_deny.so
+password    required        pam_warn.so
+password    required        pam_deny.so
+session     required        pam_warn.so
+session     required        pam_deny.so
+
+# End /etc/pam.d/other
+EOF
+
+  # Ensure minimum group warning is below 1000 (system groups)
+  install -vdm755 ${pkgdir}/etc/default/
+  echo "GROUPS=999" > ${pkgdir}/etc/default/useradd
+}

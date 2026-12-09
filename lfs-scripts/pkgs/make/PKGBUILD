@@ -1,0 +1,43 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="make"
+pkgver="4.4.1"
+pkgrel="1"
+pkgdesc="The Make package contains a program for controlling the generation of executables and other non-source files of a package from source files."
+arch=('x86'
+      'x86_64')
+url="https://www.gnu.org/software/make/"
+license=('GPLv3')
+groups=('core')
+depends=('glibc'
+         'rootfs')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'gettext'
+             'grep'
+             'make'
+             'sed'
+             'texinfo')
+checkdepends=('perl'
+              'procps-ng')
+optdepends=('guile')
+source=('https://ftpmirror.gnu.org/make/make-4.4.1.tar.gz')
+md5sums=('c8469a3713cbbe04d955d4ae4be23eeb')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr
+  make
+}
+
+check(){
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}
