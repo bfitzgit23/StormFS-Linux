@@ -129,8 +129,12 @@ sudo MULTILIB=1 ./blfs-scripts/blfs.sh multilib
 
 `pkgs/lib32-glibc` is a second glibc pass with `CC="gcc -m32"` into
 `/usr/lib32`, and `manifest/lib32.conf` adds zlib, libpng, expat, libffi,
-FreeType and fontconfig for the same ABI. `lib32-nvidia-utils` and the Wine
-32-bit build use them.
+FreeType, fontconfig and the X client libraries (`libX11`, `libxcb`, `libXext`,
+`libXrender`, `libXfixes`, `libXi`, `libXtst`, `libXrandr`, `libXcursor`,
+`libXinerama`, `libXcomposite`, `libXdamage`, `libXau`, `libXdmcp`) for the
+same ABI. Every row has the same version as its 64-bit partner. These groups
+run after `x11`, and `blfs.sh all` does that order for you. `lib32-nvidia-utils`
+and the Wine 32-bit build use them.
 
 If gcc has no 32-bit support, `gcc -m32` fails during the first `lib32-`
 package. That error means the base was built without `LFS_MULTILIB=1`.

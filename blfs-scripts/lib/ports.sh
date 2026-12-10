@@ -51,8 +51,12 @@ gen_pkgbuild() {
 	# the patch URL and the file on disk always agree.
 	patch_src=""
 	patch_sum=""
+	# The build-env cell is a list of VAR=value words that already carry
+	# their own quotes, so "export" takes them as written.  A conditional
+	# with eval here only broke the quoting, and a literal \t never made a
+	# tab; printf makes one.
 	benv_line=""
-	[ -n "$benv" ] && benv_line="\t[ -n \"$benv\" ] && eval \"export $benv\""
+	[ -n "$benv" ] && benv_line=$(printf '\texport %s' "$benv")
 
 	patch_apply=""
 	for pair in $patch_pairs; do

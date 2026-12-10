@@ -46,15 +46,15 @@ Each step needs the one above it.
 2. Kernel + bootloader lfs-scripts/bootstrap.sh kernel
 3. Firmware + dracut   blfs.sh kernel                  linux-firmware, dracut
 4. Initramfs           blfs.sh initramfs               /boot/initramfs-<kver>.img
-5. 32-bit runtime      blfs.sh multilib                optional
-6. NVIDIA driver       blfs.sh drivers                 optional
-7. Xorg + GTK3         blfs.sh x11
+5. NVIDIA driver       blfs.sh drivers                 optional
+6. Xorg + GTK3         blfs.sh x11
+7. 32-bit runtime      blfs.sh multilib                optional, after x11
 8. XFCE + LightDM      blfs.sh desktop
 9. Applications        blfs.sh extras
 10. Qt6 base           blfs.sh qt6
 11. Supplemental LFS   blfs.sh slfs
-11. Calamares          blfs.sh installer
-12. ISO                blfs.sh iso
+12. Calamares          blfs.sh installer
+13. ISO                blfs.sh iso
 ```
 
 The kernel is the newest stable release from kernel.org (`KERNEL=7.3.8` at the
@@ -165,8 +165,8 @@ Run from the `blfs-scripts` directory.
 | `./blfs.sh deps [group]` | resolved build order; without a group, the cross-group check |
 | `./blfs.sh kernel` | install `linux-firmware` and `dracut` |
 | `./blfs.sh initramfs` | build `/boot/initramfs-<kver>.img` with dracut |
-| `./blfs.sh multilib` | build the 32-bit runtime |
-| `./blfs.sh drivers` | build NVIDIA, `lib32-nvidia-utils` and `broadcom-wl` |
+| `./blfs.sh multilib` | build the 32-bit runtime and its X libraries |
+| `./blfs.sh drivers` | build NVIDIA and `broadcom-wl` |
 | `./blfs.sh x11` | Xorg, the input stack and the GTK3 libraries |
 | `./blfs.sh desktop` | XFCE 4.20 + goodies + LightDM |
 | `./blfs.sh extras` | the application set |
@@ -294,7 +294,7 @@ order for one group.
 
 `manifest/blfs.conf` has three columns: `group|package-or-manifest|where`,
 where `where` is `pkgs` or `manifest:<file>`. Groups run in this order:
-`kernel`, `multilib`, `drivers`, `x11`, `desktop`, `extras`, `qt6`, `slfs`,
+`kernel`, `drivers`, `x11`, `multilib`, `desktop`, `extras`, `qt6`, `slfs`,
 `installer`. A group may use what
 the group before it installed. Add one line to add a package; never reorder
 lines inside a group, because that order is the build order.
@@ -308,14 +308,26 @@ lines inside a group, because that order is the build order.
 plus `lib32-glibc` matching glibc `2.44`. 32-bit libraries go to `/usr/lib32`;
 64-bit ones stay in `/usr/lib`.
 
-Build order: `lib32-glibc` (32-bit C library and dynamic loader), then
-`lib32-runtime` (zlib, libpng, expat, libffi, freetype, fontconfig).
+The group runs after `x11`, because the 32-bit X libraries link against
+libxcb and libX11. Build order: `lib32-glibc` (32-bit C library and dynamic
+loader), then `lib32-runtime`: zlib, libpng, expat, libffi, freetype,
+fontconfig, and the X client libraries (`libXau`, `libXdmcp`, `libxcb`,
+`libX11`, `libXext`, `libXrender`, `libXfixes`, `libXi`, `libXtst`,
+`libXrandr`, `libXcursor`, `libXinerama`, `libXcomposite`, `libXdamage`).
+Each row has the same version and hash as its 64-bit partner in `x11.conf`.
+`xorgproto`, `xtrans` and `xcb-proto` are not built a second time: the 32-bit
+builds use the headers and `.pc` files from the 64-bit packages.
 
 Test the compiler first: `gcc -m32 -o /tmp/t /tmp/t.c && /tmp/t`.
 
 If that fails, the base `gcc` has no multilib: rebuild it with the options above
 and rerun the base stage. `lib32-nvidia-utils` needs only `lib32-glibc`, because
 the driver ships its own 32-bit `libGL`, `libEGL` and `libnvidia-*`.
+
+The 32-bit X libraries link against `libxcb` and `libX11`, so the group runs
+after `x11`. A 32-bit program that needs X finds `lib32-libX11` and the
+extension libraries listed above; `lib32-glib`, `lib32-alsa-lib` and the other
+32-bit GTK libraries are not in the set yet.
 
 ---
 

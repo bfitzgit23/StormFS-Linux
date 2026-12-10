@@ -7,9 +7,9 @@
 # bootscripts).  This driver adds, in order:
 #
 #   kernel    linux-firmware and dracut (the initramfs generator)
-#   multilib  the 32-bit runtime (only when MULTILIB=1)
-#   drivers   NVIDIA and the 32-bit NVIDIA libraries
+#   drivers   NVIDIA GPU driver
 #   x11       Xorg, the input stack and the GTK3 libraries
+#   multilib  the 32-bit runtime and its X libraries (only when MULTILIB=1)
 #   desktop   XFCE 4.20 with the full goodies set, and LightDM
 #   extras    Firefox, Chromium, LibreOffice, Wine, VirtualBox, and friends
 #   qt6       Qt6 base libraries (manifest/qt6.conf)
@@ -55,7 +55,7 @@ export BLFS_SCRIPTS_DIR
 
 LFS_SCRIPTS=$(cd "$HERE/../lfs-scripts" 2>/dev/null && pwd)
 MULTILIB=${MULTILIB:-0}
-GROUPS="kernel multilib drivers x11 desktop extras qt6 slfs installer"
+GROUPS="kernel drivers x11 multilib desktop extras qt6 slfs installer"
 PREREQ_MODULES="glib-2.0 gtk+-3.0 x11 xrandr dbus-1 libnotify"
 
 usage() {
@@ -74,8 +74,9 @@ usage: $0 [command] [args]
                    that nothing needs a package a later group builds
   kernel           install linux-firmware and dracut
   initramfs        build the initramfs for every installed kernel
-  multilib         build the 32-bit runtime        (needs MULTILIB=1)
-  drivers          build NVIDIA and its 32-bit libs
+  multilib         build the 32-bit runtime and its X libraries
+                   (needs MULTILIB=1, runs after x11)
+  drivers          build NVIDIA
   x11              build Xorg, the input stack and GTK3
   desktop          build XFCE 4.20 + goodies + LightDM
   extras           build the application set
