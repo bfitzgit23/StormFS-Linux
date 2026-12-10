@@ -90,11 +90,13 @@ computed here from the downloaded upstream file. Patches are listed in the
 ninth field as `url,sha256` pairs; `lib/ports.sh` writes them into `source=()`
 and applies each one with `patch -Np1` in `prepare()`.
 
-The `depends` column was filled from each page's own dependency list. Only
-names this build produces are kept; a dependency on a BLFS package that is not
-here (ICU, Mesa, FFmpeg) is left out, because the base system or an earlier
-group does not provide it either and pacman would stop on it. Optional
-dependencies are ignored.
+The `depends` column comes from each page's **Required** block, not from the
+whole dependency list. A package the page only calls Recommended or Optional
+is not a dependency: `flatpak` no longer pulls `libXau`, `foot` no longer
+pulls `fcft` (it fetches its own copy), and `limine` no longer pulls `mtools`.
+Only names this build produces are kept, so a required BLFS package the build
+does not have (ICU, Mesa, FFmpeg) is left out of the row; pacman checks it at
+install time.
 
 Three toolchains come first in the group. Each is a prebuilt image, because
 the compilers cannot bootstrap themselves from source alone:
