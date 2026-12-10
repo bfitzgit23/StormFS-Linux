@@ -17,8 +17,8 @@
 | state | `state/build.state` | `state/build.state` |
 | 32-bit name | `lib32-glib` | `lib32-glib` |
 | 32-bit files | `/usr/lib32` | `/usr/lib32` |
-| groups | 9 | 5 |
-| packages | 291 generated + 26 recipes | 293 generated + 4 recipes |
+| groups | 9 | 10 |
+| packages | 293 generated + 27 recipes | 293 generated + 29 recipes |
 
 ## What is shared
 
@@ -31,8 +31,9 @@ never in a generated file. Both drivers regenerate from the table.
 
 ## What is not shared
 
-* **The group list.** The apt tree starts at dpkg and stops before the
-  PKGBUILD-only recipes.
+* **The group list.** The apt tree adds `pm` in front of the pacman order, so
+dpkg and apt build before anything they install. The other nine groups are the
+same, with the same packages.
 * **The recipe format.** A PKGBUILD is a bash script with metadata functions; a
   `build.sh` is a POSIX shell script with variables and a shared helper.
 * **The install flow.** `mkpkg` builds as an unprivileged user and adds to the

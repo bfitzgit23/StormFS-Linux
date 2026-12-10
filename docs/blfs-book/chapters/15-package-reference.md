@@ -74,7 +74,8 @@ table cannot express.
 ## The other tree
 
 `apt-scripts` builds the same packages with dpkg and apt, from the same manifest
-tables.
+tables. Every PKGBUILD here has a `build.sh` there, and every generated port is
+made from the same row.
 
 | | `blfs-scripts` | `apt-scripts` |
 |---|---|---|
@@ -82,7 +83,8 @@ tables.
 | package | `.pkg.tar.zst` | `.deb` |
 | repository | `/srv/pacman/repos/lfs` | `/srv/apt/repo` |
 | install | `pacman -S` | `apt-get install` |
-| groups | 9 | 5 |
+| groups | 9 | 10 (the same 9, plus `pm`) |
+| recipes | 27 PKGBUILDs + 293 generated | 29 build.sh + 293 generated |
 | 32-bit files | `/usr/lib32` | `/usr/lib32` |
 
 Both use the same paths for 32-bit libraries, so a package built by one tree can

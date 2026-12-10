@@ -21,7 +21,9 @@ section=libs
 pkgdesc="32-bit GNU C library and dynamic loader in /usr/lib32 (multilib)"
 url="https://ftpmirror.gnu.org/glibc/glibc-2.44.tar.xz"
 sha256=37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667
-depends="glibc"
+# glibc itself is a base package from lfs-scripts and has no .deb, so a
+# Depends on it would make apt refuse the install.  It is a comment instead.
+depends=""
 confs=""
 patches=""
 
@@ -74,7 +76,7 @@ mkdir -p "$stage/DEBIAN"
 cat > "$stage/DEBIAN/postinst" <<'EOS'
 #!/bin/sh
 set -e
-[ -x /sbin/ldconfig ] && /sbin/ldconfig
+if [ -x /sbin/ldconfig ]; then /sbin/ldconfig; fi
 exit 0
 EOS
 chmod 0755 "$stage/DEBIAN/postinst"

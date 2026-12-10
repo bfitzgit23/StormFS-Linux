@@ -12,10 +12,15 @@
 # Groups, in order:
 #
 #   pm        dpkg and apt: the package manager itself
-#   x11       Xorg, the input stack, B7/GTK3 and dbus
+#   kernel    linux-firmware and dracut
+#   drivers   the NVIDIA driver and the Broadcom Wi-Fi driver
+#   x11       Xorg, the input stack, GTK3, dbus and the fonts
 #   multilib  the 32-bit runtime and its X libraries (only when MULTILIB=1)
-#   desktop   XFCE 4.20 and its goodies
+#   desktop   XFCE 4.20, its goodies, LightDM and its greeter
+#   extras    browsers, office, Wine, VirtualBox, the extras tools
+#   qt6       the qtbase module: Qt6 Core, Gui, Widgets and Network
 #   slfs      the Supplemental LFS package set
+#   installer Calamares and the StormFS preset in /etc/calamares
 #
 # The base system and its kernel come from ../lfs-scripts, as the LFS book
 # describes, so this tree starts at the first BLFS package.
@@ -28,10 +33,15 @@
 #   ./apt.sh deps [group]    resolved build order, and the cross-group check
 #   ./apt.sh repo            rebuild the local repository index and sources.list
 #   ./apt.sh pm              build dpkg and apt
+#   ./apt.sh kernel          build linux-firmware and dracut
+#   ./apt.sh drivers         build the NVIDIA and Broadcom drivers
 #   ./apt.sh x11             build Xorg, the input stack, GTK3 and dbus
 #   ./apt.sh multilib        build the 32-bit runtime
-#   ./apt.sh desktop         build XFCE
+#   ./apt.sh desktop         build XFCE, LightDM and its greeter
+#   ./apt.sh extras          build browsers, office, Wine and VirtualBox
+#   ./apt.sh qt6             build Qt6 (the qtbase module)
 #   ./apt.sh slfs            build the Supplemental LFS set
+#   ./apt.sh installer       build Calamares and install the preset
 #   ./apt.sh iso [file.iso]  build the ISO with the shared ISO script
 #   ./apt.sh all [file.iso]  everything, in order
 #
@@ -47,7 +57,7 @@ export APT_SCRIPTS_DIR
 
 LFS_SCRIPTS=$(cd "$HERE/../lfs-scripts" 2>/dev/null && pwd)
 MULTILIB=${MULTILIB:-0}
-GROUPS="pm x11 multilib desktop slfs"
+GROUPS="pm kernel drivers x11 multilib desktop extras qt6 slfs installer"
 PREREQ_MODULES="dbus-1 glib-2.0 gtk+-3.0 x11 xrandr libnotify"
 
 usage() {
@@ -66,11 +76,16 @@ usage: $0 [command] [args]
                    that nothing needs a package a later group builds
   repo             rebuild Packages and the apt sources.list entry
   pm               build dpkg and apt
-  x11              build Xorg, the input stack and GTK3
+  kernel           build linux-firmware and dracut
+  drivers          build the NVIDIA and Broadcom drivers
+  x11              build Xorg, the input stack, GTK3 and the fonts
   multilib         build the 32-bit runtime and its X libraries
                    (needs MULTILIB=1, runs after x11)
-  desktop          build XFCE 4.20 and the goodies
+  desktop          build XFCE 4.20, the goodies, LightDM and its greeter
+  extras           build browsers, office, Wine, VirtualBox and the extras
+  qt6              build Qt6 (the qtbase module)
   slfs             build the Supplemental LFS set
+  installer        build Calamares and install the StormFS preset
   iso [file.iso]   build the hybrid BIOS/UEFI ISO
   all [file.iso]   host + ports + base + every group + ISO
   clean            remove work/, state/ and logs/ (asks first)
@@ -182,6 +197,16 @@ cmd_check() {
 	return 1
 }
 
+# calamares is a package; the settings tree is host files copied into the
+# target, so it runs here and not in the chroot.
+cmd_installer() {
+	build_group installer || return 1
+	preset=$HERE/../blfs-scripts/calamares/install-preset.sh
+	[ -f "$preset" ] || { warn "no calamares/install-preset.sh; the installer has stock settings"; return 0; }
+	run_step installer:preset sh "$preset" "$LFS" || return 1
+	ok "Calamares preset installed in $LFS/etc/calamares"
+}
+
 cmd_base() {
 	stage=${1:-2}
 	[ -n "$LFS_SCRIPTS" ] || die "lfs-scripts/ not found next to apt-scripts/"
@@ -203,7 +228,11 @@ cmd_all() {
 		run_step base install_base
 	fi
 	for g in $GROUPS; do
-		build_group "$g" || die "group $g failed; re-run './apt.sh $g' after the fix"
+		if [ "$g" = installer ]; then
+			cmd_installer || die "group installer failed; re-run './apt.sh installer' after the fix"
+		else
+			build_group "$g" || die "group $g failed; re-run './apt.sh $g' after the fix"
+		fi
 	done
 	cmd_iso "$iso_out"
 }
@@ -227,10 +256,15 @@ menu() {
 			base     "run the LFS base build" \
 			repo     "prepare the local repository" \
 			pm       "build dpkg and apt" \
+			kernel   "build linux-firmware and dracut" \
+			drivers  "build the NVIDIA and Broadcom drivers" \
 			x11      "build Xorg, GTK3 and dbus" \
 			multilib "build the 32-bit runtime" \
-			desktop  "build XFCE" \
+			desktop  "build XFCE, LightDM and the greeter" \
+			extras   "build browsers, office, Wine and VirtualBox" \
+			qt6      "build Qt6" \
 			slfs     "build the Supplemental LFS set" \
+			installer "build Calamares and its preset" \
 			iso      "build the ISO" \
 			all      "do everything" \
 			quit     "leave" ) || return 0
@@ -242,10 +276,15 @@ menu() {
 			base)     cmd_base "$(tui_input 'LFS stage' 2)" ;;
 			repo)     cmd_repo ;;
 			pm)       build_group pm ;;
+			kernel)   build_group kernel ;;
+			drivers)  build_group drivers ;;
 			x11)      cmd_check; build_group x11 ;;
 			multilib) MULTILIB=1 build_group multilib ;;
 			desktop)  cmd_check; build_group desktop ;;
+			extras)   build_group extras ;;
+			qt6)      build_group qt6 ;;
 			slfs)     build_group slfs ;;
+			installer) cmd_installer ;;
 			iso)      cmd_iso "$(tui_input 'ISO path' "$ISO_DIR/stormfs-apt-$(date +%Y%m%d).iso")" ;;
 			all)      cmd_all ;;
 			quit)     return 0 ;;
@@ -268,10 +307,15 @@ case ${1:-} in
 	deps)      shift; cmd_deps "$@" ;;
 	repo)      cmd_repo ;;
 	pm)        build_group pm ;;
+	kernel)    build_group kernel ;;
+	drivers)   build_group drivers ;;
 	x11)       build_group x11 ;;
 	multilib)  MULTILIB=1 build_group multilib ;;
 	desktop)   build_group desktop ;;
+	extras)    build_group extras ;;
+	qt6)       build_group qt6 ;;
 	slfs)      build_group slfs ;;
+	installer) cmd_installer ;;
 	iso)       shift; cmd_iso "$@" ;;
 	all)       shift; cmd_all "$@" ;;
 	clean)

@@ -27,9 +27,14 @@ LFS_MULTILIB=1 sudo -E ./apt-scripts/apt.sh base 2
 
 # 4. the package manager, then the packages
 sudo ./apt-scripts/apt.sh pm
+sudo ./apt-scripts/apt.sh kernel
+sudo ./apt-scripts/apt.sh drivers
 sudo ./apt-scripts/apt.sh x11
 sudo ./apt-scripts/apt.sh desktop
+sudo ./apt-scripts/apt.sh extras
+sudo ./apt-scripts/apt.sh qt6
 sudo ./apt-scripts/apt.sh slfs
+sudo ./apt-scripts/apt.sh installer
 
 # 5. the ISO
 sudo ./apt-scripts/apt.sh iso iso/stormfs-apt-$(date +%Y%m%d).iso
@@ -48,7 +53,7 @@ Without arguments, `apt.sh` opens a menu (`dialog`, `whiptail`, or plain text).
 | `lib/ports.sh` | turns a manifest row into `work/ports/<name>/build.sh` |
 | `lib/deb.sh` | the in-target helper: fetch, build, `dpkg-deb`, index, `apt-get` |
 | `manifest/blfs.conf` | group order for this tree |
-| `pkgs/<name>/build.sh` | hand-written recipes (dpkg, apt, dbus, lib32-glibc) |
+| `pkgs/<name>/build.sh` | the 30 hand-written recipes (dpkg, apt, dbus, the fonts, the drivers, the extras, qtbase, calamares, ...) |
 
 The tables `x11.conf`, `xfce.conf`, `slfs.conf` and `lib32.conf` are read from
 `../blfs-scripts/manifest`. A file with the same name in `manifest/` here
@@ -80,30 +85,40 @@ key; add one before you publish the repository to other machines.
 | Group | Builds |
 |---|---|
 | `pm` | dpkg 1.23.12, apt 3.3.9 |
-| `x11` | `manifest/x11.conf`: Xorg, the input stack, GTK3; plus dbus |
-| `multilib` | `lib32-glibc`, then `manifest/lib32.conf` |
-| `desktop` | `manifest/xfce.conf`: XFCE 4.20 core and goodies |
-| `slfs` | `manifest/slfs.conf`: the Supplemental LFS set |
+| `kernel` | `linux-firmware` 20261124, `dracut` 113 |
+| `drivers` | `nvidia` 620.85.02, `broadcom-wl` 6.30.223.271 |
+| `x11` | `manifest/x11.conf`: Xorg, the input stack, GTK3; plus dbus and the two font families |
+| `multilib` | `lib32-glibc`, `manifest/lib32.conf`, `lib32-nvidia-utils` |
+| `desktop` | `manifest/xfce.conf`: XFCE 4.20 core and goodies; plus LightDM and its greeter |
+| `extras` | Firefox, Chromium, LibreOffice, Wine, VirtualBox, gparted, mintstick, Discord, RustDesk, oh-my-bash, winetricks |
+| `qt6` | `qtbase`: Qt6 Core, Gui, Widgets and Network |
+| `slfs` | `go-bin`, `jdk-bin`, `rust-bin`, then `manifest/slfs.conf` |
+| `installer` | Calamares, then `blfs-scripts/calamares/install-preset.sh` |
 
 `./apt.sh deps` checks that no group needs a package a later group builds.
 `./apt.sh deps <group>` prints the build order of one group.
 
-## Not converted yet
+## Every recipe is converted
 
-These recipes are prebuilt binaries or vendor bundles, and exist only as
-PKGBUILDs in `../blfs-scripts/pkgs`:
+Every package the pacman tree has in `../blfs-scripts/pkgs` now has a
+`build.sh` here too, so no package is pacman-only. Some of those recipes need
+libraries that no table in either tree lists: they build only after you install
+those by hand from the BLFS book.
 
-linux-firmware, dracut, nvidia, lib32-nvidia-utils, broadcom-wl,
-ttf-liberation, ttf-dejavu, lightdm, lightdm-gtk-greeter, firefox-bin,
-chromium-bin, libreoffice-bin, wine-staging, winetricks, virtualbox, gparted,
-mintstick, discord, rustdesk-bin, oh-my-bash, qtbase, go-bin, jdk-bin,
-rust-bin, calamares.
+| Recipe | Builds only after you install |
+|---|---|
+| `lightdm` | Linux-PAM, libgcrypt, polkit, libxklavier, libXaw |
+| `calamares` | KDE Frameworks, yaml-cpp, kpmcore, boost, parted, polkit-qt |
+| `gparted` | gtkmm3, glibmm, atkmm, pangomm, cairomm, libsigc++, parted, udisks2, polkit, librsvg |
+| `firefox-bin`, `chromium-bin` | NSS and NSPR (BLFS ch. 17) |
+| `virtualbox` | libcap, procps |
+| `rustdesk-bin` | libva, gstreamer, libpulse, alsa-lib, xdotool |
+| `winetricks` | cabextract, unzip |
 
-Write `pkgs/<name>/build.sh` for one of them the same way `pkgs/dbus/build.sh`
-is written, add a line to `manifest/blfs.conf`, and it joins its group. Until
-then, the `slfs` group has its Rust packages but not the `rust-bin` toolchain,
-and the ISO has no kernel firmware or initramfs of its own: build those from
-`../blfs-scripts` or by hand.
+The `depends` field of a recipe names only packages this tree packs. A base
+package (`glibc`, `gcc`, `zlib`, `openssl`, `sqlite`, `python`, `kmod`) is a
+comment, not a `Depends` line: apt has no `.deb` for it, so a `Depends` on it
+would stop the install.
 
 ## Differences from the pacman tree
 
@@ -130,5 +145,17 @@ built by one tree can install packages from the other.
   `file:` repository. Build GnuTLS and turn the flag on for an https mirror.
 * dpkg's configure switches (`--disable-start-stop-daemon`, `--without-selinux`)
   follow the upstream options but were not run against 1.23.12.
-* The `postinst` scripts for dbus and lib32-glibc were written from the pacman
-  recipes; no install was run.
+* The `postinst` and `postrm` scripts of every hand-written recipe were written
+  from the pacman recipes; no install was run.
+* No hand-written recipe was compiled or unpacked. Each runs the same
+  configure, cmake or extraction steps as its PKGBUILD, and each `depends`
+  field names only packages this tree packs, so a `Depends:` line never names a
+  package apt cannot find.
+* `linux-firmware` packs about 1.5 GB, and `libreoffice-bin`, `firefox-bin`
+  and `chromium-bin` pack several hundred MB each. Keep space in
+  `/srv/apt/repo`.
+* The vendor recipes (`firefox-bin`, `chromium-bin`, `libreoffice-bin`,
+  `discord`, `rustdesk-bin`, `virtualbox`, `nvidia`, `jdk-bin`, `go-bin`,
+  `rust-bin`) assume the upstream file layout the PKGBUILD describes. A changed
+  release may move a directory; the recipe stops with a message instead of
+  packing an empty package.

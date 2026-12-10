@@ -140,7 +140,7 @@ scratchpkg/Venom by default and keeps **SysVinit** as an alternative:
 - `scripts/` — maintenance, migration, port, audit, and repository helpers, plus `scripts/tests/` source and regression checks.
 - `lfs-scripts/` — the LFS base: stages, bootscripts and the kernel.
 - `blfs-scripts/` — BLFS after the base, as PKGBUILDs for pacman (`blfs.sh`): X11, XFCE, applications, Qt6, SLFS, the 32-bit runtime, Calamares and the ISO.
-- `apt-scripts/` — the same package tables built as `.deb` files and installed with dpkg/apt (`apt.sh`).
+- `apt-scripts/` — the same packages, including every hand-written recipe, built as `.deb` files and installed with dpkg/apt (`apt.sh`).
 - `docs/` — installation, audit, tracker, maintenance, and reference documentation, including the LFS/BLFS/dpkg-apt books under `docs/`; older OpenRC notes are retained as historical material.
 - `docs/blfs-book/` — the BLFS book for this tree (pacman + SysVinit).
 - `docs/apt-book/` — the dpkg + apt book for `apt-scripts`.

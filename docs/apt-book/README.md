@@ -21,7 +21,7 @@ Scratch base that uses **dpkg** and **apt** as its package manager, with
 6. [The Local Repository and sources.list](chapters/06-repository-and-sources.md)
 7. [Multilib with dpkg](chapters/07-multilib.md)
 8. [Groups and Build Order](chapters/08-build-order.md)
-9. [The X11, XFCE and SLFS Groups](chapters/09-desktop-groups.md)
+9. [The X11, Desktop, Extras, Qt6 and SLFS Groups](chapters/09-desktop-groups.md)
 10. [The Live ISO](chapters/10-live-iso.md)
 11. [pacman and apt Side by Side](chapters/11-pacman-vs-apt.md)
 12. [Troubleshooting](chapters/12-troubleshooting.md)

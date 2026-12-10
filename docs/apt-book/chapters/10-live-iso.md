@@ -26,13 +26,16 @@ the same command.
 
 The ISO boots the target as it is. On this tree that means:
 
-* the kernel and initramfs, which the base build provides,
+* the kernel, from the base build, and the initramfs `dracut` writes in the
+  `kernel` group,
 * `rc.local` from `iso/files/`, which starts X as the live user,
-* a session to start. Without LightDM, that is `startxfce4` from `.xinitrc`,
+* a session to start: `startxfce4` from `.xinitrc`, or LightDM with
+  `lightdm-gtk-greeter`,
 * `rootfs.squashfs` at `/run/stormfs/`, published by the live `rc.local`.
 
-There is no Calamares in this tree, so the image installs nothing. It is a live
-desktop you can inspect, not an installer.
+`./apt.sh all` builds the `kernel` and `installer` groups before the ISO, so the
+firmware, the initramfs, Calamares and the StormFS preset (`/etc/calamares`) are
+all in the image.
 
 ## Test it
 
@@ -71,12 +74,21 @@ the pacman tree's image, because it has fewer packages.
 
 ## Install to a disk
 
-There is no installer. Two ways forward:
+```sh
+sudo ./apt.sh installer
+```
+
+That builds `pkgs/calamares/build.sh` and then runs
+`../blfs-scripts/calamares/install-preset.sh "$LFS"`, which copies the settings
+and branding into `/etc/calamares`. The package carries the binaries and
+modules; the preset carries the StormFS answers.
+
+Calamares needs KDE Frameworks, kpmcore, yaml-cpp, boost, parted and polkit-qt,
+and none of them is a table row in either tree. Install those from BLFS first,
+or the build stops at the first missing `pkg-config` module.
+
+Two other ways to reach a disk, if the installer is not what you want:
 
 * boot the live image and copy the root filesystem to a partition by hand,
   then fix `fstab` and the bootloader,
-* write the `pkgs/calamares/build.sh` recipe, or build Calamares from
-  `../blfs-scripts` and install it with `apt-get install ./calamares.deb`.
-
-The second is the useful one: a `.deb` built from the existing PKGBUILD is a
-small job compared with a hand install.
+* build the package in `../blfs-scripts` and install the `.deb` there.
