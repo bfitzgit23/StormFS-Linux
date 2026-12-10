@@ -21,6 +21,13 @@ bfs-install*.log
 /blfs-scripts/cache/
 /blfs-scripts/iso/*.iso
 
+# apt-scripts working data (generated)
+/apt-scripts/work/
+/apt-scripts/state/
+/apt-scripts/logs/
+/apt-scripts/cache/
+/apt-scripts/iso/*.iso
+
 # Ignore everything under logs/
 /logs/**
 

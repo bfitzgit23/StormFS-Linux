@@ -310,13 +310,20 @@ plus `lib32-glibc` matching glibc `2.44`. 32-bit libraries go to `/usr/lib32`;
 
 The group runs after `x11`, because the 32-bit X libraries link against
 libxcb and libX11. Build order: `lib32-glibc` (32-bit C library and dynamic
-loader), then `lib32-runtime`: zlib, libpng, expat, libffi, freetype,
-fontconfig, and the X client libraries (`libXau`, `libXdmcp`, `libxcb`,
-`libX11`, `libXext`, `libXrender`, `libXfixes`, `libXi`, `libXtst`,
+loader), then `lib32-runtime`: zlib, libpng, expat, libffi, pcre2, glib,
+freetype, fontconfig, and the X client libraries (`libXau`, `libXdmcp`,
+`libxcb`, `libX11`, `libXext`, `libXrender`, `libXfixes`, `libXi`, `libXtst`,
 `libXrandr`, `libXcursor`, `libXinerama`, `libXcomposite`, `libXdamage`).
-Each row has the same version and hash as its 64-bit partner in `x11.conf`.
+Each row has the same version and hash as its 64-bit partner in `x11.conf`, or
+as the LFS base for zlib, libffi and pcre2.
 `xorgproto`, `xtrans` and `xcb-proto` are not built a second time: the 32-bit
 builds use the headers and `.pc` files from the 64-bit packages.
+
+`lib32-glib` is the one meson row. It needs a relative libdir (`--libdir=lib32`,
+not `/usr/lib32`) and turns off the features that would need a 32-bit library
+the set does not have: `-Dlibmount=disabled -Dselinux=disabled`. Its
+dependencies are zlib, libffi and pcre2, which is what the GLib page calls
+Required.
 
 Test the compiler first: `gcc -m32 -o /tmp/t /tmp/t.c && /tmp/t`.
 
@@ -326,8 +333,10 @@ the driver ships its own 32-bit `libGL`, `libEGL` and `libnvidia-*`.
 
 The 32-bit X libraries link against `libxcb` and `libX11`, so the group runs
 after `x11`. A 32-bit program that needs X finds `lib32-libX11` and the
-extension libraries listed above; `lib32-glib`, `lib32-alsa-lib` and the other
-32-bit GTK libraries are not in the set yet.
+extension libraries listed above, and a 32-bit program that needs GLib finds
+`lib32-glib`. `lib32-alsa-lib`, `lib32-libpulse`, `lib32-gtk3` and the 32-bit
+3D libraries are not in the set yet: add a row to `manifest/lib32.conf` and it
+joins the group in dependency order.
 
 ---
 

@@ -129,11 +129,14 @@ sudo MULTILIB=1 ./blfs-scripts/blfs.sh multilib
 
 `pkgs/lib32-glibc` is a second glibc pass with `CC="gcc -m32"` into
 `/usr/lib32`, and `manifest/lib32.conf` adds zlib, libpng, expat, libffi,
-FreeType, fontconfig and the X client libraries (`libX11`, `libxcb`, `libXext`,
-`libXrender`, `libXfixes`, `libXi`, `libXtst`, `libXrandr`, `libXcursor`,
-`libXinerama`, `libXcomposite`, `libXdamage`, `libXau`, `libXdmcp`) for the
-same ABI. Every row has the same version as its 64-bit partner. These groups
-run after `x11`, and `blfs.sh all` does that order for you. `lib32-nvidia-utils`
+pcre2, GLib, FreeType, fontconfig and the X client libraries (`libX11`,
+`libxcb`, `libXext`, `libXrender`, `libXfixes`, `libXi`, `libXtst`,
+`libXrandr`, `libXcursor`, `libXinerama`, `libXcomposite`, `libXdamage`,
+`libXau`, `libXdmcp`) for the same ABI. Every row has the same version as its
+64-bit partner, or as the LFS base for zlib, libffi and pcre2. `lib32-glib`
+builds with meson and takes `--libdir=lib32`; it needs zlib, libffi and pcre2,
+and turns off `libmount` and `selinux` for the 32-bit build. These groups run
+after `x11`, and `blfs.sh all` does that order for you. `lib32-nvidia-utils`
 and the Wine 32-bit build use them.
 
 If gcc has no 32-bit support, `gcc -m32` fails during the first `lib32-`
@@ -212,6 +215,25 @@ from `manifest/x11.conf`, so run `sudo ./blfs.sh x11` before the desktop group.
 
 See `docs/BLFS-PACMAN.md` for the order and the commands.
 
+## Other trees and the books
+
+`../apt-scripts` builds the same packages as `.deb` files and installs them with
+`apt-get`. It reads the package tables from `manifest/` here, so versions and
+hashes never differ between the two trees; only the packaging changes. Its
+hand-written recipes are dpkg, apt, dbus and lib32-glibc, and the rest of the
+prebuilt recipes are still pacman-only.
+
+The books are in `../docs`:
+
+| Book | Covers |
+|---|---|
+| `docs/blfs-book` | this tree: groups, manifests, multilib, XFCE, Qt6, SLFS, Calamares, ISO |
+| `docs/apt-book` | the dpkg/apt tree: deb format, repository, multilib, groups |
+| `docs/lfs-book` | the base system |
+| `docs/openrc-book` | OpenRC services on the same base |
+
+Build one with `make -C ../docs/blfs-book` (needs `python3` and `markdown`).
+
 ## What is not verified
 
 * No package in this tree has been compiled. The recipes were syntax-checked
@@ -225,7 +247,9 @@ See `docs/BLFS-PACMAN.md` for the order and the commands.
   this project and are real artwork, but nobody has looked at them inside a
   running installer.
 * 32-bit packages need a multilib gcc from the base build; that path is
-  untested.
+  untested, including the 22 rows in `manifest/lib32.conf` and `lib32-glib`.
+* `../apt-scripts` was never built: dpkg, apt and every generated `.deb` were
+  syntax-checked only.
 * `linux-firmware` (680 MB download, about 1.5 GiB installed) and `dracut` were
   written from the upstream layout but never built. dracut's `make install` and
   its `configure` script have not run here.
