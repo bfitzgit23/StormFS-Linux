@@ -131,6 +131,7 @@ Run from the `blfs-scripts` directory.
 | `./blfs.sh check` | verify desktop prerequisites in the target |
 | `./blfs.sh base [stage]` | run one LFS base stage (default `2`) |
 | `./blfs.sh ports` | write PKGBUILDs from `manifest/*.conf` |
+| `./blfs.sh deps [group]` | resolved build order; without a group, the cross-group check |
 | `./blfs.sh kernel` | install `linux-firmware` and `dracut` |
 | `./blfs.sh initramfs` | build `/boot/initramfs-<kver>.img` with dracut |
 | `./blfs.sh multilib` | build the 32-bit runtime |
@@ -249,6 +250,15 @@ stays valid.
 Manifests: `manifest/x11.conf` (Xorg and GTK3), `manifest/xfce.conf` (XFCE 4.20
 core and goodies), `manifest/slfs.conf` (Supplemental LFS), `manifest/lib32.conf`
 (32-bit libraries), `manifest/blfs.conf` (build groups).
+The `depends` column is used, not just documentation. `group_members` sorts
+each manifest by it, so a line added in the wrong place still builds after
+what it needs; a dependency the manifest does not list is taken as provided by
+the base system or an earlier group. On a cycle the rest keeps file order and
+a warning names the file. `./blfs.sh deps` checks every group: if a package
+needs one that a later group builds, it prints the pair and returns 1, and
+`./blfs.sh ports` shows the same warning. `./blfs.sh deps slfs` prints the
+order for one group.
+
 `manifest/blfs.conf` has three columns: `group|package-or-manifest|where`,
 where `where` is `pkgs` or `manifest:<file>`. Groups run in this order:
 `kernel`, `multilib`, `drivers`, `x11`, `desktop`, `extras`, `slfs`, `installer`. A group may use what

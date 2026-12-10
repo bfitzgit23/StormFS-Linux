@@ -25,6 +25,8 @@
 #   ./blfs.sh host            check host tools, --install to install them
 #   ./blfs.sh base [stage]    run the LFS base stages
 #   ./blfs.sh ports           write PKGBUILDs from the manifests
+#   ./blfs.sh deps [group]    resolved build order, and any dependency that a
+#                             later group builds
 #   ./blfs.sh kernel          install linux-firmware and dracut
 #   ./blfs.sh initramfs       build /boot/initramfs-<kver>.img with dracut
 #   ./blfs.sh multilib        build the 32-bit runtime
@@ -66,6 +68,8 @@ usage: $0 [command] [args]
   check            verify the desktop prerequisites inside the target
   base [stage]     run the LFS base build: sources 1 2 3 kernel (default: 2)
   ports            regenerate PKGBUILDs from manifest/*.conf
+  deps [group]     show the dependency-resolved order; with no group, check
+                   that nothing needs a package a later group builds
   kernel           install linux-firmware and dracut
   initramfs        build the initramfs for every installed kernel
   multilib         build the 32-bit runtime        (needs MULTILIB=1)
@@ -139,6 +143,19 @@ cmd_ports() {
 	gen_manifest "$MANIFEST/xfce.conf"
 	gen_manifest "$MANIFEST/slfs.conf"
 	gen_manifest "$MANIFEST/lib32.conf"
+	# A dependency that a later group builds would fail at install time, so
+	# warn now rather than in the middle of a long build.
+	resolve_groups || warn "fix the order above before building"
+}
+
+# deps [group] - resolved build order.  Without a group, check the groups.
+cmd_deps() {
+	g=${1:-}
+	if [ -n "$g" ]; then
+		group_members "$g" | awk '{print $1}'
+		return 0
+	fi
+	resolve_groups
 }
 
 cmd_check() {
@@ -237,6 +254,7 @@ menu() {
 			status   "show finished / failed steps" \
 			host     "check host tools" \
 			ports    "write PKGBUILDs from manifests" \
+			deps     "show the resolved build order" \
 			base     "run the LFS base build" \
 			kernel   "linux-firmware + dracut" \
 			initramfs "build the initramfs" \
@@ -254,6 +272,7 @@ menu() {
 			status)    state_summary ;;
 			host)      deps_report; deps_check ;;
 			ports)     cmd_ports ;;
+			deps)      cmd_deps "$(tui_input 'group (empty for the check)' '')" ;;
 			base)      cmd_base "$(tui_input 'LFS stage' 2)" ;;
 			kernel)    build_group kernel ;;
 			initramfs) cmd_initramfs ;;
@@ -283,6 +302,7 @@ case ${1:-} in
 	check)     cmd_check ;;
 	base)      shift; cmd_base "$@" ;;
 	ports)     cmd_ports ;;
+	deps)      shift; cmd_deps "$@" ;;
 	kernel)    build_group kernel ;;
 	initramfs) cmd_initramfs ;;
 	multilib)  MULTILIB=1 build_group multilib ;;

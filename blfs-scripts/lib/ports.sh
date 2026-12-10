@@ -168,6 +168,100 @@ gen_manifest() {
 # port_names <manifest>
 port_names() { _manifest_lines "$1" | cut -d'|' -f1; }
 
+# _topo_names <manifest> - names in dependency order.
+#
+# The manifest order is a suggestion; this sorts it by the depends field, so a
+# line added in the wrong place still builds after what it needs.  A dependency
+# that the manifest does not list is ignored: the base system or an earlier
+# group provides it, and pacman checks that at install time.  On a cycle the
+# rest keeps file order and a warning names the file.
+_topo_names() {
+	_manifest_lines "$1" | awk -F'|' -v file="$(basename "$1")" '
+		{ n++; name[n] = $1; dep[$1] = $5; have[$1] = 1 }
+		END {
+			left = n
+			while (left > 0) {
+				moved = 0
+				for (i = 1; i <= n; i++) {
+					p = name[i]
+					if (p in done) continue
+					m = split(dep[p], a, " ")
+					ok = 1
+					for (j = 1; j <= m; j++)
+						if (a[j] != "" && (a[j] in have) && !(a[j] in done)) { ok = 0; break }
+					if (ok) { print p; done[p] = 1; left--; moved = 1 }
+				}
+				if (!moved) {
+					printf "warn: %s has a dependency cycle; the rest keeps file order\n", file > "/dev/stderr"
+					for (i = 1; i <= n; i++)
+						if (!(name[i] in done)) { print name[i]; done[name[i]] = 1 }
+					left = 0
+				}
+			}
+		}'
+}
+
+# group_order - groups in the order manifest/blfs.conf runs them
+group_order() {
+	_manifest_lines "$MANIFEST/blfs.conf" | cut -d'|' -f1 | awk '!seen[$0]++'
+}
+
+# _dep_map - "package group" for every package any group builds
+_dep_map() {
+	_manifest_lines "$MANIFEST/blfs.conf" | while IFS='|' read -r g pkg where; do
+		[ -n "$g" ] || continue
+		case $where in
+			pkgs) echo "$pkg $g" ;;
+			manifest:*)
+				mf=$MANIFEST/${where#manifest:}
+				[ -f "$mf" ] || continue
+				for p in $(port_names "$mf"); do echo "$p $g"; done
+				;;
+			esac
+	done
+}
+
+# resolve_groups - check that no package needs one from a later group.
+# Prints one line per problem and returns 1 when it finds some.
+resolve_groups() {
+	map=$WORK/dep.map
+	bad=$WORK/dep.bad
+	mkdir -p "$WORK"
+	_dep_map > "$map"
+	: > "$bad"
+	order=$(group_order | tr '\n' ' ')
+	_manifest_lines "$MANIFEST/blfs.conf" | awk -F'|' '$3 ~ /^manifest:/ {print $1 "|" $3}' > "$WORK/dep.groups"
+	while IFS='|' read -r g where; do
+		mf=$MANIFEST/${where#manifest:}
+		[ -f "$mf" ] || continue
+		_manifest_lines "$mf" | awk -F'|' -v g="$g" -v order="$order" -v map="$map" '
+			BEGIN {
+				n = split(order, go, " ")
+				for (i = 1; i <= n; i++) gi[go[i]] = i
+				while ((getline line < map) > 0) {
+					split(line, f, " ")
+					pg[f[1]] = f[2]
+				}
+			}
+			{
+				m = split($5, d, " ")
+				for (j = 1; j <= m; j++) {
+					dg = pg[d[j]]
+					if (dg != "" && gi[dg] > gi[g])
+						printf "%s (group %s) needs %s, which group %s builds later\n", $1, g, d[j], dg
+				}
+			}' >> "$bad"
+	done < "$WORK/dep.groups"
+	if [ -s "$bad" ]; then
+		while read -r line; do warn "$line"; done < "$bad"
+		rm -f "$bad" "$map" "$WORK/dep.groups"
+		return 1
+	fi
+	rm -f "$bad" "$map" "$WORK/dep.groups"
+	ok "every dependency is built in this group or an earlier one"
+	return 0
+}
+
 # manifest_for <name> - manifest file that defines a package, if any
 manifest_for() {
 	for f in "$MANIFEST"/*.conf; do
@@ -199,7 +293,8 @@ group_members() {
 						err "manifest missing: $mf"
 						continue
 					fi
-					for p in $(port_names "$mf"); do
+					# Sorted by the depends field, not by the file order.
+					for p in $(_topo_names "$mf"); do
 						echo "$p $PORTS_OUT/$p"
 					done
 					;;
