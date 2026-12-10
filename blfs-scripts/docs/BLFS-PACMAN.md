@@ -107,7 +107,7 @@ Run from the `blfs-scripts` directory.
 | `./blfs.sh extras` | the application set |
 | `./blfs.sh installer` | Calamares + install the preset |
 | `./blfs.sh iso [file.iso]` | build the hybrid ISO |
-| `./blfs.sh all [file.iso]` | host + ports + base + all groups + ISO |
+| `./blfs.sh all [file.iso]` | host + ports + base + all groups + initramfs + ISO |
 | `./blfs.sh clean` | remove `work/`, `state/`, `logs/` (asks first) |
 
 Variables: `LFS` (`/mnt/lfs`), `MULTILIB` (`0`), `FORCE` (`0`), `KERNEL`

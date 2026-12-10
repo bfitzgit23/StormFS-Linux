@@ -73,7 +73,7 @@ usage: $0 [command] [args]
   extras           build the application set
   installer        build Calamares and install the StormFS preset
   iso [file.iso]   build the hybrid BIOS/UEFI ISO
-  all [file.iso]   host + ports + base + every group + iso
+  all [file.iso]   host + ports + base + every group + initramfs + iso
   clean            remove work/, state/ and logs/ (asks first)
 
 environment: LFS=$LFS  MULTILIB=$MULTILIB  FORCE=${FORCE:-0}
@@ -212,6 +212,9 @@ cmd_all() {
 	for g in $GROUPS; do
 		build_group "$g" || die "group $g failed; re-run './blfs.sh $g' after the fix"
 	done
+	# The initramfs belongs to the finished system, so it comes after the
+	# groups (dracut is in the kernel group) and before the ISO is packed.
+	cmd_initramfs || die "initramfs failed; re-run './blfs.sh initramfs' after the fix"
 	cmd_iso "$iso_out"
 }
 
