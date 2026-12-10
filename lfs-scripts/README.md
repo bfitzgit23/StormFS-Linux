@@ -29,7 +29,8 @@ another version to override.
 
 | Path | Contents |
 |---|---|
-| `bootstrap.sh` | driver: sources, toolchain, base system, rebuild, archive, kernel, ISO |
+| `bootstrap.sh` | driver: host, sources, toolchain, base system, rebuild, archive, kernel, ISO |
+| `deps.sh` | the host tools the base needs; names come from `../scripts/host-deps.sh` |
 | `steps/chapter05`, `steps/chapter06` | the book's commands for the temporary toolchain |
 | `steps/chapter07` | the book's commands for the chroot and the temporary tools |
 | `steps/*.order` | the order the book installs the packages in |
@@ -46,28 +47,32 @@ port recipes were replaced by the book's PKGBUILDs.
 ## Use
 
 ```sh
-# 1. Prepare and mount the target, then set it:
+# 1. Host tools for the base build (any distribution; nothing is installed
+#    without --install)
+./bootstrap.sh host
+
+# 2. Prepare and mount the target, then set it:
 export LFS=/mnt/lfs
 
-# 2. Download and check every source
+# 3. Download and check every source
 ./bootstrap.sh sources
 
-# 3. Temporary toolchain (regular user, writes to $LFS)
+# 4. Temporary toolchain (regular user, writes to $LFS)
 ./bootstrap.sh 1
 
-# 4. Base system (root, runs the chroot and pacman)
+# 5. Base system (root, runs the chroot and pacman)
 sudo ./bootstrap.sh 2
 
-# 5. Optional: rebuild the base system with its own toolchain
+# 6. Optional: rebuild the base system with its own toolchain
 sudo ./bootstrap.sh 3
 
-# 6. Archive the result
+# 7. Archive the result
 ./bootstrap.sh 4 lfs-rootfs.tar.xz
 
-# 7. Kernel
+# 8. Kernel
 sudo ./bootstrap.sh kernel
 
-# 8. Optional: hybrid BIOS/UEFI install ISO from the finished system
+# 9. Optional: hybrid BIOS/UEFI install ISO from the finished system
 sudo ./bootstrap.sh iso stormfs.iso
 ```
 

@@ -49,7 +49,7 @@ Without arguments, `apt.sh` opens a menu (`dialog`, `whiptail`, or plain text).
 | `apt.sh` | the driver: menu, groups, resume, ISO hand-off |
 | `lib/common.sh` | logging, step state, chroot helper, downloader |
 | `lib/tui.sh` | `dialog` / `whiptail` / plain-text menus |
-| `lib/deps.sh` | host tools, including `dpkg-dev` and `fakeroot` |
+| `lib/deps.sh` | host tools for this tree; the package names live in `../scripts/host-deps.sh` |
 | `lib/ports.sh` | turns a manifest row into `work/ports/<name>/build.sh` |
 | `lib/deb.sh` | the in-target helper: fetch, build, `dpkg-deb`, index, `apt-get` |
 | `manifest/blfs.conf` | group order for this tree |

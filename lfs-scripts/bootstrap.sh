@@ -4,12 +4,20 @@
 # "Linux From Scratch (w/Pacman)" with the SysVinit bootscripts, using the
 # package versions of the current LFS development book.
 #
+#   host [--install]  check (and install) the host build tools
 #   1  build the temporary toolchain      (chapters 5 and 6, regular user)
 #   2  build the base system with pacman  (chapters 7 and 8, root)
 #   3  rebuild the base system            (chapter 8 packages, root)
 #   4  compress the finished base system
 #   k  build the Linux kernel             (root, inside the finished system)
 #   iso [file.iso]  build the hybrid BIOS/UEFI install ISO (root)
+#
+# The host stage reads deps.sh next to this script.  That file lists the tools
+# the base needs and ../scripts/host-deps.sh maps them to the package names of
+# the host's package manager, so it works on apt, dnf, pacman, zypper, apk,
+# xbps, emerge, slapt-get, eopkg and nix.  Gentoo is covered: it has no
+# dpkg-dev package (dpkg is app-arch/dpkg), and the dpkg tools are not needed
+# for this tree anyway.
 #
 # The scripts in ./steps are generated from the book; the recipes in ./pkgs
 # are the book's PKGBUILDs.  See README.md.
@@ -262,7 +270,13 @@ _iso() {
 	fi
 }
 
-case $1 in
+case ${1:-} in
+	host)
+		shift
+		. "$HERE/deps.sh"
+		deps_report
+		deps_check "$@"
+		;;
 	sources) _download ;;
 	1) _toolchain ;;
 	2) _base ;;
@@ -274,6 +288,7 @@ case $1 in
 		cat <<EOF
 usage: $0 <stage>
 
+  host [--install]  check (and install) the host build tools
   sources   download and verify every package of the book
   1         build the temporary toolchain      (regular user)
   2         build the base system with pacman  (root)
