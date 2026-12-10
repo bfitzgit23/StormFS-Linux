@@ -54,6 +54,9 @@ _tool_cmd() {
 		dosfstools) echo mkfs.vfat ;;
 		mtools)   echo mcopy ;;
 		texinfo)  echo makeinfo ;;
+		e2fsprogs) echo mkfs.ext4 ;;
+		util-linux) echo lsblk ;;
+		gdisk)    echo sgdisk ;;
 		*) echo "$1" ;;
 	esac
 }
@@ -80,6 +83,9 @@ map_tool() {
 		mksquashfs|squashfs-tools) t=squashfs-tools ;;
 		grub-mkimage|grub-mkrescue|grub-install) t=grub ;;
 		mkfs.vfat|mkfs.fat) t=dosfstools ;;
+		mkfs.ext4|mkfs.ext3|mkfs.ext2|mke2fs|e2fsck) t=e2fsprogs ;;
+		wipefs|lsblk|blkid|findmnt|mountpoint) t=util-linux ;;
+		sgdisk|gdisk|sgdisk-parts) t=gdisk ;;
 		mcopy|mmd|mformat|mdel|mattrib) t=mtools ;;
 		makeinfo|install-info|texi2any) t=texinfo ;;
 	esac
@@ -108,6 +114,7 @@ map_tool() {
 		pacman)
 			case $t in
 				python3)   echo python ;;
+				gdisk)     echo gptfdisk ;;
 				*)         echo "$t" ;;
 			esac ;;
 		zypper)
@@ -162,8 +169,11 @@ map_tool() {
 				squashfs-tools) echo sys-fs/squashfs-tools ;;
 				mtools)    echo sys-fs/mtools ;;
 				dosfstools) echo sys-fs/dosfstools ;;
+				e2fsprogs) echo sys-fs/e2fsprogs ;;
+				util-linux) echo sys-apps/util-linux ;;
+				gdisk)     echo sys-apps/gdisk ;;
+				parted)    echo sys-block/parted ;;
 				grub)      echo sys-boot/grub ;;
-				mountpoint) echo sys-apps/util-linux ;;
 				fakeroot)  echo sys-apps/fakeroot ;;
 				*)         echo "$t" ;;
 			esac ;;

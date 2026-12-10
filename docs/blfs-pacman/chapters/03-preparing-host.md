@@ -52,6 +52,11 @@ The target must not be in use by anything else. A chroot shell left open, a
 `tail -f` on a log inside the target, or a second `blfs.sh` run is enough to
 make an install fail with a busy file.
 
+This book starts from a mounted target. If the partition does not exist yet,
+`../lfs-scripts/bootstrap.sh disk /dev/sdX` writes the partition table, the
+filesystems and both mounts for you (it erases the disk; see the LFS book,
+[chapter 3](../../lfs-pacman/chapters/03-preparing-the-host.md)).
+
 ## Disk and memory
 
 | Part | Space | Note |

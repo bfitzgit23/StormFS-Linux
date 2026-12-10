@@ -1,6 +1,6 @@
 # Chapter 2: How to Build an LFS System
 
-## One driver, seven stages
+## One driver, ten stages
 
 Everything in this book is run by one script:
 
@@ -8,6 +8,10 @@ Everything in this book is run by one script:
 $ ./bootstrap.sh
 usage: ./bootstrap.sh <stage>
 
+  host [--install]  check (and install) the host build tools
+  disk <dev> [--bios] [--dry-run] [--yes]
+            partition and format a disk, then mount it at $LFS (ERASES it)
+  umount    unmount $LFS/boot/efi and $LFS
   sources   download and verify every package of the book
   1         build the temporary toolchain      (regular user)
   2         build the base system with pacman  (root)
@@ -19,8 +23,15 @@ usage: ./bootstrap.sh <stage>
 Environment: LFS (default /mnt/lfs), KERNEL (default 7.3.8)
 ```
 
+The first three stages prepare the machine: `host` finds or installs the build
+tools, `disk` writes the partition table, the filesystems and the mounts, and
+`umount` takes the mounts away again when the build is done.
+
 | Stage | Runs as | Writes to | Time (fast machine) | Disk |
 |---|---|---|---|---|
+| `host` | you | the host's package database | 1-5 min | none |
+| `disk` | root | the disk's partition table, `$LFS` | 1-2 min | the whole disk |
+| `umount` | root | nothing | seconds | none |
 | `sources` | you | `$LFS/sources` | 10-40 min, network bound | 5 GB |
 | `1` | you, **not root** | `$LFS/tools`, `$LFS/sources` | 2-4 h | 2 GB |
 | `2` | root | `$LFS` | 3-6 h | 8 GB |

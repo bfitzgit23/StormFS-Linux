@@ -51,7 +51,8 @@ if [ ! -f "$SHARED" ]; then
 fi
 
 HOST_DEPS="gcc make pkgconf m4 flex bison gawk gettext patch tar xz zstd \
-bzip2 gzip curl wget rsync perl python3 sed grep file mountpoint"
+bzip2 gzip curl wget rsync perl python3 sed grep file mountpoint \
+parted sgdisk mkfs.ext4 mkfs.vfat wipefs lsblk"
 
 ISO_DEPS="xorriso mksquashfs mkfs.vfat mcopy mmd grub-mkimage"
 

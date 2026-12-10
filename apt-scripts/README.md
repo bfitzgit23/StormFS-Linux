@@ -19,6 +19,10 @@ the LFS book describes. This tree starts at the first BLFS package.
 # 1. host tools: gcc, dpkg-dev, fakeroot, xorriso, ...
 sudo ./apt-scripts/apt.sh host --install
 
+# 1b. the partition, if the target does not exist yet.  This ERASES the disk
+#     (GPT: 512 MiB EFI plus ext4 root); --dry-run first
+sudo ./lfs-scripts/bootstrap.sh disk /dev/sdX
+
 # 2. the LFS base (pacman, as the LFS book builds it).  For multilib:
 LFS_MULTILIB=1 sudo -E ./apt-scripts/apt.sh base 2
 

@@ -54,25 +54,58 @@ The system needs its own partition or file. 30 GB is comfortable:
 * the finished base system takes about 3 GB,
 * the rebuild of stage 3 keeps two copies of anything it replaces.
 
-Create the partition with `cfdisk`, `fdisk` or `parted`, then make a
-filesystem. `ext4` is the safe choice:
+`lfs-scripts/disk.sh` does the partition, the filesystem and the mount in one
+step. It is the `disk` stage of the driver:
 
 ```sh
-# mkfs.ext4 -L lfs /dev/sdXn
+$ sudo ./bootstrap.sh disk /dev/sdX --dry-run   # print the plan, write nothing
+$ sudo ./bootstrap.sh disk /dev/sdX
 ```
 
-`btrfs` and `xfs` work too. The kernel built later must have the driver for
-whichever you pick, or the system will not boot.
+> **The stage erases the whole disk.** It refuses to start when anything on the
+> disk is mounted, and it asks you to type the device path again before it
+> writes. Read the plan first. There is no undo.
+
+By default it writes a **GPT** table with two partitions: a 512 MiB EFI
+partition (FAT32, `/dev/sdX1`) and the rest as ext4 root (`/dev/sdX2`). The
+root is mounted at `$LFS`, the EFI partition at `$LFS/boot/efi`, and the script
+prints the two UUIDs to keep for `/etc/fstab` in [Chapter 11](11-system-configuration.md).
+
+For a machine that boots from BIOS, ask for one MBR root partition instead:
+
+```sh
+$ sudo ./bootstrap.sh disk /dev/sdX --bios
+```
+
+The other options are `--esp-size 256M` to change the EFI partition and
+`--yes` to skip the confirmation in a scripted run. `sudo ./bootstrap.sh
+umount` removes both mounts when the build is finished.
+
+Doing it by hand is the same work, and the book's way:
+
+```sh
+# sgdisk --zap-all /dev/sdX
+# sgdisk --new=1:0:+512M --typecode=1:ef00 --new=2:0:0 --typecode=2:8300 /dev/sdX
+# mkfs.vfat -F32 /dev/sdX1
+# mkfs.ext4 -F -L lfs /dev/sdX2
+```
+
+`ext4` is the safe choice, and the only one `disk.sh` writes. `btrfs` and `xfs`
+work too if you make them yourself. The kernel built later must have the driver
+for whichever you pick, or the system will not boot.
 
 ## Set the variable and mount
 
 Every shell that touches the build needs `LFS`. Put it in your profile or
-export it each time:
+export it each time. `disk.sh` mounts the filesystems for you; the commands
+below are what it runs:
 
 ```sh
 $ export LFS=/mnt/lfs
 $ sudo mkdir -pv $LFS
-$ sudo mount -v /dev/sdXn $LFS
+$ sudo mount -v /dev/sdX2 $LFS
+$ sudo mkdir -pv $LFS/boot/efi
+$ sudo mount -v /dev/sdX1 $LFS/boot/efi     # GPT layout only
 ```
 
 If you use a swap partition, enable it before the build. The compiler is the

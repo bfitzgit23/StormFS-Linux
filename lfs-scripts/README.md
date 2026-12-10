@@ -29,8 +29,9 @@ another version to override.
 
 | Path | Contents |
 |---|---|
-| `bootstrap.sh` | driver: host, sources, toolchain, base system, rebuild, archive, kernel, ISO |
+| `bootstrap.sh` | driver: host, disk, umount, sources, toolchain, base system, rebuild, archive, kernel, ISO |
 | `deps.sh` | the host tools the base needs; names come from `../scripts/host-deps.sh` |
+| `disk.sh` | partitions and formats a disk, then mounts it at `$LFS` (ERASES the disk) |
 | `steps/chapter05`, `steps/chapter06` | the book's commands for the temporary toolchain |
 | `steps/chapter07` | the book's commands for the chroot and the temporary tools |
 | `steps/*.order` | the order the book installs the packages in |
@@ -51,10 +52,14 @@ port recipes were replaced by the book's PKGBUILDs.
 #    without --install)
 ./bootstrap.sh host
 
-# 2. Prepare and mount the target, then set it:
-export LFS=/mnt/lfs
+# 2. Partition, format and mount a disk.  This ERASES the disk; read the plan
+#    first.  GPT with a 512 MiB EFI partition; add --bios for an MBR layout.
+sudo ./bootstrap.sh disk /dev/sdX --dry-run
+sudo ./bootstrap.sh disk /dev/sdX
 
-# 3. Download and check every source
+# 3. Set the target and download every source
+#    (the disk stage already mounted it)
+export LFS=/mnt/lfs
 ./bootstrap.sh sources
 
 # 4. Temporary toolchain (regular user, writes to $LFS)
@@ -74,6 +79,9 @@ sudo ./bootstrap.sh kernel
 
 # 9. Optional: hybrid BIOS/UEFI install ISO from the finished system
 sudo ./bootstrap.sh iso stormfs.iso
+
+# 10. When you are done with the partition
+sudo ./bootstrap.sh umount
 ```
 
 `bootstrap.sh iso` runs `../blfs-scripts/iso/mkiso.sh` with `LFS` as the
@@ -166,6 +174,10 @@ root and a spare partition, so the following are still unproven:
 * that every recipe builds against the development versions (some build
   functions may need edits when upstream changes configure options)
 * that the package order in chapter 8 is complete for a first install
+* that `disk.sh` produces a bootable layout on a real disk. It writes the same
+  `sgdisk`, `mkfs` and `mount` commands the book gives, but it was never run
+  against a device: this machine has no spare disk. Use `--dry-run` first, and
+  keep a backup of anything on the disk.
 * that the kernel builds with `make defconfig`; run `make menuconfig` before
   the kernel stage if you need specific drivers
 

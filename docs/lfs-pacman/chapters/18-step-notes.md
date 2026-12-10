@@ -24,8 +24,8 @@ directory.
 
 ## Driver stages
 
-`lfs-scripts/bootstrap.sh <stage>` is the only command you need. There are
-eight stages.
+`lfs-scripts/bootstrap.sh <stage>` is the only command you need. There are ten
+stages.
 
 ### host
 
@@ -37,6 +37,31 @@ eight stages.
 - **Note** the tool names per distribution live in `scripts/host-deps.sh`. On
   Gentoo every tool maps to a category/package atom, because Gentoo has no
   `dpkg-dev` package at all (`dpkg` is `app-arch/dpkg`).
+
+### disk
+
+- **Runs** `lfs-scripts/disk.sh <device>`: `wipefs -a`, then `sgdisk` (GPT: 512
+  MiB EFI partition plus an ext4 root) or `parted` (MBR: one ext4 root), then
+  `mkfs.vfat -F32` and `mkfs.ext4 -F`, then `mount` at `$LFS` and, for GPT,
+  `$LFS/boot/efi`.
+- **Writes** the partition table and filesystems of the device, and the two
+  mounts. It reads nothing under `$LFS`.
+- **Check** `lsblk -f <device>` shows `vfat` on partition 1 and `ext4` on
+  partition 2, and `findmnt $LFS` names the device.
+- **Note** it erases the whole disk. It refuses when anything on the disk is
+  mounted, it reads the device path back from you before it writes, and
+  `--dry-run` prints every command without running one. `--bios` gives the MBR
+  layout, `--esp-size` changes the EFI partition, `--yes` skips the question.
+
+### umount
+
+- **Runs** `lfs-scripts/disk.sh umount`: `umount $LFS/boot/efi`, then
+  `umount $LFS`, and only when `mountpoint -q` says they are mounted.
+- **Writes** nothing; it releases the mounts so the partition can be checked or
+  repartitioned.
+- **Check** `findmnt $LFS` prints nothing.
+- **Note** stage 2 mounts `/dev`, `/proc`, `/sys` and `/run` itself and unmounts
+  them when it finishes, so `umount` only removes the two from the disk.
 
 ### sources
 
