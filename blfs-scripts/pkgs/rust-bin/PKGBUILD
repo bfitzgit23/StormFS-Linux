@@ -1,6 +1,9 @@
 # Maintainer: StormFS <stormfs@localhost>
 #
-# rust: the compiler and Cargo, from the official x86_64 toolchain.
+# rust-bin: the compiler and Cargo, from the official x86_64 toolchain.
+#
+# This is a binary package, like firefox-bin and chromium-bin: it installs the
+# upstream prebuilt toolchain instead of compiling it.
 #
 # Rust cannot bootstrap itself from source alone: building rustc needs a
 # working rustc of the previous release.  The upstream project ships that
@@ -15,7 +18,7 @@
 # Version and checksum come from https://static.rust-lang.org/dist/channel-rust-stable.toml
 # (pkg.rust, target x86_64-unknown-linux-gnu).  Bump both together.
 
-pkgname=rust
+pkgname=rust-bin
 pkgver=1.100.1
 pkgrel=1
 pkgdesc="Rust compiler, Cargo and the standard library (official toolchain)"

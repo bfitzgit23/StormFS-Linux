@@ -89,7 +89,7 @@ computed here from the downloaded upstream file. Patches are listed in the
 ninth field as `url,sha256` pairs; `lib/ports.sh` writes them into `source=()`
 and applies each one with `patch -Np1` in `prepare()`.
 
-Rust comes first in the group. `pkgs/rust` installs the official
+Rust comes first in the group. `pkgs/rust-bin` installs the official
 x86_64-unknown-linux-gnu toolchain (rustc, cargo and the standard library),
 because rustc cannot bootstrap itself without a previous rustc. The Rust
 packages then build with `cargo build` and `cargo install`; cargo fetches the
