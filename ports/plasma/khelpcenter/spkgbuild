@@ -3,7 +3,7 @@
 
 description="khelpcenter package"
 name=khelpcenter
-version=26.08.1
+version=26.08.3
 release=1
 build_opt="-DCMAKE_INSTALL_PREFIX=/opt/kf6
       -DCMAKE_BUILD_TYPE=Release

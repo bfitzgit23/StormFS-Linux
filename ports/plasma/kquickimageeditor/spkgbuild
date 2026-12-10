@@ -4,8 +4,8 @@
 
 description="Qt Quick image editing components used by KDE applications"
 name=kquickimageeditor
-version=0.6.2.1
-release=3
+version=0.7.0.1
+release=1
 source="https://download.kde.org/stable/$name/$name-$version.tar.xz"
 
 build() {

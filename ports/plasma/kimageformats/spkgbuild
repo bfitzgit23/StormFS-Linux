@@ -4,7 +4,7 @@
 
 description="Image format plugins for Qt6/KF6"
 name=kimageformats
-version=6.30.0
+version=6.32.0
 release=1
 build_opt="-DQT_MAJOR_VERSION=6 \
 -DCMAKE_INSTALL_PREFIX=/opt/kf6 \

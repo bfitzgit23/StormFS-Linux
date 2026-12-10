@@ -4,7 +4,7 @@
 
 description="KDE library for partition management, used by calamares"
 name=kpmcore
-version=26.08.1
+version=26.08.3
 release=1
 build_opt="-DCMAKE_INSTALL_PREFIX=/usr
            -DCMAKE_INSTALL_LIBDIR=lib

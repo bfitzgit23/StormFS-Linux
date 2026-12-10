@@ -3,8 +3,8 @@
 
 description="pulseaudio-qt package"
 name=pulseaudio-qt
-version=1.8.1
-release=3
+version=1.9.0
+release=1
 build_opt="-DCMAKE_INSTALL_PREFIX=/opt/kf6 
       -DCMAKE_PREFIX_PATH=/opt/qt6;/opt/kf6        
       -DCMAKE_SKIP_INSTALL_RPATH=ON      

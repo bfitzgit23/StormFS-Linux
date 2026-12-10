@@ -31,7 +31,6 @@ plasma-workspace-wallpapers
 polkit-kde-agent-1
 powerdevil
 plasma-desktop
-kgamma
 ksshaskpass
 sddm-kcm
 kactivitymanagerd
@@ -52,7 +51,6 @@ kdeplasma-addons
 plasma-welcome
 ocean-sound-theme
 print-manager
-kwin-x11
 pipewire
 wireplumber
 alsa-utils

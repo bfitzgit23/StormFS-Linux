@@ -4,7 +4,7 @@
 
 description="Library used to retrieve audio CD metadata from the internet"
 name=libkcddb
-version=26.08.1
+version=26.08.3
 release=1
 source="https://download.kde.org/stable/release-service/$version/src/$name-$version.tar.xz"
 

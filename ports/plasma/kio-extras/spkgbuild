@@ -4,7 +4,7 @@
 
 description="Additional KIO workers and plugins for KDE resource and network access"
 name=kio-extras
-version=26.08.1
+version=26.08.3
 release=1
 source="https://download.kde.org/stable/release-service/$version/src/$name-$version.tar.xz"
 
