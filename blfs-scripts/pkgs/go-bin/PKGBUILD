@@ -1,0 +1,47 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# go-bin: the Go toolchain, from the official prebuilt tarball.
+#
+# The SLFS go page builds Go from source, which needs a working Go of the
+# previous release as the bootstrap compiler.  Go publishes that compiler for
+# linux/amd64, so this recipe installs the release itself, like rust-bin does
+# for Rust.
+#
+# Layout: /usr/lib/go holds the tree (GOROOT); /usr/bin/go and /usr/bin/gofmt
+# are symlinks, and /etc/profile.d/go.sh sets GOROOT and PATH for login shells.
+#
+# Version and checksum come from https://go.dev/dl/?mode=json (the first entry
+# is the current release).  Bump pkgver and sha256 together.
+
+pkgname=go-bin
+pkgver=1.27.5
+pkgrel=1
+pkgdesc="Go programming language compiler and tools (official tarball)"
+arch=('x86_64')
+url="https://go.dev"
+license=('BSD')
+depends=('glibc')
+optdepends=('git: go get and modules from git remotes')
+options=('!strip')
+source=("go$pkgver.linux-amd64.tar.gz::https://go.dev/dl/go$pkgver.linux-amd64.tar.gz")
+sha256sums=('174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91')
+
+package() {
+	install -d "$pkgdir/usr/lib/go"
+	cp -a "$srcdir/go/." "$pkgdir/usr/lib/go/"
+
+	install -d "$pkgdir/usr/bin"
+	ln -s /usr/lib/go/bin/go "$pkgdir/usr/bin/go"
+	ln -s /usr/lib/go/bin/gofmt "$pkgdir/usr/bin/gofmt"
+
+	install -d "$pkgdir/etc/profile.d"
+	cat > "$pkgdir/etc/profile.d/go.sh" <<'EOF'
+# Go: the toolchain lives in /usr/lib/go, the binary directory is not in PATH.
+export GOROOT=/usr/lib/go
+case ":$PATH:" in
+	*:/usr/lib/go/bin:*) ;;
+	*) export PATH="$PATH:/usr/lib/go/bin" ;;
+esac
+EOF
+	chmod 0644 "$pkgdir/etc/profile.d/go.sh"
+}

@@ -1,0 +1,54 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# jdk-bin: a Java Development Kit, from a prebuilt image.
+#
+# A JVM cannot be built from source without an earlier JDK, so the SLFS book
+# starts from a binary JDK too.  This recipe installs Eclipse Temurin 17
+# (OpenJDK, GPLv2 with the Classpath exception) for x86_64 into /opt, the way
+# the book does, and leaves a stable /opt/jdk link for PrismLauncher and any
+# later source build.
+#
+# Version and checksum come from the Adoptium API:
+#   https://api.adoptium.net/v3/assets/latest/17/hotspot?os=linux&architecture=x64&image_type=jdk
+# Bump pkgver and sha256 together when 17 moves to a new build.
+
+pkgname=jdk-bin
+pkgver=17.0.21.1
+pkgrel=1
+pkgdesc="Java Development Kit 17 (Eclipse Temurin, prebuilt)"
+arch=('x86_64')
+url="https://adoptium.net"
+license=('GPL2' 'custom')
+depends=('glibc')
+optdepends=('alsa-lib: sound in Java applications'
+            'cups: printing from Java applications'
+            'giflib: GIF images in Swing'
+            'libx11: graphical Java applications'
+            'fontconfig: text in Swing')
+options=('!strip')
+_jdir=openjdk-17
+source=("jdk-$pkgver.tar.gz::https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz")
+sha256sums=('0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4')
+
+package() {
+	# The tarball unpacks into jdk-<version>+<build>; the '+build' part is not
+	# in pkgver, so take the one extracted directory.
+	local dir
+	for dir in "$srcdir"/jdk-*/; do break; done
+	[ -d "$dir" ] || { echo "jdk-bin: no jdk-* directory in $srcdir" >&2; return 1; }
+
+	install -vdm755 "$pkgdir/opt/$_jdir-bin"
+	cp -a "$dir." "$pkgdir/opt/$_jdir-bin/"
+	ln -s "$_jdir-bin" "$pkgdir/opt/jdk"
+
+	install -d "$pkgdir/etc/profile.d"
+	cat > "$pkgdir/etc/profile.d/jdk.sh" <<'EOF'
+# Java: /opt/jdk points at the installed JDK.
+export JAVA_HOME=${JAVA_HOME:-/opt/jdk}
+case ":$PATH:" in
+	*:/opt/jdk/bin:*) ;;
+	*) export PATH="$PATH:/opt/jdk/bin" ;;
+esac
+EOF
+	chmod 0644 "$pkgdir/etc/profile.d/jdk.sh"
+}

@@ -6,13 +6,11 @@ Mupen64Plus Components	emu/m64plus-components	several components from git, not o
 PCSX-Redux-4ad775	emu/pcsx-redux	git clone only
 s4-3b1-pc7300-efe55b	emu/s4-3b1-pc7300	git checkout plus ROM images
 XHomer-2-19-24	emu/xhomer	ancient build, needs X11 stubs by hand
-PrismLauncher-11.1.1	gaming/prism-launcher	needs QuaZip and Java at build time
+PrismLauncher-11.1.1	gaming/prism-launcher	needs Qt6, which this build does not have
 Anthy-1:0.4-3	general/anthy	Debian source archive, unpacked by hand
 cldr-emoji-annotation-38	general/cldr-emoji-annotation	needs the emoji data patch set by hand
 FluidSynth-2.6.1	general/fluidsynth	three tarballs including a soundfont
-Go-1.27.3	general/go	needs a Go bootstrap compiler
 inxi-3.3.41-1	general/inxi	Perl script, installed by hand
-Java-17.0.21.1-ga	general/java	binary JDK, needs a hand-written recipe
 libdatachannel-0.24.3	general/libdatachannel	three tarballs (libdatachannel, plog, usrsctp)
 libime-1.1.17	general/libime	two tarballs (libime and kenlm)
 Lotus 1-2-3 R3 for Linux 1.0.0rc4	general/lotus123	needs the patched 123elf tree

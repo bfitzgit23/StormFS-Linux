@@ -89,19 +89,24 @@ computed here from the downloaded upstream file. Patches are listed in the
 ninth field as `url,sha256` pairs; `lib/ports.sh` writes them into `source=()`
 and applies each one with `patch -Np1` in `prepare()`.
 
-Rust comes first in the group. `pkgs/rust-bin` installs the official
-x86_64-unknown-linux-gnu toolchain (rustc, cargo and the standard library),
-because rustc cannot bootstrap itself without a previous rustc. The Rust
-packages then build with `cargo build` and `cargo install`; cargo fetches the
-crates at build time, so the build host needs network access. fish builds with
-cmake and calls cargo from its build.
+Three toolchains come first in the group. Each is a prebuilt image, because
+the compilers cannot bootstrap themselves from source alone:
+
+| Recipe | Installs | Used by |
+|---|---|---|
+| `pkgs/go-bin` | Go 1.27.5 in `/usr/lib/go` | the Go page |
+| `pkgs/jdk-bin` | Temurin JDK 17 in `/opt/openjdk-17-bin`, link `/opt/jdk` | Java, PrismLauncher |
+| `pkgs/rust-bin` | Rust 1.100.1 in `/usr` | eza, fd, ripgrep, helix, typst, jaq, tealdeer, alacritty, fish |
+
+The Rust packages build with `cargo build` and `cargo install`; cargo fetches
+the crates at build time, so the build host needs network access. fish builds
+with cmake and calls cargo from its build.
 
 `manifest/slfs.conf.unsupported` lists the book pages that are not in the
-group, with the reason. Most need a toolchain this build does not have yet (Go,
-a JDK for Java and PrismLauncher), a git checkout instead of a tarball
-(Dolphin, PCSX-Redux, Monero) or several tarballs on one page (OBS Studio,
-Hyprland, libdatachannel). Write a recipe in `pkgs/`, or install the missing
-toolchain first.
+group, with the reason. Most need a git checkout instead of a tarball (Dolphin,
+PCSX-Redux, Monero), several tarballs on one page (OBS Studio, Hyprland,
+libdatachannel), Qt6 (PrismLauncher) or a cross toolchain (MIPSel). Write a
+recipe in `pkgs/`, or install the missing toolchain first.
 
 Step 7 is the one people skip. XFCE, Firefox and Calamares link against
 libraries the LFS base lacks: `glib-2.0`, `gtk+-3.0`, `x11`, `xrandr`,
