@@ -29,7 +29,7 @@ another version to override.
 
 | Path | Contents |
 |---|---|
-| `bootstrap.sh` | driver: sources, toolchain, base system, rebuild, archive, kernel |
+| `bootstrap.sh` | driver: sources, toolchain, base system, rebuild, archive, kernel, ISO |
 | `steps/chapter05`, `steps/chapter06` | the book's commands for the temporary toolchain |
 | `steps/chapter07` | the book's commands for the chroot and the temporary tools |
 | `steps/*.order` | the order the book installs the packages in |
@@ -66,7 +66,16 @@ sudo ./bootstrap.sh 3
 
 # 7. Kernel
 sudo ./bootstrap.sh kernel
+
+# 8. Optional: hybrid BIOS/UEFI install ISO from the finished system
+sudo ./bootstrap.sh iso stormfs.iso
 ```
+
+`bootstrap.sh iso` runs `../blfs-scripts/iso/mkiso.sh` with `LFS` as the
+rootfs. Without a file name it writes `blfs-scripts/iso/stormfs-YYYYMMDD.iso`.
+The host needs `xorriso`, `mksquashfs`, `grub-mkimage` and `mtools`; `blfs.sh
+host --install` installs them. The ISO steps are recorded, so a second run
+continues where the first one stopped.
 
 Stage 2 copies `steps/`, `pkgs/` and `files/` into `$LFS/sources/lfs-scripts/`
 and installs `mkpkg` as `/usr/bin/mkpkg`. Every package is built with

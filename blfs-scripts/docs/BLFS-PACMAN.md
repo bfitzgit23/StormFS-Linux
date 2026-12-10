@@ -51,8 +51,9 @@ Each step needs the one above it.
 7. Xorg + GTK3         blfs.sh x11
 8. XFCE + LightDM      blfs.sh desktop
 9. Applications        blfs.sh extras
-10. Calamares          blfs.sh installer
-11. ISO                blfs.sh iso
+10. Supplemental LFS   blfs.sh slfs
+11. Calamares          blfs.sh installer
+12. ISO                blfs.sh iso
 ```
 
 The kernel is the newest stable release from kernel.org (`KERNEL=7.3.8` at the
@@ -74,6 +75,33 @@ and `/etc/machine-id`, and the package ships `/etc/rc.d/init.d/dbus` with
 `ttf-liberation` (Arial, Times and Courier metrics) and `ttf-dejavu` (the
 family GTK and XFCE pick by default). Without them every label in a GTK window
 is an empty box.
+
+### Supplemental Linux From Scratch
+
+Step 10 builds the Supplemental LFS book
+(https://www.linuxfromscratch.org/slfs/view/dev-sysv/). SLFS lists packages the
+other books leave out: servers, graphics tools, window managers, emulators,
+games and the SVR4 tooling. `manifest/slfs.conf` has one line per package in
+book order, with the book's configure flags and its patches.
+
+The book publishes no checksums, so every `sha256` in that manifest was
+computed here from the downloaded upstream file. Patches are listed in the
+ninth field as `url,sha256` pairs; `lib/ports.sh` writes them into `source=()`
+and applies each one with `patch -Np1` in `prepare()`.
+
+Rust comes first in the group. `pkgs/rust` installs the official
+x86_64-unknown-linux-gnu toolchain (rustc, cargo and the standard library),
+because rustc cannot bootstrap itself without a previous rustc. The Rust
+packages then build with `cargo build` and `cargo install`; cargo fetches the
+crates at build time, so the build host needs network access. fish builds with
+cmake and calls cargo from its build.
+
+`manifest/slfs.conf.unsupported` lists the book pages that are not in the
+group, with the reason. Most need a toolchain this build does not have yet (Go,
+a JDK for Java and PrismLauncher), a git checkout instead of a tarball
+(Dolphin, PCSX-Redux, Monero) or several tarballs on one page (OBS Studio,
+Hyprland, libdatachannel). Write a recipe in `pkgs/`, or install the missing
+toolchain first.
 
 Step 7 is the one people skip. XFCE, Firefox and Calamares link against
 libraries the LFS base lacks: `glib-2.0`, `gtk+-3.0`, `x11`, `xrandr`,
@@ -105,6 +133,7 @@ Run from the `blfs-scripts` directory.
 | `./blfs.sh x11` | Xorg, the input stack and the GTK3 libraries |
 | `./blfs.sh desktop` | XFCE 4.20 + goodies + LightDM |
 | `./blfs.sh extras` | the application set |
+| `./blfs.sh slfs` | the Supplemental Linux From Scratch set |
 | `./blfs.sh installer` | Calamares + install the preset |
 | `./blfs.sh iso [file.iso]` | build the hybrid ISO |
 | `./blfs.sh all [file.iso]` | host + ports + base + all groups + initramfs + ISO |
@@ -127,6 +156,7 @@ sudo ./blfs.sh initramfs
 sudo ./blfs.sh x11
 sudo ./blfs.sh desktop
 sudo ./blfs.sh extras
+sudo ./blfs.sh slfs
 sudo ./blfs.sh installer
 sudo ./blfs.sh iso /tmp/stormfs.iso
 ```
@@ -212,11 +242,11 @@ stays valid.
 | Manifest | Contents |
 |---|---|
 Manifests: `manifest/x11.conf` (Xorg and GTK3), `manifest/xfce.conf` (XFCE 4.20
-core and goodies), `manifest/lib32.conf` (32-bit libraries),
-`manifest/blfs.conf` (build groups).
+core and goodies), `manifest/slfs.conf` (Supplemental LFS), `manifest/lib32.conf`
+(32-bit libraries), `manifest/blfs.conf` (build groups).
 `manifest/blfs.conf` has three columns: `group|package-or-manifest|where`,
 where `where` is `pkgs` or `manifest:<file>`. Groups run in this order:
-`kernel`, `multilib`, `drivers`, `x11`, `desktop`, `extras`, `installer`. A group may use what
+`kernel`, `multilib`, `drivers`, `x11`, `desktop`, `extras`, `slfs`, `installer`. A group may use what
 the group before it installed. Add one line to add a package; never reorder
 lines inside a group, because that order is the build order.
 

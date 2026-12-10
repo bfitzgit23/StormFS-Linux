@@ -3,11 +3,13 @@
 #
 # Manifest line format, one package per line, "|" separated:
 #
-#   name|version|source-url|sha256|depends|description|configure-options|build-env
+#   name|version|source-url|sha256|depends|description|configure-options|build-env|patches
 #
 #   depends           space separated, may be empty
 #   configure-options extra flags, may be empty
 #   build-env         extra "VAR=value" exports for 32-bit builds, may be empty
+#   patches           "url,sha256" pairs, space separated, applied with -Np1
+#                     before the build starts; may be empty or absent
 #
 # The generated PKGBUILD does not guess a build system from a table: it looks
 # at the unpacked source and uses meson, cmake or autotools, whichever that
@@ -36,6 +38,7 @@ gen_pkgbuild() {
 	set -- $line
 	IFS=$old_ifs
 	name=$1; ver=$2; url=$3; sum=$4; deps=$5; desc=$6; conf=$7; benv=$8
+	patch_pairs=${9:-}
 
 	folder=$(basename "$url" | sed -E 's/\.tar\.(xz|gz|bz2|zst)$//')
 	mkdir -p "$out/$name"
@@ -43,6 +46,24 @@ gen_pkgbuild() {
 	dep_list=""
 	for d in $deps; do dep_list="$dep_list '$d'"; done
 	[ -n "$dep_list" ] || dep_list=" "
+
+	# Patches: "url,sha256" pairs.  The file name is kept for the build so
+	# the patch URL and the file on disk always agree.
+	patch_src=""
+	patch_sum=""
+	benv_line=""
+	[ -n "$benv" ] && benv_line="\t[ -n \"$benv\" ] && eval \"export $benv\""
+
+	patch_apply=""
+	for pair in $patch_pairs; do
+		purl=${pair%,*}
+		psum=${pair#*,}
+		[ -n "$purl" ] || continue
+		patch_src="$patch_src '$purl'"
+		patch_sum="$patch_sum '$psum'"
+		patch_apply="$patch_apply
+	patch -Np1 -i \"\$srcdir/$(basename "$purl")\""
+	done
 
 	tmp=$out/$name/PKGBUILD.new
 	cat > "$tmp" <<EOF
@@ -58,13 +79,36 @@ license=('GPL')
 depends=($dep_list)
 makedepends=('gcc' 'make' 'pkgconf' 'meson' 'ninja' 'cmake' 'gettext')
 options=('!strip')
-source=('$url')
-sha256sums=('$sum')
+source=('$url'$patch_src)
+sha256sums=('$sum'$patch_sum)
+
+# A git archive unpacks into "<project>-<tag>", which is not always the file
+# name, so use the one extracted directory and fall back to the file name.
+src_dir() {
+	local d
+	for d in "\$srcdir"/*/; do
+		[ -d "\$d" ] && { printf '%s' "\${d%/}"; return 0; }
+	done
+	printf '%s' "\$srcdir/$folder"
+}
+
+prepare() {
+	cd "\$(src_dir)"$patch_apply
+}
 
 build() {
-	cd "\$srcdir/$folder"
-	[ -n "$benv" ] && eval "export $benv"
+	cd "\$(src_dir)"
+$benv_line
 	local opts="$conf"
+	# A crate builds with cargo when the tree has no other build system.
+	# --locked keeps the versions in Cargo.lock; crates come off the network.
+	local lock=""
+	[ -f Cargo.lock ] && lock=--locked
+	if [ -f Cargo.toml ] && [ ! -f meson.build ] && [ ! -f CMakeLists.txt ] \\
+		&& [ ! -x configure ]; then
+		cargo build --release \$lock \$opts
+		return 0
+	fi
 	if [ -f meson.build ] && [ ! -x configure ]; then
 		meson setup build --prefix=/usr --sysconfdir=/etc \\
 			--localstatedir=/var --buildtype=release \$opts
@@ -81,7 +125,15 @@ build() {
 }
 
 package() {
-	cd "\$srcdir/$folder"
+	cd "\$(src_dir)"
+	local lock=""
+	[ -f Cargo.lock ] && lock=--locked
+	if [ -f Cargo.toml ] && [ ! -d build ] && [ ! -x configure ]; then
+		# Installs every binary the crate declares into /usr/bin.
+		cargo install --path . --root "\$pkgdir/usr" \$lock \\
+			--no-track --force
+		return 0
+	fi
 	if [ -f build/build.ninja ]; then
 		DESTDIR="\$pkgdir" ninja -C build install
 	elif [ -f build/Makefile ]; then

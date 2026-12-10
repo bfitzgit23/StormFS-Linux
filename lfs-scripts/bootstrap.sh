@@ -9,6 +9,7 @@
 #   3  rebuild the base system            (chapter 8 packages, root)
 #   4  compress the finished base system
 #   k  build the Linux kernel             (root, inside the finished system)
+#   iso [file.iso]  build the hybrid BIOS/UEFI install ISO (root)
 #
 # The scripts in ./steps are generated from the book; the recipes in ./pkgs
 # are the book's PKGBUILDs.  See README.md.
@@ -244,6 +245,23 @@ _kernel() {
 	echo "kernel $KERNEL installed in $LFS/boot"
 }
 
+# ------------------------------------------------------------------ iso -----
+# The ISO comes from blfs-scripts/iso/mkiso.sh: it packs the finished system
+# into a squashfs and adds a live initramfs, a GRUB EFI image and isolinux.
+# It needs the host tools xorriso, mksquashfs, grub-mkimage and mtools, and
+# root.  Its steps are recorded, so running this again resumes the build.
+_iso() {
+	out=${1:-}
+	mk=$HERE/../blfs-scripts/iso/mkiso.sh
+	[ -f "$mk" ] || die "blfs-scripts/iso/mkiso.sh not found next to lfs-scripts/"
+	need_root "the ISO build"
+	if [ -n "$out" ]; then
+		sh "$mk" --rootfs "$LFS" --output "$out"
+	else
+		sh "$mk" --rootfs "$LFS"
+	fi
+}
+
 case $1 in
 	sources) _download ;;
 	1) _toolchain ;;
@@ -251,6 +269,7 @@ case $1 in
 	3) _rebuild ;;
 	4) _compress "$2" ;;
 	k|kernel) _kernel ;;
+	iso) shift; _iso "$@" ;;
 	*)
 		cat <<EOF
 usage: $0 <stage>
@@ -261,6 +280,7 @@ usage: $0 <stage>
   3         rebuild the base system            (root)
   4 [file]  compress the base system
   kernel    build Linux $KERNEL              (root)
+  iso [f]   build the hybrid BIOS/UEFI ISO   (root; uses blfs-scripts/iso/mkiso.sh)
 
 Environment: LFS (default $LFS), KERNEL (default $KERNEL)
 EOF
