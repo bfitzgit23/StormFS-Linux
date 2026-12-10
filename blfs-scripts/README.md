@@ -1,0 +1,200 @@
+# blfs-scripts
+
+BLFS packages, an installer and an ISO builder for a Linux From Scratch system
+that uses **pacman** and **SysVinit**.
+
+The base system comes from [`../lfs-scripts`](../lfs-scripts), which follows
+<https://linuxfromscratch.org/~dj/lfs-pacman-sysv-2025-03-26/> (LFS with pacman,
+SysVinit bootscripts). This tree adds what comes after the base:
+
+* XFCE 4.20 with the complete goodies set, and LightDM
+* Firefox, Chromium, LibreOffice, Wine, VirtualBox, Discord and the other
+  applications on the list below
+* the 32-bit runtime for multilib systems
+* Calamares, pre-configured for pacman, LFS, LightDM, XFCE, SysVinit and this
+  branding
+* a hybrid **BIOS + UEFI** ISO (GRUB and syslinux) with resume support
+
+Every package is a `makepkg` PKGBUILD, built as an unprivileged user, added to
+the local `[lfs]` repository with `repo-add` and installed with `pacman -S`
+inside the target chroot. Nothing needs systemd.
+
+## Quick start
+
+```sh
+# 1. host tools: works on apt, dnf, pacman, zypper, apk, xbps, emerge, ...
+sudo ./blfs-scripts/blfs.sh host --install
+
+# 2. the LFS base (same stages as lfs-scripts).  For a multilib system:
+LFS_MULTILIB=1 sudo -E ./blfs-scripts/blfs.sh base 2
+
+# 3. write the PKGBUILDs from the manifests
+./blfs-scripts/blfs.sh ports
+
+# 4. the extra packages, group by group
+sudo ./blfs-scripts/blfs.sh x11
+sudo ./blfs-scripts/blfs.sh desktop
+sudo ./blfs-scripts/blfs.sh extras
+sudo ./blfs-scripts/blfs.sh installer
+
+# 5. the ISO
+sudo ./blfs-scripts/blfs.sh iso iso/stormfs-$(date +%Y%m%d).iso
+```
+
+Without arguments, `blfs.sh` opens a menu. It uses `dialog`, then `whiptail`,
+and falls back to plain numbered text when neither is installed, so it works
+over ssh and in scripts.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `blfs.sh` | the driver: menu, stages, resume, ISO hand-off |
+| `lib/common.sh` | logging, step state, chroot helper, downloader |
+| `lib/tui.sh` | `dialog` / `whiptail` / plain-text menus and checklists |
+| `lib/deps.sh` | host tool checks and install commands for every distribution |
+| `lib/ports.sh` | turns a manifest table into PKGBUILDs |
+| `manifest/blfs.conf` | build order and groups |
+| `manifest/x11.conf` | Xorg, the input stack and GTK3: version, URL, sha256, depends |
+| `manifest/xfce.conf` | XFCE core 4.20 and goodies: version, URL, sha256, depends |
+| `manifest/lib32.conf` | the 32-bit library set |
+| `pkgs/<name>/PKGBUILD` | hand-written recipes for the non-formulaic packages |
+| `calamares/` | installer settings, branding, modules, helper scripts |
+| `iso/mkiso.sh` | the ISO builder |
+| `iso/files/` | boot menus and the live `rc.local` that publishes the squashfs |
+| `docs/BLFS-PACMAN.md` | how to do BLFS with pacman and SysVinit |
+| `docs/YOUTUBE-NOTES.md` | video script for installing this system |
+
+`work/`, `state/` and `logs/` are generated and are safe to delete.
+
+## Resume and logs
+
+Each step is one line in `state/build.state`:
+
+```
+pkg:xfce4-panel=ok
+pkg:chromium-bin=fail
+```
+
+Re-running the same command skips `ok` steps and repeats `running` and `fail`
+steps. Logs are in `logs/pkg/<name>.log`. `./blfs.sh status` prints the table.
+`FORCE=1` rebuilds everything.
+
+The ISO builder has its own state under `work/iso/.state`, so an interrupted
+ISO build continues from the last finished step (overlay, squashfs, initramfs,
+EFI, syslinux, iso).
+
+## Package list
+
+| Package | Version | Kind |
+|---|---|---|
+| firefox-bin | 162.0 | Mozilla binary |
+| chromium-bin | snapshot 1767915 | Chromium snapshot binary |
+| libreoffice-bin | 26.8.3 | TDF binary bundle |
+| discord | 1.0.173 | vendor `.deb` |
+| rustdesk-bin | 1.5.5 | vendor `.deb` |
+| virtualbox | 7.2.22 | Oracle `.run` |
+| nvidia | 620.85.02 | driver, kernel module built in the target |
+| lib32-nvidia-utils | 620.85.02 | 32-bit libraries from the same `.run` |
+| wine-staging | 11.23 | Wine + Staging patch set |
+| winetricks | 20260125 | script only |
+| mintstick | master.mint27 | Linux Mint USB tool |
+| gparted | 1.8.0 | partition editor |
+| lightdm / lightdm-gtk-greeter | 1.32.0 / 2.0.9 | display manager |
+| calamares | 3.3.14 | installer |
+| xfce core | 4.20.x | 17 components |
+| xfce4-goodies | latest of each | 51 apps, panel plugins, Thunar plugins |
+
+`manifest/xfce.conf` holds the full list with URL and sha256 for every entry.
+
+## Multilib
+
+The base build is 64-bit only by default. For a multilib system:
+
+```sh
+LFS_MULTILIB=1 sudo -E ./lfs-scripts/bootstrap.sh 2
+```
+
+That builds gcc with `--enable-multilib --with-multilib-list=m32,m64` (see
+`lfs-scripts/pkgs/gcc/PKGBUILD`). Then:
+
+```sh
+sudo MULTILIB=1 ./blfs-scripts/blfs.sh multilib
+```
+
+`pkgs/lib32-glibc` is a second glibc pass with `CC="gcc -m32"` into
+`/usr/lib32`, and `manifest/lib32.conf` adds zlib, libpng, expat, libffi,
+FreeType and fontconfig for the same ABI. `lib32-nvidia-utils` and the Wine
+32-bit build use them.
+
+If gcc has no 32-bit support, `gcc -m32` fails during the first `lib32-`
+package. That error means the base was built without `LFS_MULTILIB=1`.
+
+## ISO
+
+```sh
+sudo ./blfs-scripts/blfs.sh iso iso/stormfs-20261210.iso
+```
+
+The script checks host tools, finds a package manager that can install what is
+missing and prints the exact command (it never installs anything itself), then:
+
+1. copies the root filesystem into `work/iso/live/rootfs` (the source is not
+   touched),
+2. compresses it (`boot/rootfs.sfs`, or `LiveOS/squashfs.img` when the system
+   has dracut),
+3. builds the live initramfs with the same initramfs the system has,
+4. makes a GRUB `bootx64.efi` inside an 8 MiB FAT `efiboot.img` for UEFI,
+5. copies syslinux 6.03 for legacy BIOS,
+6. writes one hybrid image with `xorriso` (`-isohybrid-mbr`,
+   `-isohybrid-gpt-basdat`), volume label `STORMFS`.
+
+`iso/files/live-rc.local` is installed in the live system. It finds the boot
+medium by volume label and publishes the compressed root filesystem at
+`/run/stormfs/rootfs.squashfs`, which is the path the installer unpacks.
+
+## Calamares
+
+`calamares/settings.conf` runs: welcome, locale, keyboard, partition, users,
+summary, then partition, mount, unpackfs, machineid, fstab, locale, keyboard,
+localecfg, hwclock, users, networkcfg, `shellprocess@pacman`,
+displaymanager (LightDM), `shellprocess@sysv-services`, grubcfg, bootloader,
+`shellprocess@initramfs`, removeuser, umount, finished.
+
+Three steps are not stock Calamares modules, so they are the stock
+`shellprocess` module with an instance id and a shell helper in
+`calamares/scripts/`:
+
+* `pacman-target.sh` installs extra packages into the target with
+  `pacman --root`, from the list in `calamares/stormfs-packages.conf`
+  (empty by default, so it is a no-op),
+* `sysv-enable.sh` creates the `/etc/rc.d/rc<level>.d/S<nn><svc>` links for the
+  SysV services and sets `id:5:initdefault:` in `/etc/inittab`,
+* `initramfs-rebuild.sh` rebuilds the target initramfs, and exits 0 when the
+  system has none.
+
+`calamares/install-preset.sh <rootfs>` copies the tree to
+`<rootfs>/etc/calamares` and is idempotent.
+
+## Before you start the desktop group
+
+The XFCE packages need Xorg, GTK3, D-Bus and fonts. The `x11` group builds them
+from `manifest/x11.conf`, so run `sudo ./blfs.sh x11` before the desktop group.
+`./blfs.sh check` prints which pkg-config modules are still missing.
+
+See `docs/BLFS-PACMAN.md` for the order and the commands.
+
+## What is not verified
+
+* No package in this tree has been compiled. The recipes were syntax-checked
+  (`bash -n`, `sh -n`) and their sources exist at the pinned URLs with the
+  pinned sha256 values, but no build was run.
+* No ISO was built or booted: this machine has no `xorriso`, `mksquashfs`,
+  `grub-mkimage` or `mtools`.
+* Calamares was not run. Its YAML parses and its module names match Calamares
+  3.3.14 sources, but the install path is untested.
+* The StormFS branding images (`logo.png`, `welcome.png`) were generated for
+  this project and are real artwork, but nobody has looked at them inside a
+  running installer.
+* 32-bit packages need a multilib gcc from the base build; that path is
+  untested.

@@ -1,0 +1,67 @@
+# Calamares 3.3.14 - the installer used by the StormFS ISO.
+#
+# Builds against Qt6 when Qt6Core is installed, otherwise against Qt5 (the
+# Qt5 that the plasma/KF5 ports in this tree already provide).  Package
+# configuration is NOT installed: blfs-scripts/calamares/install-preset.sh
+# copies the StormFS preset into the target instead.
+#
+# No systemd: Calamares itself does not need it.  The SysV service enabling
+# that would normally come from services-systemd is done by a shellprocess
+# instance (modules/shellprocess@sysv-services.conf).
+
+pkgname=calamares
+pkgver=3.3.14
+pkgrel=1
+pkgdesc="Distribution-independent installer framework"
+arch=('x86_64')
+url="https://calamares.io"
+license=('GPL-3.0-or-later')
+depends=('qt5-base' 'qt5-svg' 'qt5-declarative' 'yaml-cpp' 'kpmcore' 'parted'
+         'python' 'polkit-qt-1' 'boost-libs' 'util-linux' 'libxcrypt')
+makedepends=('cmake' 'ninja' 'extra-cmake-modules' 'qt5-tools' 'gettext')
+options=('!strip')
+source=("https://github.com/calamares/calamares/releases/download/v$pkgver/calamares-$pkgver.tar.gz")
+sha256sums=('5547f80db067dea923ae693ba6bb88eb2b2eeac1da3ebec42fce453e31c290c0')
+
+build() {
+	cd "$srcdir/calamares-$pkgver"
+
+	# Qt6 is preferred when present; CALAMARES_QT6=0|1 overrides the guess.
+	qt6=${CALAMARES_QT6:-auto}
+	if [ "$qt6" = auto ]; then
+		if pkg-config --exists Qt6Core 2>/dev/null; then qt6=1; else qt6=0; fi
+	fi
+	if [ "$qt6" = 1 ]; then
+		_qt6=ON
+	else
+		_qt6=OFF
+	fi
+
+	cmake -S . -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_SYSCONFDIR=/etc \
+		-DINSTALL_CONFIG=OFF \
+		-DWITH_QT6="$_qt6" \
+		-DBUILD_TESTING=OFF
+	ninja -C build
+}
+
+package() {
+	cd "$srcdir/calamares-$pkgver"
+	DESTDIR="$pkgdir" ninja -C build install
+	install -d "$pkgdir/etc/calamares"
+	# Keep the stock sample config available for reference but out of the
+	# active path: install-preset.sh owns /etc/calamares/branding and modules.
+	install -d "$pkgdir/usr/share/doc/$pkgname"
+	[ -f "$srcdir/calamares-$pkgver/settings.conf" ] &&
+		install -m644 "$srcdir/calamares-$pkgver/settings.conf" \
+			"$pkgdir/usr/share/doc/$pkgname/settings.conf.example"
+	return 0
+}
+
+post_install() {
+	# Refresh the loader cache after installing libcalamares.
+	[ -x /sbin/ldconfig ] && /sbin/ldconfig
+	return 0
+}

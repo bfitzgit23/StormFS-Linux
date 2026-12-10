@@ -1,0 +1,32 @@
+# Runs inside the target system as root (pacman install script).
+# Kernel modules were placed in /usr/lib/modules/<kver>/kernel/drivers/video/nvidia,
+# so the module dependency files must be regenerated for that kernel.
+
+_depmod_all() {
+	for d in /lib/modules/*; do
+		[ -d "$d" ] || continue
+		d=$(basename "$d")
+		depmod -a "$d" 2>/dev/null || true
+	done
+}
+
+post_install() {
+	_depmod_all
+	cat <<'EOF'
+nvidia: modules installed for every kernel in /lib/modules.
+        Load them now with:   modprobe nvidia_drm
+        At boot, add these to /etc/rc.d/rc.modules (LFS bootscripts):
+            /sbin/modprobe nvidia
+            /sbin/modprobe nvidia_modeset
+            /sbin/modprobe nvidia_drm
+        With 32-bit software, also install lib32-nvidia-utils.
+EOF
+}
+
+post_upgrade() {
+	post_install
+}
+
+post_remove() {
+	_depmod_all
+}

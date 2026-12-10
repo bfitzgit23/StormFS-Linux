@@ -78,6 +78,29 @@ mkpkg /sources/lfs-scripts/pkgs/<name>
 which runs `makepkg` as the unprivileged `pacman` user, adds the package to
 `/srv/pacman/repos/lfs` with `repo-add`, and installs it with `pacman -S`.
 
+## Multilib
+
+The default build is 64-bit only. For a system that can also run 32-bit code
+(the `blfs-scripts` lib32 packages and the NVIDIA 32-bit libraries need this),
+build gcc with multilib support:
+
+```sh
+LFS_MULTILIB=1 sudo -E ./bootstrap.sh 2
+```
+
+`LFS_MULTILIB=1` changes the gcc recipe to
+`--enable-multilib --with-multilib-list=m32,m64`, so `make install` also
+installs the 32-bit libgcc and startup files. Test it in the finished system
+with:
+
+```sh
+gcc -m32 -print-libgcc-file-name
+```
+
+That prints a path under `/usr/lib/gcc/.../32/` when the build is multilib.
+The 32-bit C library itself is not part of the LFS book: `blfs-scripts` adds
+`pkgs/lib32-glibc` (a second glibc pass into `/usr/lib32`).
+
 ## SysVinit, not runit
 
 The original repository used runit and `/etc/sv` service links. This tree

@@ -1,0 +1,62 @@
+#!/bin/sh
+#
+# live-rc.local - runs late in the boot of the live medium (LFS bootscripts run
+# /etc/rc.d/rc.local when it exists).
+#
+# It publishes the compressed root filesystem at a fixed path so the Calamares
+# preset has one place to read it from, whichever initramfs built the boot:
+#
+#   /run/stormfs/rootfs.squashfs
+#
+# The medium is found by its volume label, so this works for a USB stick, a
+# CD/DVD and a loop-mounted ISO in a virtual machine the same way.
+
+LABEL=${STORMLABEL:-STORMFS}
+BASE=/run/stormfs
+MEDIA=$BASE/media
+
+mkdir -p "$BASE"
+
+# Already published by a previous run (live media can remount).
+[ -e "$BASE/rootfs.squashfs" ] && exit 0
+
+# Is the medium already mounted somewhere? dracut and most live inits mount it
+# under /run/initramfs/live; use that before mounting anything ourselves.
+for d in /run/initramfs/live /run/live /run/media/live /live; do
+	[ -d "$d" ] || continue
+	if [ -e "$d/boot/rootfs.sfs" ] || [ -e "$d/LiveOS/squashfs.img" ]; then
+		MEDIA=$d
+		break
+	fi
+done
+
+if [ "$MEDIA" = "$BASE/media" ]; then
+	dev=$(blkid -L "$LABEL" 2>/dev/null | head -n1)
+	if [ -z "$dev" ]; then
+		# blkid may not have the label; try the obvious device names.
+		for d in /dev/sr0 /dev/cdrom /dev/sd*; do
+			[ -b "$d" ] || continue
+			[ "$(blkid -o value -s LABEL "$d" 2>/dev/null)" = "$LABEL" ] || continue
+			dev=$d
+			break
+		done
+	fi
+	[ -n "$dev" ] || { echo "live-rc.local: volume $LABEL not found" >&2; exit 0; }
+	mkdir -p "$MEDIA"
+	mount -t iso9660 -o ro "$dev" "$MEDIA" 2>/dev/null ||
+		mount -o ro "$dev" "$MEDIA" 2>/dev/null || {
+			echo "live-rc.local: cannot mount $dev" >&2
+			exit 0
+		}
+fi
+
+for f in "$MEDIA/boot/rootfs.sfs" "$MEDIA/LiveOS/squashfs.img" \
+         "$MEDIA/boot/rootfs.squashfs"; do
+	[ -e "$f" ] || continue
+	ln -sf "$f" "$BASE/rootfs.squashfs"
+	echo "live-rc.local: rootfs at $f"
+	exit 0
+done
+
+echo "live-rc.local: no root filesystem found on $MEDIA" >&2
+exit 0

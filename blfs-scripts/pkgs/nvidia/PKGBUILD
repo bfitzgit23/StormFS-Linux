@@ -1,0 +1,154 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# NVIDIA proprietary driver for the LFS + pacman + SysVinit system.
+#
+# The .run file is a self-extracting archive (Makeself with a zstd payload).
+# This recipe does NOT run nvidia-installer: that installer wants to edit
+# distribution files, needs a "supported distribution", and refuses to work in
+# a chroot without a loaded kernel module.  Instead the archive is extracted
+# and the pieces are placed by hand, so the result is the same on every host.
+#
+# The kernel module is built from kernel-open/, the open kernel modules NVIDIA
+# ships inside the same .run file.  The user-space GL/EGL/CUDA libraries are
+# the closed binaries from the same archive.  Both need one kernel source tree
+# in the target: the newest /lib/modules/*/build.  uname -r is useless here,
+# because the build runs in a chroot on the build host.
+#
+# The payload is zstd-compressed, so "zstd" must exist in the build chroot.
+# NVIDIA's own installer has the same requirement.
+
+pkgname=nvidia
+pkgver=620.85.02
+pkgrel=1
+pkgdesc="NVIDIA proprietary driver: user-space libraries and open kernel modules"
+arch=('x86_64')
+url="https://www.nvidia.com/Download/index.aspx"
+license=('custom:NVIDIA')
+depends=('glibc' 'bash' 'sed' 'grep' 'libglvnd')
+makedepends=('gcc' 'make' 'zstd' 'binutils')
+optdepends=('lib32-nvidia-utils: 32-bit GL/EGL/CUDA libraries for multilib')
+provides=('nvidia-utils' 'nvidia-dkms')
+conflicts=('nvidia-open' 'nvidia-legacy')
+options=('!strip' '!debug')
+install=nvidia.install
+# Upstream publishes no checksum file for the .run archive.  The hash below is
+# from the download this recipe was written with; re-run "updpkgsums" after a
+# version bump.  "sh NVIDIA-....run --check" also verifies the embedded MD5.
+source=("https://download.nvidia.com/XFree86/Linux-x86_64/$pkgver/NVIDIA-Linux-x86_64-$pkgver.run")
+sha256sums=('7e4d8a1e690ca3d4b9bd5650d19450b864ef970eb4d0a8b3a74dfcb84395e534')
+
+prepare() {
+	cd "$srcdir"
+	sh "NVIDIA-Linux-x86_64-$pkgver.run" --extract-only
+}
+
+build() {
+	cd "$srcdir/NVIDIA-Linux-x86_64-$pkgver"
+
+	_kver=""
+	for d in $(ls -1d /lib/modules/* 2>/dev/null | sort -V -r); do
+		if [ -e "$d/build/Makefile" ]; then
+			_kver=$(basename "$d")
+			_ksrc="$d/build"
+			break
+		fi
+	done
+	if [ -z "$_kver" ]; then
+		echo "nvidia: no /lib/modules/*/build tree found." >&2
+		echo "nvidia: build the kernel and its source first (blfs.sh base kernel)." >&2
+		exit 1
+	fi
+	echo "nvidia: building kernel modules for $_kver from $_ksrc"
+
+	make -C "$_ksrc" M="$srcdir/NVIDIA-Linux-x86_64-$pkgver/kernel-open" \
+		modules > "$srcdir/modules-build.log" 2>&1 || {
+			tail -n 40 "$srcdir/modules-build.log" >&2
+			echo "nvidia: kernel module build failed; the log above says why." >&2
+			exit 1
+		}
+}
+
+package() {
+	cd "$srcdir/NVIDIA-Linux-x86_64-$pkgver"
+
+	# --- kernel modules ---------------------------------------------------
+	install -d "$pkgdir/usr/lib/modules/$_kver/kernel/drivers/video/nvidia"
+	find kernel-open -name '*.ko' -exec install -m644 {} \
+		"$pkgdir/usr/lib/modules/$_kver/kernel/drivers/video/nvidia/" \;
+
+	# --- user-space libraries --------------------------------------------
+	install -d "$pkgdir/usr/lib"
+	for f in lib*.so.*; do
+		[ -f "$f" ] && install -m755 "$f" "$pkgdir/usr/lib/"
+	done
+
+	# Link every SONAME the library declares.  The version Netflix-style
+	# names on disk (libGLX_nvidia.so.620.85.02) are not what the dynamic
+	# loader asks for (libGLX_nvidia.so.0), and the numbers differ per
+	# library, so read the SONAME instead of guessing.
+	for f in "$pkgdir"/usr/lib/lib*.so.*; do
+		[ -f "$f" ] || continue
+		soname=$(readelf -d "$f" 2>/dev/null |
+			sed -n 's/.*SONAME.*\[\(.*\)\]/\1/p' | head -n1)
+		[ -n "$soname" ] || continue
+		[ "$soname" = "$(basename "$f")" ] && continue
+		ln -sf "$(basename "$f")" "$pkgdir/usr/lib/$soname"
+	done
+	# Unversioned names for the CUDA toolkit and for software that links -lcuda.
+	for name in libcuda libnvidia-ptxjitcompiler libnvidia-fatbinaryloader \
+	            libnvidia-ml libnvidia-allocator; do
+		real=$(ls -1 "$pkgdir/usr/lib/$name.so".* 2>/dev/null | sort -V | tail -1)
+		[ -n "$real" ] && ln -sf "$(basename "$real")" "$pkgdir/usr/lib/$name.so"
+	done
+
+	# --- tools ------------------------------------------------------------
+	install -d "$pkgdir/usr/bin"
+	for t in nvidia-smi nvidia-debugdump nvidia-persistenced \
+	         nvidia-cuda-mps-control nvidia-cuda-mps-server nvidia-modprobe; do
+		[ -f "$t" ] && install -m755 "$t" "$pkgdir/usr/bin/"
+	done
+	[ -f nvidia-bug-report.sh ] && install -m755 nvidia-bug-report.sh "$pkgdir/usr/bin/"
+	for prof in nvidia-application-profiles-*.json; do
+		[ -f "$prof" ] && install -Dm644 "$prof" \
+			"$pkgdir/usr/share/nvidia/$prof"
+	done
+
+	# --- GSP firmware -----------------------------------------------------
+	# Only newer boards load firmware from the filesystem; copy it when the
+	# archive carries it.
+	if [ -d firmware ]; then
+		install -d "$pkgdir/usr/lib/firmware/nvidia/$pkgver"
+		cp -a firmware/. "$pkgdir/usr/lib/firmware/nvidia/$pkgver/"
+	fi
+
+	# --- glvnd / Vulkan registration --------------------------------------
+	install -d "$pkgdir/usr/share/glvnd/egl_vendor.d" "$pkgdir/usr/share/vulkan/icd.d"
+	cat > "$pkgdir/usr/share/glvnd/egl_vendor.d/10_nvidia.json" <<'EOF'
+{
+    "file_format_version" : "1.0.0",
+    "ICD" : {
+        "library_path" : "libEGL_nvidia.so.0"
+    }
+}
+EOF
+	[ -f nvidia_icd.json ] && \
+		install -m644 nvidia_icd.json "$pkgdir/usr/share/vulkan/icd.d/nvidia_icd.json"
+	[ -f nvidia_layers.json ] && \
+		install -Dm644 nvidia_layers.json \
+			"$pkgdir/usr/share/vulkan/implicit_layer.d/nvidia_layers.json"
+
+	# --- module options ---------------------------------------------------
+	# modeset=1 gives a KMS console and is required for Wayland.  It is the
+	# driver default from 470 on; this file only makes it explicit and adds
+	# fbdev=1 so the framebuffer console stays on the card.
+	install -d "$pkgdir/etc/modprobe.d"
+	cat > "$pkgdir/etc/modprobe.d/nvidia.conf" <<'EOF'
+options nvidia_drm modeset=1
+options nvidia_drm fbdev=1
+EOF
+	# The closed driver must win over Nouveau.
+	cat > "$pkgdir/etc/modprobe.d/nvidia-blacklist-nouveau.conf" <<'EOF'
+blacklist nouveau
+options nouveau modeset=0
+EOF
+}

@@ -1,0 +1,58 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# GParted, the GTK partition editor.
+#
+# Source: the Debian source mirror carries the upstream release tarball
+# (gparted_1.8.0.orig.tar.gz).  The SourceForge download for 1.8.1 answers
+# 403/404 to direct requests, and the GitHub tag archive has no generated
+# ./configure, so the release tarball from the mirror is used.  Version 1.8.0
+# is the newest release tarball that could be downloaded and hashed.
+
+pkgname=gparted
+pkgver=1.8.0
+pkgrel=1
+pkgdesc="Graphical partition editor for creating, reorganizing and deleting disk partitions"
+arch=('x86_64')
+url="https://gparted.org/"
+license=('GPL-2.0-or-later')
+depends=('glibc' 'gtkmm3' 'parted' 'atkmm' 'pangomm' 'cairomm' 'glibmm'
+         'libsigc++' 'gtk3' 'librsvg' 'udisks2' 'polkit')
+makedepends=('gcc' 'make' 'pkgconf' 'intltool' 'gettext' 'itstool')
+optdepends=('xhost: to run as root with "gparted" from a user session'
+            'e2fsprogs: ext2/3/4 support'
+            'dosfstools: FAT16/32 support'
+            'mtools: FAT boot sector support'
+            'ntfs-3g: NTFS support'
+            'xfsprogs: XFS support'
+            'btrfs-progs: Btrfs support'
+            'f2fs-tools: F2FS support'
+            'exfatprogs: exFAT support')
+options=('!strip' '!debug')
+source=("gparted-$pkgver.tar.gz::https://deb.debian.org/debian/pool/main/g/gparted/gparted_$pkgver.orig.tar.gz")
+sha256sums=('f584ed4be7fd09c2cf6a784778a8540970d985f0ac8e5a7bd0628528a3ab5609')
+
+build() {
+	cd "$srcdir/gparted-$pkgver"
+
+	# --disable-doc: the help manual needs gnome-doc-utils/yelp-tools, which
+	# nothing else on this system uses.  The application builds and runs
+	# without it.  --enable-xhost-root lets a normal user start gparted from
+	# a menu entry and have it grant itself display access.
+	./configure \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--localstatedir=/var \
+		--disable-doc \
+		--enable-xhost-root
+	make
+}
+
+package() {
+	cd "$srcdir/gparted-$pkgver"
+	make DESTDIR="$pkgdir" install
+
+	# The menu entry calls gparted directly; make the polkit action usable.
+	if [ -d "$pkgdir/usr/share/polkit-1/actions" ]; then
+		chmod 644 "$pkgdir"/usr/share/polkit-1/actions/*.policy
+	fi
+}

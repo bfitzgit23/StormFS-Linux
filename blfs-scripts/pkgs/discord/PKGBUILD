@@ -1,0 +1,63 @@
+# Maintainer: StormFS build system
+# Discord from the official .deb.
+#
+# IMPORTANT: since the 1.0.17x series Discord's Linux .deb is a ~4.6 MB
+# bootstrapper, not the full Electron application.  It ships
+# /usr/share/discord/updater_bootstrap, and the real ~100 MB payload is
+# downloaded into the user's home on first launch.  There is no full offline
+# tarball published any more, so the package cannot avoid that first-run
+# download.  Installing the package itself is offline and needs no network.
+#
+# The .deb depends on systemd's libudev; the target uses eudev, which provides
+# the same libudev.so.1, so the dependency maps to eudev here.  No systemd unit
+# is installed or needed: Discord runs as a normal user application.
+
+pkgname=discord
+pkgver=1.0.173
+pkgrel=1
+pkgdesc="All-in-one voice and text chat for gamers (official binary)"
+arch=('x86_64')
+url="https://discord.com/"
+license=('custom:Discord')
+provides=('discord')
+conflicts=('discord' 'discord-canary')
+options=('!strip')
+depends=(
+	'glibc' 'gcc-libs' 'alsa-lib' 'atk' 'at-spi2-core' 'cairo' 'dbus'
+	'expat' 'fontconfig' 'freetype' 'glib2' 'gtk3' 'pango' 'gdk-pixbuf2'
+	'libnotify' 'nspr' 'nss' 'eudev' 'mesa'
+	'libx11' 'libxcb' 'libxcomposite' 'libxdamage' 'libxext' 'libxfixes'
+	'libxkbcommon' 'libxrandr' 'libxrender' 'libxtst' 'libxi'
+)
+makedepends=('libarchive')
+source=("https://stable.dl2.discordapp.net/distro/app/stable/linux/x64/${pkgver}/Discord.deb")
+sha256sums=('719f5e39bcf7bc1d9de37b1556bf717410c0f7ab340b02d51eebfedc73506c62')
+
+build() {
+	mkdir -p "$srcdir/deb"
+	bsdtar -xf "$srcdir/Discord.deb" -C "$srcdir/deb"
+}
+
+package() {
+	local member
+	for member in "$srcdir"/deb/data.tar.*; do
+		[ -f "$member" ] || continue
+		bsdtar -xf "$member" -C "$pkgdir"
+	done
+
+	# Linux Security Module profiles are not used on this target
+	rm -rf "$pkgdir/etc/apparmor.d"
+	rmdir "$pkgdir/etc" 2>/dev/null || true
+
+	# the deb ships empty placeholder paths that the postinst fills in;
+	# recreate them as working links
+	install -d "$pkgdir/usr/bin" "$pkgdir/usr/share/applications" \
+		"$pkgdir/usr/share/pixmaps"
+	ln -sf /usr/share/discord/discord "$pkgdir/usr/bin/discord"
+	ln -sf /usr/share/discord/discord.desktop \
+		"$pkgdir/usr/share/applications/discord.desktop"
+	ln -sf /usr/share/discord/discord.png "$pkgdir/usr/share/pixmaps/discord.png"
+
+	# make sure the launcher is executable after extraction
+	chmod 755 "$pkgdir/usr/share/discord/discord" 2>/dev/null || true
+}

@@ -1,0 +1,85 @@
+# Maintainer: StormFS build system
+# Chromium from the official Chromium snapshot build.
+#
+# BLFS builds Chromium from source: roughly 100 GB of disk, 20+ GB of RAM with
+# lld, and several hours.  This recipe installs Google's own continuous build
+# for revision 1767915 instead, which needs no toolchain at all.
+#
+# Revision 1767915 belongs to the 161.0.8211.0 Canary series (the Chromium Dash
+# release feed puts Canary 161.0.8211.0 at position 1767072, the next entry up).
+# The version is therefore the revision number: it is the only identifier the
+# snapshot server exposes, and it is what the download URL is pinned to.
+#
+# The tree is self-contained: bundled libEGL, libGLESv2, libvulkan and the
+# SwiftShader fallback all live in /opt/chromium, so Mesa is only needed for
+# hardware acceleration.
+
+pkgname=chromium-bin
+pkgver=1767915
+pkgrel=1
+pkgdesc="Chromium web browser (snapshot r1767915, 161.0.8211.0 series)"
+arch=('x86_64')
+url="https://www.chromium.org/getting-involved/download-chromium/"
+license=('BSD')
+provides=('chromium')
+conflicts=('chromium')
+options=('!strip')
+depends=(
+	'glibc' 'zlib' 'expat' 'libpng' 'freetype' 'fontconfig' 'harfbuzz'
+	'glib2' 'gtk3' 'pango' 'cairo' 'gdk-pixbuf2' 'atk' 'at-spi2-core'
+	'nss' 'nspr' 'alsa-lib' 'cups' 'dbus' 'libsecret' 'libnotify'
+	'libx11' 'libxcb' 'libxcomposite' 'libxdamage' 'libxext' 'libxfixes'
+	'libxrandr' 'libxrender' 'libxkbcommon' 'libxtst' 'libxi' 'libxcursor'
+	'libdrm' 'mesa'
+)
+makedepends=('unzip')
+source=("https://commondatastorage.googleapis.com/chromium-browser-snapshots/Linux_x64/${pkgver}/chrome-linux.zip")
+sha256sums=('5b0cab9f32373dd04079cfc11000e188fef581c975b2e666909e0ec4aeb5b7db')
+
+package() {
+	install -d "$pkgdir/opt" "$pkgdir/usr/bin" \
+		"$pkgdir/usr/share/applications" \
+		"$pkgdir/usr/share/icons/hicolor/48x48/apps"
+
+	cp -a "$srcdir/chrome-linux" "$pkgdir/opt/chromium"
+	chown -R root:root "$pkgdir/opt/chromium"
+
+	# the setuid sandbox must be root-owned and mode 4755
+	if [ -f "$pkgdir/opt/chromium/chrome_sandbox" ]; then
+		chown root:root "$pkgdir/opt/chromium/chrome_sandbox"
+		chmod 4755 "$pkgdir/opt/chromium/chrome_sandbox"
+	fi
+
+	ln -sf /opt/chromium/chrome "$pkgdir/usr/bin/chromium"
+	ln -sf /opt/chromium/chrome "$pkgdir/usr/bin/chromium-browser"
+
+	if [ -f "$pkgdir/opt/chromium/product_logo_48.png" ]; then
+		install -m644 "$pkgdir/opt/chromium/product_logo_48.png" \
+			"$pkgdir/usr/share/icons/hicolor/48x48/apps/chromium.png"
+	fi
+
+	cat > "$pkgdir/usr/share/applications/chromium.desktop" <<'EOF'
+[Desktop Entry]
+Version=1.0
+Name=Chromium
+GenericName=Web Browser
+Comment=Access the Internet
+Exec=chromium %U
+Icon=chromium
+Terminal=false
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=chromium
+
+[Desktop Action new-private-window]
+Name=New Incognito Window
+Exec=chromium --incognito
+EOF
+	chmod 644 "$pkgdir/usr/share/applications/chromium.desktop"
+}

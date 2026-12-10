@@ -1,0 +1,44 @@
+# Maintainer: StormFS <noreply@stormfs.invalid>
+#
+# LightDM ships with no greeter, and without one it starts to a blank screen.
+# This is the GTK greeter that the StormFS desktop uses.
+
+pkgname=lightdm-gtk-greeter
+pkgver=2.0.9
+pkgrel=1
+pkgdesc="GTK+ greeter for LightDM"
+arch=('x86_64')
+url="https://github.com/Xubuntu/lightdm-gtk-greeter"
+license=('GPL3')
+depends=('lightdm' 'gtk3')
+makedepends=('gcc' 'make' 'pkgconf' 'intltool' 'gettext')
+options=('!strip')
+source=("$url/releases/download/$pkgname-$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('c8fdf198aa9a3f9d0dad0b48dfe23c2277b79107e8fcfc62965290f1081f645d')
+
+build() {
+	cd "$srcdir/$pkgname-$pkgver"
+	./configure --prefix=/usr \
+		--sysconfdir=/etc \
+		--localstatedir=/var \
+		--disable-doc
+	make
+}
+
+package() {
+	cd "$srcdir/$pkgname-$pkgver"
+	make DESTDIR="$pkgdir" install
+
+	# A minimal greeter configuration that works with the StormFS theme.
+	install -d "$pkgdir/etc/lightdm"
+	cat > "$pkgdir/etc/lightdm/lightdm-gtk-greeter.conf" <<'EOF'
+[greeter]
+theme-name = Adwaita
+icon-theme-name = hicolor
+font-name = Sans 10
+xft-antialias = true
+background = #0a192f
+default-user-image = #avatar-default
+indicators = ~host;~spacer;~clock;~spacer;~session;~power
+EOF
+}

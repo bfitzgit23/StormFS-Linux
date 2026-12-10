@@ -1,0 +1,229 @@
+#!/bin/sh
+# Shared helpers for blfs-scripts.  Sourced, never executed.
+#
+# Conventions (used by every script here):
+#   * every build step is recorded in $STATE as "<step>=ok"
+#   * every package log is $LOGS/<stage>/<name>.log
+#   * a step that fails leaves a "<step>=fail" line and a .log; fix, then re-run
+#     the same command and only the unfinished steps run again
+#   * nothing here needs sudo for reads; only "install" steps need root
+#
+# POSIX sh, no bash-only syntax, so it also runs on a minimal host.
+
+BLFS_VERSION=${BLFS_VERSION:-0.1.0}
+
+# The build root, that is the blfs-scripts directory, never the caller's $0.
+#
+# blfs.sh sets BLFS_SCRIPTS_DIR before it sources this file.  Do not fall back
+# to "dirname $0": a sourced file keeps the caller's $0, so under dash (Debian,
+# Ubuntu) that gave the repository root and every path below it (work, state,
+# logs, manifest, pkgs, calamares, iso) pointed one directory too high.  Use
+# BASH_SOURCE when it exists, and the parent of lib/ otherwise.
+if [ -n "${BLFS_SCRIPTS_DIR:-}" ]; then
+	BLFS_ROOT=$(cd "$BLFS_SCRIPTS_DIR" 2>/dev/null && pwd)
+elif [ -n "${BASH_SOURCE:-}" ]; then
+	BLFS_ROOT=$(cd "$(dirname "$BASH_SOURCE")/.." 2>/dev/null && pwd)
+else
+	_common_dir=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
+	case $_common_dir in
+		*/lib) BLFS_ROOT=$(cd "$_common_dir/.." && pwd) ;;
+		*)     BLFS_ROOT=$_common_dir ;;
+	esac
+fi
+
+# Last resort: a shell without BASH_SOURCE and without the hint (dash doing
+# ". lib/common.sh" by hand) leaves only $PWD to go on.
+if [ -z "$BLFS_ROOT" ] || [ ! -f "$BLFS_ROOT/manifest/blfs.conf" ]; then
+	for _cand in "$PWD/blfs-scripts" "$PWD" "$PWD/.."; do
+		if [ -f "$_cand/manifest/blfs.conf" ]; then
+			BLFS_ROOT=$(cd "$_cand" && pwd)
+			break
+		fi
+	done
+fi
+
+if [ -z "$BLFS_ROOT" ] || [ ! -f "$BLFS_ROOT/manifest/blfs.conf" ]; then
+	printf 'blfs-scripts: cannot find the build root (looked for manifest/blfs.conf in %s)\n' "${BLFS_ROOT:-?}" >&2
+	printf 'blfs-scripts: run blfs.sh from its own directory, or set BLFS_SCRIPTS_DIR\n' >&2
+	exit 1
+fi
+
+WORK=${WORK:-$BLFS_ROOT/work}
+STATE=${STATE:-$BLFS_ROOT/state}
+LOGS=${LOGS:-$BLFS_ROOT/logs}
+CACHE=${CACHE:-$BLFS_ROOT/cache}
+MANIFEST=${MANIFEST:-$BLFS_ROOT/manifest}
+ISO_DIR=${ISO_DIR:-$BLFS_ROOT/iso}
+PKGS=$BLFS_ROOT/pkgs
+CALAMARES=$BLFS_ROOT/calamares
+
+export BLFS_ROOT WORK STATE LOGS CACHE MANIFEST ISO_DIR
+
+# Target rootfs: the LFS system that lfs-scripts built.
+#
+# Always absolute.  The chroot, mkpkg and the ISO builder all take this path as
+# given, so a relative LFS=../lfs would break after the first cd.
+LFS=${LFS:-/mnt/lfs}
+case $LFS in
+	/*) ;;
+	*)  LFS=$(pwd)/$LFS ;;
+	esac
+# /mnt/lfs/ -> /mnt/lfs and /mnt/../mnt/lfs -> /mnt/lfs, once it exists
+[ -d "$LFS" ] && LFS=$(cd "$LFS" && pwd)
+export LFS
+
+# ---------------------------------------------------------------- output -----
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+	_c_red=$(printf '\033[31m')
+	_c_grn=$(printf '\033[32m')
+	_c_yel=$(printf '\033[33m')
+	_c_blu=$(printf '\033[34m')
+	_c_off=$(printf '\033[0m')
+else
+	_c_red= _c_grn= _c_yel= _c_blu= _c_off=
+fi
+
+msg()  { printf '%s->%s %s\n' "$_c_blu" "$_c_off" "$*"; }
+ok()   { printf '%s ok %s %s\n' "$_c_grn" "$_c_off" "$*"; }
+skip() { printf '%sskip%s %s\n' "$_c_yel" "$_c_off" "$*"; }
+warn() { printf '%swarn%s %s\n' "$_c_yel" "$_c_off" "$*" >&2; }
+err()  { printf '%sERR %s %s\n' "$_c_red" "$_c_off" "$*" >&2; }
+
+die() { err "$*"; exit 1; }
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+is_root() { [ "$(id -u)" = 0 ]; }
+need_root() { is_root || die "$1 must run as root (use sudo)"; }
+
+# The target must exist and the caller must be root: every build step writes
+# into $LFS through a chroot.  One clear message beats a failed mount.
+need_target() {
+	[ -d "$LFS/usr" ] || die "no built system at $LFS (set LFS=... or run './blfs.sh base' first)"
+	need_root "$1 (target $LFS)"
+	return 0
+}
+need_user() { is_root && die "$1 must not run as root"; return 0; }
+
+# ------------------------------------------------------------- state file ----
+_state_init() {
+	mkdir -p "$STATE" "$LOGS" "$CACHE"
+	[ -f "$STATE/build.state" ] || : > "$STATE/build.state"
+}
+
+# step state: done | fail | running
+step_state() {
+	[ -f "$STATE/build.state" ] || return 1
+	sed -n "s/^$1=//p" "$STATE/build.state" | tail -n1
+}
+
+step_begin() {
+	_state_init
+	# drop the old record, then write "running" so an interrupted step is visible
+	sed -i "/^$1=/d" "$STATE/build.state" 2>/dev/null || \
+		grep -v "^$1=" "$STATE/build.state" > "$STATE/build.state.tmp" && \
+		mv "$STATE/build.state.tmp" "$STATE/build.state"
+	echo "$1=running" >> "$STATE/build.state"
+}
+
+step_done() {
+	sed -i "/^$1=/d" "$STATE/build.state" 2>/dev/null || true
+	echo "$1=ok" >> "$STATE/build.state"
+}
+
+step_fail() {
+	sed -i "/^$1=/d" "$STATE/build.state" 2>/dev/null || true
+	echo "$1=fail" >> "$STATE/build.state"
+}
+
+step_is_done() {
+	[ "$(step_state "$1")" = ok ]
+}
+
+# Run one step with resume support.  $1 = step id, rest = command.
+# FORCE=1 rebuilds steps that are already ok.
+run_step() {
+	id=$1; shift
+	if step_is_done "$id" && [ "${FORCE:-0}" != 1 ]; then
+		skip "$id (done, FORCE=1 to redo)"
+		return 0
+	fi
+	step_begin "$id"
+	if "$@"; then
+		step_done "$id"
+		ok "$id"
+	else
+		rc=$?
+		step_fail "$id"
+		err "$id failed (log: ${LOGS:-logs}/ , rc=$rc)"
+		err "fix the cause, then run the same command again: finished steps are skipped"
+		return "$rc"
+	fi
+}
+
+# --------------------------------------------------------------- chroot ------
+_mounts() {
+	for m in dev proc sys run; do
+		[ -d "$LFS/$m" ] || mkdir -p "$LFS/$m"
+	done
+	mountpoint -q "$LFS/dev"  || mount --bind /dev "$LFS/dev"
+	mountpoint -q "$LFS/proc" || mount -t proc proc "$LFS/proc"
+	mountpoint -q "$LFS/sys"  || mount -t sysfs sysfs "$LFS/sys"
+	mountpoint -q "$LFS/run"  || mount -t tmpfs tmpfs "$LFS/run"
+	# /dev/pts and /dev/shm come with the /dev bind on most hosts
+}
+
+_umounts() {
+	for m in run sys proc dev; do
+		mountpoint -q "$LFS/$m" && umount "$LFS/$m" 2>/dev/null
+	done
+	return 0
+}
+
+# Run a command inside the target system.
+in_target() {
+	chroot "$LFS" /usr/bin/env -i \
+		HOME=/root TERM="${TERM:-dumb}" PS1='(blfs) # ' \
+		PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+		LANG=C LC_ALL=C \
+		MAKEFLAGS="${MAKEFLAGS:--j$(nproc 2>/dev/null || echo 4)}" \
+		/bin/sh -e -c "$*"
+}
+
+# --------------------------------------------------------------- logging -----
+# log_run <logfile> <command...>
+log_run() {
+	logf=$1; shift
+	mkdir -p "$(dirname "$logf")"
+	{ printf '# %s\n# cwd: %s\n\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$(pwd)"; } > "$logf"
+	if "$@" >> "$logf" 2>&1; then
+		return 0
+	fi
+	tail -n 40 "$logf" >&2
+	return 1
+}
+
+# -------------------------------------------------------------- downloads ----
+fetch() { # fetch <url> <dest>
+	u=$1; d=$2
+	[ -s "$d" ] && return 0
+	mkdir -p "$(dirname "$d")"
+	msg "download $(basename "$d")"
+	if have curl; then
+		curl -fL --retry 3 --connect-timeout 20 --continue-at - -o "$d.part" "$u" &&
+			mv "$d.part" "$d"
+	elif have wget; then
+		wget -c -O "$d.part" "$u" && mv "$d.part" "$d"
+	else
+		die "need curl or wget to download $u"
+	fi
+}
+
+# ---------------------------------------------------------------- summary ----
+state_summary() {
+	_state_init
+	printf '%-44s %s\n' "step" "state"
+	sed 's/=/\t/' "$STATE/build.state" | while IFS="$(printf '\t')" read -r k v; do
+		printf '%-44s %s\n' "$k" "$v"
+	done
+}

@@ -1,0 +1,66 @@
+# Maintainer: StormFS build system
+# LibreOffice from the official Document Foundation .deb bundle.
+#
+# The bundle is a tarball of .deb files.  Each .deb is an ar archive that holds
+# data.tar.{xz,zst,gz}; unpacking that member straight into $pkgdir keeps the
+# upstream layout (/usr/lib/libreoffice, /usr/share/libreoffice, /usr/bin/soffice),
+# so no /opt relocation and no wrapper script are needed.
+#
+# Only the desktop components are installed.  Base, Math and Draw are included
+# because the Writer/Calc menus expect them; the language and help packs are
+# separate packages and stay out.
+
+pkgname=libreoffice-bin
+pkgver=26.8.3
+pkgrel=1
+pkgdesc="LibreOffice office suite (official Document Foundation binary build)"
+arch=('x86_64')
+url="https://www.libreoffice.org/"
+license=('LGPL3' 'MPL')
+provides=('libreoffice' 'libreoffice-fresh')
+conflicts=('libreoffice')
+options=('!strip')
+depends=(
+	'glibc' 'gtk3' 'glib2' 'cairo' 'pango' 'gdk-pixbuf2' 'harfbuzz'
+	'freetype' 'fontconfig' 'libpng' 'zlib' 'expat' 'libxml2' 'libxslt'
+	'openssl' 'curl' 'cups' 'dbus'
+	'libx11' 'libxext' 'libxrender' 'libxrandr' 'libxinerama' 'libxfixes'
+	'libxcursor' 'libsm' 'libice' 'libxt' 'libxi'
+)
+makedepends=('libarchive')
+source=("https://download.documentfoundation.org/libreoffice/stable/${pkgver}/deb/x86_64/LibreOffice_${pkgver}_Linux_x86-64_deb.tar.gz")
+sha256sums=('e7cd3538e85818ff9dd9bb65386769fde927011242aace5a144989f4000dcabf')
+
+_components="core common ure writer calc impress draw math base base-core"
+
+package() {
+	local bundle deb tmp comp
+	bundle=$(ls -d "$srcdir"/LibreOffice_*_Linux_x86-64_deb 2>/dev/null | head -n1)
+	if [ -z "$bundle" ]; then
+		echo "no LibreOffice bundle directory in $srcdir" >&2
+		return 1
+	fi
+
+	mkdir -p "$srcdir/unpack"
+	for comp in $_components; do
+		deb=$(ls "$bundle"/DEBS/libreoffice-"$comp"_*.deb 2>/dev/null |
+			head -n1)
+		# a few components are not prefixed with "libreoffice-"
+		[ -n "$deb" ] || deb=$(ls "$bundle"/DEBS/"$comp"_*.deb 2>/dev/null |
+			head -n1)
+		if [ -z "$deb" ]; then
+			echo "WARNING: component '$comp' not present in this bundle" >&2
+			continue
+		fi
+		tmp="$srcdir/unpack/$comp"
+		rm -rf "$tmp"; mkdir -p "$tmp"
+		bsdtar -xf "$deb" -C "$tmp"
+		for member in "$tmp"/data.tar.*; do
+			[ -f "$member" ] || continue
+			bsdtar -xf "$member" -C "$pkgdir"
+		done
+	done
+
+	# upstream menu entries and icons come from libreoffice-common
+	chmod 755 "$pkgdir/usr/lib/libreoffice/program/soffice.bin" 2>/dev/null || true
+}

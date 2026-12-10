@@ -1,0 +1,134 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# LightDM display manager for the SysVinit system.
+#
+# This ships the daemon and a SysVinit script for the LFS bootscripts.  It does
+# NOT ship a greeter: LightDM needs a separate greeter package to draw the
+# login screen.  The recommended greeter is lightdm-gtk-greeter (BLFS chapter
+# 27), and /etc/lightdm/lightdm.conf below is set up for it.  Without a
+# greeter LightDM starts and shows a blank screen.
+
+pkgname=lightdm
+pkgver=1.32.0
+pkgrel=1
+pkgdesc="A lightweight, cross-desktop display manager"
+arch=('x86_64')
+url="https://github.com/canonical/lightdm"
+license=('GPL-3.0-or-later' 'LGPL-3.0-or-later')
+depends=('glibc' 'glib2' 'dbus' 'libgcrypt' 'libx11' 'libxcb' 'libxklavier'
+         'pam' 'polkit' 'libxdmcp' 'libxau' 'libxaw' 'gtk3')
+makedepends=('gcc' 'make' 'pkgconf' 'intltool' 'gettext' 'itstool' 'vala'
+             'libxslt' 'python')
+optdepends=('lightdm-gtk-greeter: the greeter that draws the login screen'
+            'accountsservice: user list and avatars in the greeter'
+            'xfce4-session: session entry for XFCE')
+backup=('etc/lightdm/lightdm.conf'
+        'etc/lightdm/users.conf')
+options=('!strip' '!debug')
+install=lightdm.install
+source=("https://github.com/canonical/lightdm/releases/download/$pkgver/lightdm-$pkgver.tar.xz")
+sha256sums=('12f5ab432748f0387c7cf8b94430495a558a035a4f8465e5181af6faff133e4b')
+
+build() {
+	cd "$srcdir/lightdm-$pkgver"
+
+	./configure \
+		--prefix=/usr \
+		--libdir=/usr/lib \
+		--sysconfdir=/etc \
+		--localstatedir=/var \
+		--with-greeter-user=lightdm \
+		--with-greeter-session=lightdm-gtk-greeter \
+		--disable-tests
+	make
+}
+
+package() {
+	cd "$srcdir/lightdm-$pkgver"
+	make DESTDIR="$pkgdir" install
+
+	# --- SysVinit service ------------------------------------------------
+	install -d "$pkgdir/etc/rc.d/init.d"
+	cat > "$pkgdir/etc/rc.d/init.d/lightdm" <<'EOS'
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            lightdm
+# Required-Start:      $local_fs $remote_fs $syslog $network
+# Required-Stop:       $local_fs $remote_fs $syslog $network
+# Should-Start:        dbus
+# Should-Stop:         dbus
+# Default-Start:       3 4 5
+# Default-Stop:        0 1 2 6
+# Short-Description:   LightDM display manager
+### END INIT INFO
+
+. /lib/lsb/init-functions
+
+case "${1}" in
+	start)
+		log_info_msg "Starting LightDM display manager..."
+		start_daemon /usr/sbin/lightdm
+		evaluate_retval
+		;;
+	stop)
+		log_info_msg "Stopping LightDM display manager..."
+		killproc -TERM /usr/sbin/lightdm
+		evaluate_retval
+		;;
+	restart)
+		"${0}" stop
+		sleep 1
+		"${0}" start
+		;;
+	reload|force-reload)
+		killproc -HUP /usr/sbin/lightdm
+		evaluate_retval
+		;;
+	status)
+		statusproc /usr/sbin/lightdm
+		;;
+	*)
+		echo "usage: ${0} {start|stop|restart|reload|status}"
+		exit 2
+		;;
+esac
+EOS
+	chmod 755 "$pkgdir/etc/rc.d/init.d/lightdm"
+
+	# --- configuration --------------------------------------------------
+	install -d "$pkgdir/etc/lightdm"
+	cat > "$pkgdir/etc/lightdm/lightdm.conf" <<'EOF'
+# LightDM configuration for StormFS (SysVinit).
+#
+# The greeter must be installed: lightdm-gtk-greeter.
+# Start at boot with:  ln -s ../init.d/lightdm /etc/rc.d/rc5.d/S90lightdm
+#
+# Uncomment [Seat:*] to change any setting.
+
+[LightDM]
+#start-default-seat=true
+#run-directory=/run/lightdm
+
+[Seat:*]
+#greeter-session=lightdm-gtk-greeter
+#session-wrapper=/etc/X11/xinit/xinitrc
+#user-session=xfce
+#xserver-command=X
+
+# Unattended live-session login used by the ISO: a live user with no password.
+# Comment these out for an installed system.
+#autologin-user=stormfs
+#autologin-user-timeout=0
+#autologin-session=xfce
+EOF
+
+	# --- state directory and default users ------------------------------
+	install -d "$pkgdir/var/lib/lightdm" "$pkgdir/var/log/lightdm"
+	cat > "$pkgdir/etc/lightdm/users.conf" <<'EOF'
+# Users shown in the greeter.
+[UserList]
+minimum-uid=1000
+hidden-users=nobody nobody4 noaccess
+hidden-shells=/bin/false /usr/sbin/nologin /sbin/nologin
+EOF
+}

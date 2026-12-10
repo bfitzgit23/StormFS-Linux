@@ -14,6 +14,13 @@
 bfs-installer-profile.conf
 bfs-install*.log
 
+# blfs-scripts working data (generated)
+/blfs-scripts/work/
+/blfs-scripts/state/
+/blfs-scripts/logs/
+/blfs-scripts/cache/
+/blfs-scripts/iso/*.iso
+
 # Ignore everything under logs/
 /logs/**
 

@@ -1,0 +1,263 @@
+#!/bin/sh
+#
+# blfs.sh - BLFS packages for a Linux From Scratch system that uses pacman and
+# SysVinit, plus the install ISO.
+#
+# The base system comes from ../lfs-scripts (LFS book, pacman edition, SysVinit
+# bootscripts).  This driver adds, in order:
+#
+#   multilib  the 32-bit runtime (only when MULTILIB=1)
+#   drivers   NVIDIA and the 32-bit NVIDIA libraries
+#   x11       Xorg, the input stack and the GTK3 libraries
+#   desktop   XFCE 4.20 with the full goodies set, and LightDM
+#   extras    Firefox, Chromium, LibreOffice, Wine, VirtualBox, and friends
+#   installer Calamares with the StormFS preset
+#   iso       a hybrid BIOS+UEFI ISO of the finished system
+#
+# Every package build records a line in state/build.state.  Re-running a
+# command skips what is already ok; a failed or interrupted step runs again.
+# Set FORCE=1 to rebuild everything.
+#
+#   ./blfs.sh                 interactive menu (dialog, whiptail or plain text)
+#   ./blfs.sh status          what is done, running or failed
+#   ./blfs.sh host            check host tools, --install to install them
+#   ./blfs.sh base [stage]    run the LFS base stages
+#   ./blfs.sh ports           write PKGBUILDs from the manifests
+#   ./blfs.sh multilib        build the 32-bit runtime
+#   ./blfs.sh drivers         build NVIDIA
+#   ./blfs.sh x11             build Xorg and the GTK3 stack
+#   ./blfs.sh desktop         build XFCE and LightDM
+#   ./blfs.sh extras          build the application set
+#   ./blfs.sh installer       build Calamares and install the preset
+#   ./blfs.sh iso [file.iso]  build the ISO
+#   ./blfs.sh all [file.iso]  everything, in order
+#
+# Environment: LFS (target rootfs, default /mnt/lfs), MULTILIB (0|1),
+#              FORCE (0|1), KERNEL (kernel version for the base build).
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+# common.sh takes the build root from here; it must not guess from $0.
+BLFS_SCRIPTS_DIR=$HERE
+export BLFS_SCRIPTS_DIR
+. "$HERE/lib/common.sh"
+. "$HERE/lib/tui.sh"
+. "$HERE/lib/deps.sh"
+. "$HERE/lib/ports.sh"
+
+LFS_SCRIPTS=$(cd "$HERE/../lfs-scripts" 2>/dev/null && pwd)
+MULTILIB=${MULTILIB:-0}
+GROUPS="multilib drivers x11 desktop extras installer"
+PREREQ_MODULES="glib-2.0 gtk+-3.0 x11 xrandr dbus-1 libnotify"
+
+usage() {
+	cat <<EOF
+blfs.sh $BLFS_VERSION - BLFS packages for LFS + pacman + SysVinit
+
+usage: $0 [command] [args]
+
+  (no command)     interactive menu
+  status           state of every recorded step
+  host [--install] check (and install) host build tools on any distribution
+  check            verify the desktop prerequisites inside the target
+  base [stage]     run the LFS base build: sources 1 2 3 kernel (default: 2)
+  ports            regenerate PKGBUILDs from manifest/*.conf
+  multilib         build the 32-bit runtime        (needs MULTILIB=1)
+  drivers          build NVIDIA and its 32-bit libs
+  x11              build Xorg, the input stack and GTK3
+  desktop          build XFCE 4.20 + goodies + LightDM
+  extras           build the application set
+  installer        build Calamares and install the StormFS preset
+  iso [file.iso]   build the hybrid BIOS/UEFI ISO
+  all [file.iso]   host + ports + base + every group + iso
+  clean            remove work/, state/ and logs/ (asks first)
+
+environment: LFS=$LFS  MULTILIB=$MULTILIB  FORCE=${FORCE:-0}
+ISO output:  $ISO_DIR
+EOF
+}
+
+# ------------------------------------------------------------- target --------
+ensure_mkpkg() {
+	[ -x "$LFS/usr/bin/mkpkg" ] && return 0
+	if [ -f "$LFS_SCRIPTS/files/mkpkg" ]; then
+		install -m755 "$LFS_SCRIPTS/files/mkpkg" "$LFS/usr/bin/mkpkg"
+		ok "installed mkpkg into the target"
+		return 0
+	fi
+	die "mkpkg missing in the target and in $LFS_SCRIPTS/files/"
+}
+
+# build_pkg <name> <dir-with-PKGBUILD>
+build_pkg() {
+	name=$1; dir=$2
+	[ -f "$dir/PKGBUILD" ] || { err "no PKGBUILD for $name"; return 1; }
+	ensure_mkpkg
+	mkdir -p "$LFS/sources/blfs-ports/$name" "$LOGS/pkg"
+	rm -rf "$LFS/sources/blfs-ports/$name"
+	cp -a "$dir" "$LFS/sources/blfs-ports/$name"
+	logf="$LOGS/pkg/$name.log"
+	printf '# build %s at %s\n' "$name" "$(date -u +%FT%TZ)" > "$logf"
+	msg "build $name"
+	if in_target "mkpkg /sources/blfs-ports/$name" >> "$logf" 2>&1; then
+		return 0
+	fi
+	tail -n 30 "$logf" >&2
+	return 1
+}
+
+build_group() {
+	g=$1
+	list=$(group_members "$g") || return 1
+	[ -n "$list" ] || { skip "group $g is empty"; return 0; }
+	[ "$g" = multilib ] && [ "$MULTILIB" != 1 ] && {
+		skip "group multilib (MULTILIB=0)"
+		return 0
+	}
+	need_target "building group $g"
+	_mounts
+	fail=0
+	echo "$list" | while read -r name dir; do
+		[ -n "$name" ] || continue
+		run_step "pkg:$name" build_pkg "$name" "$dir" || exit 1
+	done || fail=1
+	_umounts
+	[ "$fail" = 0 ] || { err "group $g stopped; fix the log and re-run"; return 1; }
+	ok "group $g complete"
+}
+
+# ---------------------------------------------------------------- stages -----
+cmd_ports() {
+	gen_manifest "$MANIFEST/x11.conf"
+	gen_manifest "$MANIFEST/xfce.conf"
+	gen_manifest "$MANIFEST/lib32.conf"
+}
+
+cmd_check() {
+	need_target "the desktop prerequisite check"
+	_mounts
+	miss=""
+	for m in $PREREQ_MODULES; do
+		if ! in_target "pkg-config --exists '$m'" 2>/dev/null; then
+			miss="$miss $m"
+		fi
+	done
+	_umounts
+	if [ -z "$miss" ]; then
+		ok "desktop prerequisites present"
+		return 0
+	fi
+	warn "missing pkg-config modules:$miss"
+	warn "build the X11 and desktop stack first: './blfs.sh x11', then './blfs.sh desktop'"
+	return 1
+}
+
+cmd_base() {
+	stage=${1:-2}
+	[ -n "$LFS_SCRIPTS" ] || die "lfs-scripts/ not found next to blfs-scripts/"
+	LFS="$LFS" KERNEL="${KERNEL:-7.3.8}" sh "$LFS_SCRIPTS/bootstrap.sh" "$stage"
+}
+
+cmd_iso() {
+	out=${1:-$ISO_DIR/stormfs-$(date +%Y%m%d).iso}
+	[ -f "$HERE/iso/mkiso.sh" ] || die "iso/mkiso.sh missing"
+	sh "$HERE/iso/mkiso.sh" --rootfs "$LFS" --output "$out"
+}
+
+cmd_installer() {
+	build_group installer || return 1
+	step_begin "installer:preset"
+	if sh "$HERE/calamares/install-preset.sh" "$LFS"; then
+		step_done "installer:preset"
+		ok "Calamares preset installed in $LFS/etc/calamares"
+	else
+		step_fail "installer:preset"
+		return 1
+	fi
+}
+
+cmd_all() {
+	iso_out=$1
+	run_step host deps_check --install || warn "host dependency install failed; continuing"
+	run_step ports cmd_ports
+	if [ ! -d "$LFS/usr/bin" ]; then
+		run_step base install_base
+	fi
+	for g in $GROUPS; do
+		build_group "$g" || die "group $g failed; re-run './blfs.sh $g' after the fix"
+	done
+	cmd_iso "$iso_out"
+}
+
+install_base() {
+	cmd_base sources
+	cmd_base 1
+	is_root || die "the base build needs root"
+	cmd_base 2
+	cmd_base kernel
+}
+
+# ------------------------------------------------------------------ menu -----
+menu() {
+	while :; do
+		choice=$(tui_menu "StormFS build menu - target: $LFS" \
+			status   "show finished / failed steps" \
+			host     "check host tools" \
+			ports    "write PKGBUILDs from manifests" \
+			base     "run the LFS base build" \
+			multilib "build the 32-bit runtime" \
+			drivers  "build NVIDIA" \
+			x11      "build Xorg and GTK3" \
+			desktop  "build XFCE + LightDM" \
+			extras   "build the applications" \
+			installer "build Calamares + preset" \
+			iso      "build the ISO" \
+			all      "do everything" \
+			quit     "leave" ) || return 0
+		case $choice in
+			status)    state_summary ;;
+			host)      deps_report; deps_check ;;
+			ports)     cmd_ports ;;
+			base)      cmd_base "$(tui_input 'LFS stage' 2)" ;;
+			multilib)  MULTILIB=1 build_group multilib ;;
+			drivers)   build_group drivers ;;
+			x11)       cmd_check; build_group x11 ;;
+			desktop)   cmd_check; build_group desktop ;;
+			extras)    build_group extras ;;
+			installer) cmd_installer ;;
+			iso)       cmd_iso "$(tui_input 'ISO path' "$ISO_DIR/stormfs-$(date +%Y%m%d).iso")" ;;
+			all)       cmd_all ;;
+			quit)      return 0 ;;
+			*)         ;;
+		esac
+		printf '\n'; printf 'press enter to return to the menu: '; read -r _ || true
+	done
+}
+
+# ------------------------------------------------------------------- main ----
+_state_init
+
+case ${1:-} in
+	'')        menu ;;
+	status)    state_summary ;;
+	host)      shift; deps_report; deps_check "$@" ;;
+	check)     cmd_check ;;
+	base)      shift; cmd_base "$@" ;;
+	ports)     cmd_ports ;;
+	multilib)  MULTILIB=1 build_group multilib ;;
+	drivers)   build_group drivers ;;
+	x11)       build_group x11 ;;
+	desktop)   build_group desktop ;;
+	extras)    build_group extras ;;
+	installer) cmd_installer ;;
+	iso)       shift; cmd_iso "$@" ;;
+	all)       shift; cmd_all "$@" ;;
+	clean)
+		if tui_yesno "remove work/, state/ and logs/ under $BLFS_ROOT?"; then
+			rm -rf "$WORK" "$STATE" "$LOGS"
+			ok "cleaned"
+		fi
+		;;
+	help|-h|--help) usage ;;
+	*) usage; exit 1 ;;
+esac
+exit 0

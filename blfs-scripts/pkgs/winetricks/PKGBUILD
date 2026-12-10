@@ -1,0 +1,40 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# winetricks is a single shell script that downloads and installs Windows
+# redistributables into a Wine prefix.  Nothing is compiled; the script is
+# installed as is, so the package is the upstream file.
+
+pkgname=winetricks
+pkgver=20260125
+pkgrel=1
+pkgdesc="Script to install Windows redistributables and work around problems in Wine"
+arch=('any')
+url="https://github.com/Winetricks/winetricks"
+license=('LGPL2.1')
+depends=('bash' 'wget' 'cabextract' 'unzip' 'which' 'coreutils' 'sed' 'gawk')
+optdepends=('zenity: graphical dialogs'
+            'icoutils: icon extraction'
+            'p7zip: cab archives that need 7z'
+            'gtk3: for the GTK front end'
+            'wine-staging: the Wine this is normally used with')
+options=('!strip')
+source=("winetricks-$pkgver::https://raw.githubusercontent.com/Winetricks/winetricks/$pkgver/src/winetricks")
+sha256sums=('431f82fc74000e6c864409f1d8fb495d696c03928808e3e8acffc45179312a7b')
+
+package() {
+	install -Dm755 "$srcdir/winetricks-$pkgver" "$pkgdir/usr/bin/winetricks"
+	install -d "$pkgdir/usr/share/man/man1"
+	# The upstream script has built-in help; keep a short man page pointer.
+	cat > "$pkgdir/usr/share/man/man1/winetricks.1" <<'EOF'
+.TH WINETRICKS 1 "2026-01-25" "winetricks" "User Commands"
+.SH NAME
+winetricks \- install Windows redistributables and work around Wine problems
+.SH SYNOPSIS
+.B winetricks
+.I [verb ...]
+.SH DESCRIPTION
+Run with no arguments for the graphical list, or
+.B winetricks list-all
+for every verb.  See https://github.com/Winetricks/winetricks/wiki.
+EOF
+}

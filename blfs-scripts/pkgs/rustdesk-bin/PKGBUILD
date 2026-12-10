@@ -1,0 +1,97 @@
+# Maintainer: StormFS build system
+# RustDesk remote desktop, from the official .deb release asset.
+#
+# The .deb installs to /usr/share/rustdesk plus a launcher in /usr/bin.  Its
+# systemd unit is removed here and replaced by a SysV init script, because the
+# target system boots with SysVinit and the LFS bootscripts.
+
+pkgname=rustdesk-bin
+pkgver=1.5.5
+pkgrel=1
+pkgdesc="Open-source remote desktop client, written in Rust (binary release)"
+arch=('x86_64')
+url="https://rustdesk.com/"
+license=('AGPL3')
+provides=('rustdesk')
+conflicts=('rustdesk')
+options=('!strip')
+# Dependencies read from librustdesk.so, not from the deb control file: the
+# control file claims libsystemd0, but no ELF in the package links it (eudev is
+# enough), and it omits libva, gdk-pixbuf, gio and the gstreamer libraries that
+# librustdesk.so does link.  libxdo, libwayland-client and the NVIDIA capture
+# libraries are dlopen'd, so they are optional and only listed where cheap.
+depends=(
+	'glibc' 'gcc-libs' 'zlib' 'gtk3' 'glib2' 'gdk-pixbuf2' 'cairo'
+	'pango' 'freetype' 'fontconfig' 'dbus' 'alsa-lib' 'pulseaudio'
+	'libva' 'gstreamer' 'gst-plugins-base' 'mesa'
+	'libx11' 'libxcb' 'libxfixes' 'libxtst' 'libxi' 'libxcursor'
+	'libxkbcommon' 'libdrm' 'xdotool'
+)
+makedepends=('libarchive')
+source=("https://github.com/rustdesk/rustdesk/releases/download/${pkgver}/rustdesk-${pkgver}-x86_64.deb")
+sha256sums=('9ba9e4f84956ddbe72199876d2b14380eadef4c604a0e6d203367c0a91a46df3')
+
+build() {
+	mkdir -p "$srcdir/deb"
+	bsdtar -xf "$srcdir/rustdesk-${pkgver}-x86_64.deb" -C "$srcdir/deb"
+}
+
+package() {
+	local member
+	for member in "$srcdir"/deb/data.tar.*; do
+		[ -f "$member" ] || continue
+		bsdtar -xf "$member" -C "$pkgdir"
+	done
+
+	# the release ships systemd units and desktop autostart entries
+	rm -rf "$pkgdir/lib/systemd" "$pkgdir/usr/lib/systemd" \
+		"$pkgdir/etc/systemd" "$pkgdir/usr/lib/tmpfiles.d" \
+		"$pkgdir/usr/lib/sysusers.d"
+
+	# the deb has no /usr/bin/rustdesk; its postinst creates the link, and the
+	# desktop file calls "rustdesk" from PATH
+	install -d "$pkgdir/usr/bin"
+	ln -sf /usr/share/rustdesk/rustdesk "$pkgdir/usr/bin/rustdesk"
+
+	install -d "$pkgdir/etc/rc.d/init.d"
+	cat > "$pkgdir/etc/rc.d/init.d/rustdesk" <<'EOF'
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          rustdesk
+# Required-Start:    $network $local_fs $remote_fs
+# Required-Stop:     $network $local_fs $remote_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: RustDesk background service
+### END INIT INFO
+
+PIDFILE=/run/rustdesk.pid
+
+case "$1" in
+	start)
+		echo "Starting RustDesk service"
+		/usr/bin/rustdesk --service >/dev/null 2>&1 &
+		echo $! > "$PIDFILE"
+		;;
+	stop)
+		echo "Stopping RustDesk service"
+		/usr/bin/rustdesk --service-stop 2>/dev/null || true
+		[ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null
+		rm -f "$PIDFILE"
+		;;
+	restart) "$0" stop; sleep 1; "$0" start ;;
+	status)  /usr/bin/rustdesk --service-status 2>/dev/null || true ;;
+	*)       echo "usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac
+EOF
+	chmod 755 "$pkgdir/etc/rc.d/init.d/rustdesk"
+
+	for rl in 2 3 4 5; do
+		install -d "$pkgdir/etc/rc.d/rc${rl}.d"
+		ln -sf ../init.d/rustdesk "$pkgdir/etc/rc.d/rc${rl}.d/S95rustdesk"
+	done
+	for rl in 0 1 6; do
+		install -d "$pkgdir/etc/rc.d/rc${rl}.d"
+		ln -sf ../init.d/rustdesk "$pkgdir/etc/rc.d/rc${rl}.d/K10rustdesk"
+	done
+}

@@ -1,0 +1,74 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# 32-bit C library for the multilib system.
+#
+# This needs a gcc that was built with --enable-multilib --with-multilib-list=m32,m64.
+# The LFS base gcc is built with --disable-multilib by default; build it with
+# "LFS_MULTILIB=1" (see lfs-scripts/pkgs/gcc/PKGBUILD) and check with:
+#
+#     echo 'int main(void){return 0;}' > /tmp/t.c && gcc -m32 /tmp/t.c -o /tmp/t
+#
+# blfs.sh only builds this when MULTILIB=1.
+#
+# The version must match the 64-bit glibc exactly, so both come from the same
+# tarball and the same URL as lfs-scripts/pkgs/glibc.
+
+pkgname=lib32-glibc
+pkgver=2.44
+pkgrel=1
+pkgdesc="32-bit GNU C library and dynamic loader in /usr/lib32 (multilib)"
+arch=('x86_64')
+url="https://www.gnu.org/software/libc/"
+license=('GPLv2' 'LGPLv2.1')
+depends=('glibc')
+makedepends=('gcc' 'make' 'bison' 'gawk' 'sed' 'grep' 'python' 'texinfo'
+             'gettext' 'perl' 'linux-api-headers')
+options=('!strip' 'staticlibs')
+source=("https://ftpmirror.gnu.org/glibc/glibc-$pkgver.tar.xz")
+sha256sums=('37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667')
+
+prepare() {
+	cd "$srcdir/glibc-$pkgver"
+	mkdir -p build32
+}
+
+build() {
+	cd "$srcdir/glibc-$pkgver/build32"
+
+	# 32-bit pass.  --libdir and libc_cv_slibdir both point at /usr/lib32 so
+	# the 64-bit files in /usr/lib are never touched.
+	CC="gcc -m32" CXX="g++ -m32" \
+	../configure \
+		--host=i686-pc-linux-gnu \
+		--build=x86_64-pc-linux-gnu \
+		--prefix=/usr \
+		--libdir=/usr/lib32 \
+		--disable-werror \
+		--disable-nscd \
+		--enable-kernel=5.4 \
+		--enable-stack-protector=strong \
+		libc_cv_slibdir=/usr/lib32 \
+		libc_cv_rtlddir=/usr/lib32
+	make
+}
+
+package() {
+	cd "$srcdir/glibc-$pkgver/build32"
+	make DESTDIR="$pkgdir" install
+
+	# Keep only what a 32-bit runtime needs.  Everything else would overwrite
+	# or shadow 64-bit files (/usr/bin/ldconfig, /usr/share/locale, headers).
+	rm -rf "$pkgdir/usr/bin" "$pkgdir/usr/sbin" "$pkgdir/usr/share" \
+	       "$pkgdir/usr/include" "$pkgdir/usr/lib32/pkgconfig" \
+	       "$pkgdir/usr/lib32/audit" "$pkgdir/usr/lib32/bin" "$pkgdir/etc"
+	rm -rf "$pkgdir"/usr/lib32/*.a
+
+	# The loader has to be reachable at the path 32-bit binaries record.
+	[ -e "$pkgdir/usr/lib32/ld-linux.so.2" ] || \
+		ln -sf "$(ls -1 "$pkgdir"/usr/lib32/ld-*.so | head -n1 | xargs basename)" \
+			"$pkgdir/usr/lib32/ld-linux.so.2"
+
+	# Let the 64-bit ldconfig see the 32-bit directory.
+	install -d "$pkgdir/etc/ld.so.conf.d"
+	printf '/usr/lib32\n' > "$pkgdir/etc/ld.so.conf.d/lib32.conf"
+}

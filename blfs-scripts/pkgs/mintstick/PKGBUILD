@@ -1,0 +1,65 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# mintstick - the Linux Mint USB image writer and USB stick formatter.
+# Python 3 + GTK 3, no compilation.  Install layout is taken from the
+# project's own debian/install file.
+#
+# The tag is "master.mint27": Linux Mint does not use numeric release versions
+# for this project, so that string is the version.
+
+pkgname=mintstick
+pkgver=master.mint27
+pkgrel=1
+pkgdesc="Write ISO images to USB sticks and format USB sticks (GTK, from Linux Mint)"
+arch=('any')
+url="https://github.com/linuxmint/mintstick"
+license=('GPL-2.0-or-later')
+depends=('python' 'pygobject3' 'gtk3' 'polkit' 'util-linux' 'coreutils' 'dbus')
+optdepends=('udisks2: mount and unmount help'
+            'dosfstools: format as FAT32'
+            'exfatprogs: format as exFAT'
+            'ntfs-3g: format as NTFS'
+            'parted: partition table writing'
+            'p7zip: unpack some images'
+            'xdg-utils: open the ISO folder')
+options=('!strip')
+source=("https://codeload.github.com/linuxmint/mintstick/tar.gz/refs/tags/$pkgver")
+sha256sums=('a3d682fecd8843093e7d64793cfcb07a87befb682ef595a4f5c4b92acd21eb99')
+
+package() {
+	cd "$srcdir/mintstick-$pkgver"
+
+	# python modules and the .ui files they load at runtime
+	install -d "$pkgdir/usr/lib/mintstick" "$pkgdir/usr/share/mintstick"
+	install -m644 lib/*.py "$pkgdir/usr/lib/mintstick/"
+	install -m644 share/mintstick/*.ui "$pkgdir/usr/share/mintstick/"
+
+	# commands
+	install -d "$pkgdir/usr/bin"
+	install -m755 mintstick mint-iso-verify bin/* "$pkgdir/usr/bin/"
+
+	# desktop entries, icons, polkit actions, file manager actions
+	install -d "$pkgdir/usr/share/applications"
+	install -m644 share/applications/*.desktop "$pkgdir/usr/share/applications/"
+
+	install -d "$pkgdir/usr/share/polkit-1/actions"
+	install -m644 share/polkit/*.policy "$pkgdir/usr/share/polkit-1/actions/"
+
+	cp -a share/icons "$pkgdir/usr/share/"
+	install -d "$pkgdir/usr/share/nemo/actions"
+	install -m644 share/nemo/actions/*.nemo_action "$pkgdir/usr/share/nemo/actions/" 2>/dev/null || true
+	install -d "$pkgdir/usr/share/kde4/apps/solid/actions"
+	install -m644 share/kde4/*.desktop \
+		"$pkgdir/usr/share/kde4/apps/solid/actions/" 2>/dev/null || true
+
+	# The polkit helper name in the policy files must point at the installed
+	# command; the upstream files already use /usr/bin/mintstick paths.
+	grep -rl '/usr/lib/linuxmint' "$pkgdir/usr/share/polkit-1/actions" 2>/dev/null |
+		while read -r f; do
+			sed -i 's|/usr/lib/linuxmint/mintstick|/usr/bin|g' "$f"
+		done
+
+	# man page from the Debian packaging
+	install -d "$pkgdir/usr/share/man/man1"
+	[ -f debian/mintstick.1 ] && install -m644 debian/mintstick.1 "$pkgdir/usr/share/man/man1/"
+}

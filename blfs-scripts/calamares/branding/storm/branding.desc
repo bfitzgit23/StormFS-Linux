@@ -1,0 +1,61 @@
+---
+# StormFS branding for Calamares.
+#
+# Adapted from the StormOS branding.desc
+# (stormos-build-files/install-stormos/.../branding/Storm/branding.desc).
+# The palette, the layout choices and "no upload server" are unchanged; the
+# product strings now name this distribution.
+#
+# componentName must match this directory name: Calamares looks for
+# /etc/calamares/branding/<componentName>/.
+
+componentName:  storm
+
+# Use the custom welcome page styling instead of the Calamares one.
+welcomeStyleCalamares:   false
+welcomeExpandingLogo:    true
+
+# Fixed size avoids the white flash on startup.
+windowExpanding:    noexpand
+windowSize: 1280px,720px
+windowPlacement: center
+
+sidebar: qml,top
+navigation: widget,bottom
+
+strings:
+    productName:         StormFS
+    shortProductName:    StormFS
+    version:             1.0
+    shortVersion:        1.0
+    versionedName:       StormFS 1.0
+    shortVersionedName:  StormFS 1.0
+    bootloaderEntryName: StormFS
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "logo.png"
+    productWelcome:      "welcome.png"
+
+slideshow:               "show.qml"
+slideshowAPI: 2
+
+# Dark palette from the StormOS branding.
+style:
+    SidebarBackground:       "#0a192f"
+    SidebarText:             "#e6f1ff"
+    SidebarBackgroundCurrent: "#112240"
+    SidebarTextCurrent:      "#64ffda"
+    SidebarButtonBackground: "#112240"
+    SidebarButtonText:       "#e6f1ff"
+
+# Installer logs stay on the machine; nothing is uploaded.
+uploadServer:
+    type:    "none"
+
+# Shown in the About dialog; empty strings hide the entries.
+donateUrl: ""
+knownIssuesUrl: ""
+releaseNotesUrl: ""
+supportUrl: ""
+productUrl: ""

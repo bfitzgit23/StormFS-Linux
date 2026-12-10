@@ -1,0 +1,31 @@
+# Runs inside the target system as root (pacman install script).
+
+_add_user() {
+	# LightDM drops privileges to this user when it runs the greeter.
+	getent group lightdm >/dev/null 2>&1 || groupadd -r lightdm
+	getent passwd lightdm >/dev/null 2>&1 || \
+		useradd -r -g lightdm -d /var/lib/lightdm -s /bin/false lightdm
+	mkdir -p /var/lib/lightdm /var/log/lightdm
+	chown lightdm:lightdm /var/lib/lightdm /var/log/lightdm
+	chmod 700 /var/lib/lightdm
+}
+
+post_install() {
+	_add_user
+	cat <<'EOF'
+lightdm: installed, but it needs a greeter to show a login screen:
+             pacman -S lightdm-gtk-greeter      (BLFS chapter 27)
+         Enable it at boot (SysVinit, runlevel 5):
+             ln -s ../init.d/lightdm /etc/rc.d/rc5.d/S90lightdm
+         and make runlevel 5 the default in /etc/inittab:
+             id:5:initdefault:
+EOF
+}
+
+post_upgrade() {
+	_add_user
+}
+
+post_remove() {
+	rm -f /etc/rc.d/rc*.d/S*lightdm 2>/dev/null || true
+}

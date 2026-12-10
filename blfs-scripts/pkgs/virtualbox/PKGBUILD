@@ -1,0 +1,120 @@
+# Maintainer: StormFS build system
+# VirtualBox from the official Oracle all-in-one .run installer.
+#
+# The .run is self-extracting: "--extract" unpacks the same file tree that the
+# installer would copy to /opt/VirtualBox, so this recipe copies it by hand
+# instead of running install.sh (install.sh insists on building the kernel
+# module against the *running* kernel, which is the host during a chroot build).
+#
+# The module is built on the target machine, once, with:
+#     /opt/VirtualBox/vboxdrv.sh setup
+# The SysV service below runs that command at boot, so DKMS is not needed and a
+# kernel update only costs one "service vboxdrv restart".
+#
+# No systemd unit is installed.  Qt is bundled inside the .run.
+
+pkgname=virtualbox
+pkgver=7.2.22
+_build=175245
+pkgrel=1
+pkgdesc="Powerful x86 virtualization for enterprise as well as home use"
+arch=('x86_64')
+url="https://www.virtualbox.org/"
+license=('GPL' 'custom:PUEL')
+provides=('virtualbox-bin')
+conflicts=('virtualbox-bin' 'virtualbox-sdk')
+options=('!strip' '!libtool' '!staticlibs')
+depends=(
+	'glibc' 'zlib' 'xz' 'openssl' 'curl' 'libcap' 'libdrm'
+	'libpng' 'freetype' 'fontconfig' 'mesa'
+	'dbus' 'glib2' 'procps' 'libx11' 'libxext' 'libxinerama' 'libxcursor'
+	'libxrandr' 'libxfixes' 'libxmu' 'libxt' 'libxi' 'libxkbcommon'
+)
+source=("https://download.virtualbox.org/virtualbox/${pkgver}/VirtualBox-${pkgver}-${_build}-Linux_amd64.run")
+sha256sums=('cdaa722cbb751b812119b6b35f5601b3bb64afdc4726936ffe5824128a3ee7db')
+
+build() {
+	sh "$srcdir/VirtualBox-${pkgver}-${_build}-Linux_amd64.run" \
+		--extract --target "$srcdir/vbx" --nox11
+}
+
+package() {
+	install -d "$pkgdir/opt/VirtualBox" "$pkgdir/usr/bin" \
+		"$pkgdir/usr/share/applications" \
+		"$pkgdir/usr/share/icons/hicolor/48x48/apps" \
+		"$pkgdir/etc/rc.d/init.d" "$pkgdir/usr/sbin"
+
+	cp -a "$srcdir/vbx/." "$pkgdir/opt/VirtualBox/"
+	rm -f "$pkgdir/opt/VirtualBox/install.sh" \
+		"$pkgdir/opt/VirtualBox/runasroot.sh"
+
+	# front ends and helpers
+	for bin in VirtualBox VBoxManage VBoxHeadless VBoxSDL VBoxBFE \
+		VBoxNetAdpCtl VBoxNetDHCP VBoxNetNAT VBoxExtPackHelperApp \
+		VBoxTestOGL VBoxSVC VBoxBalloonCtrl VirtualBoxVM VBoxManage; do
+		[ -x "$pkgdir/opt/VirtualBox/$bin" ] || continue
+		ln -sf "/opt/VirtualBox/$bin" "$pkgdir/usr/bin/$bin"
+	done
+
+	# vboxdrv.sh expects /sbin/vboxconfig; give it a stable name
+	cat > "$pkgdir/usr/sbin/vboxconfig" <<'EOF'
+#!/bin/sh
+exec /opt/VirtualBox/vboxdrv.sh "$@"
+EOF
+	chmod 755 "$pkgdir/usr/sbin/vboxconfig"
+	ln -sf /usr/sbin/vboxconfig "$pkgdir/usr/bin/vboxconfig"
+
+	# SysV service: build/load the module, unload on stop
+	cat > "$pkgdir/etc/rc.d/init.d/vboxdrv" <<'EOF'
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          vboxdrv
+# Required-Start:    $local_fs
+# Required-Stop:     $local_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: VirtualBox kernel module
+### END INIT INFO
+. /lib/lsb/init-functions 2>/dev/null || true
+
+case "$1" in
+	start)   /opt/VirtualBox/vboxdrv.sh setup ;;
+	stop)    /opt/VirtualBox/vboxdrv.sh stop ;;
+	restart) /opt/VirtualBox/vboxdrv.sh stop; /opt/VirtualBox/vboxdrv.sh setup ;;
+	status)  /opt/VirtualBox/vboxdrv.sh status ;;
+	*)       echo "usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac
+EOF
+	chmod 755 "$pkgdir/etc/rc.d/init.d/vboxdrv"
+
+	# register in runlevels 2-5; the LFS bootscripts read these symlinks
+	for rl in 2 3 4 5; do
+		install -d "$pkgdir/etc/rc.d/rc${rl}.d"
+		ln -sf ../init.d/vboxdrv "$pkgdir/etc/rc.d/rc${rl}.d/S60vboxdrv"
+	done
+	install -d "$pkgdir/etc/rc.d/rc0.d" "$pkgdir/etc/rc.d/rc1.d" \
+		"$pkgdir/etc/rc.d/rc6.d"
+	ln -sf ../init.d/vboxdrv "$pkgdir/etc/rc.d/rc0.d/K40vboxdrv"
+	ln -sf ../init.d/vboxdrv "$pkgdir/etc/rc.d/rc1.d/K40vboxdrv"
+	ln -sf ../init.d/vboxdrv "$pkgdir/etc/rc.d/rc6.d/K40vboxdrv"
+
+	icon=$(find "$pkgdir/opt/VirtualBox/icons" -name 'virtualbox.png' 2>/dev/null |
+		head -n1)
+	[ -n "$icon" ] && install -m644 "$icon" \
+		"$pkgdir/usr/share/icons/hicolor/48x48/apps/virtualbox.png"
+
+	cat > "$pkgdir/usr/share/applications/virtualbox.desktop" <<'EOF'
+[Desktop Entry]
+Name=Oracle VM VirtualBox
+GenericName=Virtual Machine
+Comment=Run several virtual systems on a single host computer
+Exec=VirtualBox %U
+TryExec=VirtualBox
+Icon=virtualbox
+Type=Application
+Categories=System;Emulator;
+Keywords=virtualization;virtual machine;vm;
+StartupNotify=true
+EOF
+	chmod 644 "$pkgdir/usr/share/applications/virtualbox.desktop"
+}

@@ -1,0 +1,74 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# 32-bit NVIDIA libraries, taken from the 32/ directory of the same .run file
+# that the "nvidia" package uses.
+#
+# These are the OpenGL/EGL/CUDA vendor libraries for 32-bit programs (Steam,
+# older games, Wine with 32-bit prefixes).  They need a 32-bit loader, which
+# comes from lib32-glibc, so this package is only useful on a multilib system
+# built with MULTILIB=1.
+#
+# No kernel module is built here: the 64-bit "nvidia" package owns that.
+
+pkgname=lib32-nvidia-utils
+pkgver=620.85.02
+pkgrel=1
+pkgdesc="32-bit NVIDIA user-space libraries (GL, EGL, CUDA) for multilib"
+arch=('x86_64')
+url="https://www.nvidia.com/Download/index.aspx"
+license=('custom:NVIDIA')
+depends=('nvidia' 'lib32-glibc')
+makedepends=('zstd' 'binutils')
+provides=('lib32-nvidia-libgl' 'lib32-nvidia-egl')
+conflicts=('lib32-nvidia-utils-beta')
+options=('!strip' '!debug')
+source=("https://download.nvidia.com/XFree86/Linux-x86_64/$pkgver/NVIDIA-Linux-x86_64-$pkgver.run")
+sha256sums=('7e4d8a1e690ca3d4b9bd5650d19450b864ef970eb4d0a8b3a74dfcb84395e534')
+
+prepare() {
+	cd "$srcdir"
+	sh "NVIDIA-Linux-x86_64-$pkgver.run" --extract-only
+}
+
+build() {
+	cd "$srcdir/NVIDIA-Linux-x86_64-$pkgver/32"
+	# The archive always carries these; check early so the error is clear.
+	ls lib*.so* >/dev/null 2>&1 || {
+		echo "lib32-nvidia-utils: this .run has no 32-bit libraries (32/)." >&2
+		exit 1
+	}
+}
+
+package() {
+	cd "$srcdir/NVIDIA-Linux-x86_64-$pkgver/32"
+	install -d "$pkgdir/usr/lib32"
+
+	for f in lib*.so.*; do
+		[ -f "$f" ] && install -m755 "$f" "$pkgdir/usr/lib32/"
+	done
+
+	# Same SONAME rule as the 64-bit package: link what the loader asks for.
+	for f in "$pkgdir"/usr/lib32/lib*.so.*; do
+		[ -f "$f" ] || continue
+		soname=$(readelf -d "$f" 2>/dev/null |
+			sed -n 's/.*SONAME.*\[\(.*\)\]/\1/p' | head -n1)
+		[ -n "$soname" ] || continue
+		[ "$soname" = "$(basename "$f")" ] && continue
+		ln -sf "$(basename "$f")" "$pkgdir/usr/lib32/$soname"
+	done
+	for name in libcuda libnvidia-ptxjitcompiler libnvidia-ml; do
+		real=$(ls -1 "$pkgdir/usr/lib32/$name.so".* 2>/dev/null | sort -V | tail -1)
+		[ -n "$real" ] && ln -sf "$(basename "$real")" "$pkgdir/usr/lib32/$name.so"
+	done
+
+	# 32-bit glvnd vendor description.
+	install -d "$pkgdir/usr/share/glvnd/egl_vendor.d"
+	cat > "$pkgdir/usr/share/glvnd/egl_vendor.d/10_nvidia.json" <<'EOF'
+{
+    "file_format_version" : "1.0.0",
+    "ICD" : {
+        "library_path" : "libEGL_nvidia.so.0"
+    }
+}
+EOF
+}
