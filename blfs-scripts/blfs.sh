@@ -6,6 +6,7 @@
 # The base system comes from ../lfs-scripts (LFS book, pacman edition, SysVinit
 # bootscripts).  This driver adds, in order:
 #
+#   kernel    linux-firmware and dracut (the initramfs generator)
 #   multilib  the 32-bit runtime (only when MULTILIB=1)
 #   drivers   NVIDIA and the 32-bit NVIDIA libraries
 #   x11       Xorg, the input stack and the GTK3 libraries
@@ -23,6 +24,8 @@
 #   ./blfs.sh host            check host tools, --install to install them
 #   ./blfs.sh base [stage]    run the LFS base stages
 #   ./blfs.sh ports           write PKGBUILDs from the manifests
+#   ./blfs.sh kernel          install linux-firmware and dracut
+#   ./blfs.sh initramfs       build /boot/initramfs-<kver>.img with dracut
 #   ./blfs.sh multilib        build the 32-bit runtime
 #   ./blfs.sh drivers         build NVIDIA
 #   ./blfs.sh x11             build Xorg and the GTK3 stack
@@ -46,7 +49,7 @@ export BLFS_SCRIPTS_DIR
 
 LFS_SCRIPTS=$(cd "$HERE/../lfs-scripts" 2>/dev/null && pwd)
 MULTILIB=${MULTILIB:-0}
-GROUPS="multilib drivers x11 desktop extras installer"
+GROUPS="kernel multilib drivers x11 desktop extras installer"
 PREREQ_MODULES="glib-2.0 gtk+-3.0 x11 xrandr dbus-1 libnotify"
 
 usage() {
@@ -61,6 +64,8 @@ usage: $0 [command] [args]
   check            verify the desktop prerequisites inside the target
   base [stage]     run the LFS base build: sources 1 2 3 kernel (default: 2)
   ports            regenerate PKGBUILDs from manifest/*.conf
+  kernel           install linux-firmware and dracut
+  initramfs        build the initramfs for every installed kernel
   multilib         build the 32-bit runtime        (needs MULTILIB=1)
   drivers          build NVIDIA and its 32-bit libs
   x11              build Xorg, the input stack and GTK3
@@ -151,6 +156,28 @@ cmd_check() {
 	return 1
 }
 
+# The initramfs the bootloader loads.  dracut writes one image per installed
+# kernel; the helper lives in the dracut package (/usr/lib/stormfs/initramfs.sh).
+cmd_initramfs() {
+	need_target "building the initramfs"
+	if [ ! -x "$LFS/usr/lib/stormfs/initramfs.sh" ]; then
+		err "no initramfs generator in $LFS; run './blfs.sh kernel' first"
+		return 1
+	fi
+	_mounts
+	step_begin "initramfs"
+	if in_target /usr/lib/stormfs/initramfs.sh; then
+		step_done "initramfs"
+		_umounts
+		ok "initramfs built in $LFS/boot"
+		return 0
+	fi
+	step_fail "initramfs"
+	_umounts
+	err "the initramfs step failed; the dracut output above says why"
+	return 1
+}
+
 cmd_base() {
 	stage=${1:-2}
 	[ -n "$LFS_SCRIPTS" ] || die "lfs-scripts/ not found next to blfs-scripts/"
@@ -204,6 +231,8 @@ menu() {
 			host     "check host tools" \
 			ports    "write PKGBUILDs from manifests" \
 			base     "run the LFS base build" \
+			kernel   "linux-firmware + dracut" \
+			initramfs "build the initramfs" \
 			multilib "build the 32-bit runtime" \
 			drivers  "build NVIDIA" \
 			x11      "build Xorg and GTK3" \
@@ -218,6 +247,8 @@ menu() {
 			host)      deps_report; deps_check ;;
 			ports)     cmd_ports ;;
 			base)      cmd_base "$(tui_input 'LFS stage' 2)" ;;
+			kernel)    build_group kernel ;;
+			initramfs) cmd_initramfs ;;
 			multilib)  MULTILIB=1 build_group multilib ;;
 			drivers)   build_group drivers ;;
 			x11)       cmd_check; build_group x11 ;;
@@ -243,6 +274,8 @@ case ${1:-} in
 	check)     cmd_check ;;
 	base)      shift; cmd_base "$@" ;;
 	ports)     cmd_ports ;;
+	kernel)    build_group kernel ;;
+	initramfs) cmd_initramfs ;;
 	multilib)  MULTILIB=1 build_group multilib ;;
 	drivers)   build_group drivers ;;
 	x11)       build_group x11 ;;

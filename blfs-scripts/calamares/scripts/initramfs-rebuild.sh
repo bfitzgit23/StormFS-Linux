@@ -26,6 +26,18 @@ if [ -z "$kernel" ]; then
 	exit 0
 fi
 
+# The dracut package installs this helper: one image per kernel, with the
+# StormFS defaults from /etc/dracut.conf.d/stormfs.conf.
+if [ -x "$root/usr/lib/stormfs/initramfs.sh" ]; then
+	echo "initramfs-rebuild: /usr/lib/stormfs/initramfs.sh"
+	if chroot "$root" /usr/lib/stormfs/initramfs.sh; then
+		echo "initramfs-rebuild: wrote /boot/initramfs-$kernel.img"
+		exit 0
+	fi
+	echo "initramfs-rebuild: the dracut helper failed" >&2
+	exit 1
+fi
+
 if [ -x "$root/usr/bin/dracut" ] || [ -x "$root/sbin/dracut" ]; then
 	echo "initramfs-rebuild: dracut for $kernel"
 	chroot "$root" dracut --force "/boot/initramfs-$kernel.img" "$kernel"

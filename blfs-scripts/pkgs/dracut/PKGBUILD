@@ -1,0 +1,83 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# dracut-ng: builds the initramfs (initrd) that the bootloader loads together
+# with the kernel.
+#
+# An LFS base system normally boots the kernel directly.  This system needs an
+# initramfs for three reasons:
+#   * the root filesystem can be LUKS, LVM or Btrfs with subvolumes,
+#   * the ISO boots a live squashfs and needs the dmsquash-live module,
+#   * udev must load the storage driver before / is mounted on some hardware.
+#
+# dracut is a shell program, not a compiled library: configure writes the
+# paths, make install copies the modules.  It has its own configure script, so
+# this recipe does not use the generic meson/cmake/autotools template.
+#
+# Runtime needs: bash, cpio, kmod (modprobe), util-linux (mount, blkid),
+# udev (udevadm), and the compressors.  No systemd: the dracut modules that
+# only make sense on systemd are skipped at run time.
+
+pkgname=dracut
+pkgver=113
+pkgrel=1
+pkgdesc="Event driven initramfs infrastructure (dracut-ng)"
+arch=('x86_64')
+url="https://github.com/dracut-ng/dracut-ng"
+license=('GPL-2.0-or-later')
+depends=('bash' 'kmod' 'cpio' 'util-linux' 'udev' 'gzip' 'xz' 'zstd' 'coreutils' 'findutils' 'sed' 'grep' 'tar')
+makedepends=('gcc' 'make' 'pkgconf')
+provides=('mkinitcpio-dracut')
+conflicts=('dracut-git')
+options=('!strip' '!debug')
+source=("https://github.com/dracut-ng/dracut-ng/archive/refs/tags/$pkgver.tar.gz")
+sha256sums=('a476ed20c8675ab6fd760a8210b2393afca0321d411747f3976f54fbb4b436b3')
+
+build() {
+	cd "$srcdir/dracut-$pkgver"
+	./configure \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--localstatedir=/var \
+		--libdir=/usr/lib
+	make
+}
+
+package() {
+	cd "$srcdir/dracut-$pkgver"
+	make DESTDIR="$pkgdir" install
+
+	# A default config file, so "dracut --force" with no arguments works.
+	install -d "$pkgdir/etc/dracut.conf.d"
+	cat > "$pkgdir/etc/dracut.conf.d/stormfs.conf" <<'EOF'
+# StormFS defaults.
+#
+# hostonly="no" builds one initramfs that boots on any machine of this
+# architecture, which is what an install medium and a moved disk need.
+# Switch it to "yes" to cut size on a machine that never changes hardware.
+hostonly="no"
+compress="xz"
+# Quiet boot unless the user asks for rd.debug on the kernel command line.
+quiet="yes"
+EOF
+
+	# helper for "blfs.sh initramfs" and for the package upgrades
+	install -d "$pkgdir/usr/lib/stormfs"
+	cat > "$pkgdir/usr/lib/stormfs/initramfs.sh" <<'EOF'
+#!/bin/sh
+# Build /boot/initramfs-<kver>.img for every installed kernel.
+# Runs inside the target system.
+set -eu
+command -v dracut >/dev/null 2>&1 || { echo "initramfs: dracut is not installed" >&2; exit 1; }
+found=0
+for d in /lib/modules/* /usr/lib/modules/*; do
+	[ -d "$d" ] || continue
+	kver=$(basename "$d")
+	case $kver in ''|'*') continue ;; esac
+	echo "initramfs: $kver"
+	dracut --force "/boot/initramfs-$kver.img" "$kver"
+	found=1
+done
+[ "$found" = 1 ] || { echo "initramfs: no kernel modules found" >&2; exit 1; }
+EOF
+	chmod 0755 "$pkgdir/usr/lib/stormfs/initramfs.sh"
+}

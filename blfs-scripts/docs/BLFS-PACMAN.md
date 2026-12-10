@@ -44,16 +44,25 @@ Each step needs the one above it.
 ```text
 1. LFS base            lfs-scripts/bootstrap.sh        chapters 5-9
 2. Kernel + bootloader lfs-scripts/bootstrap.sh kernel
-3. 32-bit runtime      blfs.sh multilib                optional
-4. NVIDIA driver       blfs.sh drivers                 optional
-5. Xorg + GTK3         blfs.sh x11
-6. XFCE + LightDM      blfs.sh desktop
-7. Applications        blfs.sh extras
-8. Calamares           blfs.sh installer
-9. ISO                 blfs.sh iso
+3. Firmware + dracut   blfs.sh kernel                  linux-firmware, dracut
+4. Initramfs           blfs.sh initramfs               /boot/initramfs-<kver>.img
+5. 32-bit runtime      blfs.sh multilib                optional
+6. NVIDIA driver       blfs.sh drivers                 optional
+7. Xorg + GTK3         blfs.sh x11
+8. XFCE + LightDM      blfs.sh desktop
+9. Applications        blfs.sh extras
+10. Calamares          blfs.sh installer
+11. ISO                blfs.sh iso
 ```
 
-Step 5 is the one people skip. XFCE, Firefox and Calamares link against
+The kernel is the newest stable release from kernel.org (`KERNEL=7.3.8` at the
+time of writing). `KERNEL=7.4.0` is accepted and shortened to `7.4`, the name
+kernel.org uses for the first release of a series, and `KERNEL=7.4-rc6` builds
+the current mainline snapshot. `linux-firmware` gives the kernel its Wi-Fi,
+Bluetooth, GPU and audio blobs; `dracut` writes the initramfs the bootloader
+loads, needed for LUKS, LVM and Btrfs root filesystems.
+
+Step 7 is the one people skip. XFCE, Firefox and Calamares link against
 libraries the LFS base lacks: `glib-2.0`, `gtk+-3.0`, `x11`, `xrandr`,
 `dbus-1`, `libnotify`. `manifest/x11.conf` builds that stack: Xorg and its
 libraries, the input stack (`libinput`, `libevdev`, `mtdev`) and the GTK3 chain
@@ -76,6 +85,8 @@ Run from the `blfs-scripts` directory.
 | `./blfs.sh check` | verify desktop prerequisites in the target |
 | `./blfs.sh base [stage]` | run one LFS base stage (default `2`) |
 | `./blfs.sh ports` | write PKGBUILDs from `manifest/*.conf` |
+| `./blfs.sh kernel` | install `linux-firmware` and `dracut` |
+| `./blfs.sh initramfs` | build `/boot/initramfs-<kver>.img` with dracut |
 | `./blfs.sh multilib` | build the 32-bit runtime |
 | `./blfs.sh drivers` | build NVIDIA and `lib32-nvidia-utils` |
 | `./blfs.sh x11` | Xorg, the input stack and the GTK3 libraries |
@@ -97,6 +108,8 @@ cd blfs-scripts
 ./blfs.sh ports
 sudo LFS=/mnt/lfs ./blfs.sh base 2
 sudo ./blfs.sh base kernel
+sudo ./blfs.sh kernel
+sudo ./blfs.sh initramfs
 ./blfs.sh check
 sudo ./blfs.sh x11
 sudo ./blfs.sh desktop
@@ -190,7 +203,7 @@ core and goodies), `manifest/lib32.conf` (32-bit libraries),
 `manifest/blfs.conf` (build groups).
 `manifest/blfs.conf` has three columns: `group|package-or-manifest|where`,
 where `where` is `pkgs` or `manifest:<file>`. Groups run in this order:
-`multilib`, `drivers`, `x11`, `desktop`, `extras`, `installer`. A group may use what
+`kernel`, `multilib`, `drivers`, `x11`, `desktop`, `extras`, `installer`. A group may use what
 the group before it installed. Add one line to add a package; never reorder
 lines inside a group, because that order is the build order.
 

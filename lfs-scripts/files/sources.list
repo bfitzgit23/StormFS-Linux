@@ -77,7 +77,7 @@ a8e113e040d57a523684e141970eea7a  libidn2-2.3.8.tar.gz  https://ftpmirror.gnu.or
 5dc0179c81be7a3082b43030ecfdebd4  libxslt-1.1.43.tar.xz  https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.43.tar.xz
 ceb3dc248cb2f49a40904b93cb91db1b  Linux-PAM-1.5.2-docs.tar.xz  https://github.com/linux-pam/linux-pam/releases/download/v1.5.2/Linux-PAM-1.5.2-docs.tar.xz
 895e8adfa14af334f679bbeb28503f66  Linux-PAM-1.5.2.tar.xz  https://github.com/linux-pam/linux-pam/releases/download/v1.5.2/Linux-PAM-1.5.2.tar.xz
-1b51eab245496f23a008bb77edaa5d38  linux-7.3.6.tar.xz  https://www.kernel.org/pub/linux/kernel/v7.x/linux-7.3.6.tar.xz
+937383166d1cec3eddd31ceb559291f1  linux-7.3.8.tar.xz  https://www.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz
 c7e92491e736fcf5916315103cc188c8  lz4-1.11.1.tar.gz  https://github.com/lz4/lz4/releases/download/v1.11.1/lz4-1.11.1.tar.gz
 39d3f3f9c55c87b1e5d6888e1420f4b5  lzo-2.10.tar.gz  http://www.oberhumer.com/opensource/lzo/download/lzo-2.10.tar.gz
 8051eef7239b2f187791f2ab0034d6b7  m4-1.4.21.tar.xz  https://ftpmirror.gnu.org/m4/m4-1.4.21.tar.xz

@@ -24,10 +24,27 @@ SOURCES=$LFS/sources
 STEPS=$HERE/steps
 SRC_LIST=$HERE/files/sources.list
 
-# Kernel to build.  There is no 7.4.0 release: the newest v7.x tarball on
-# kernel.org is 7.3.8, so that is the default.
+# Kernel to build.
+#
+# The default is the newest stable release on kernel.org.  A first release in
+# a series is named "7.4", never "7.4.0", so KERNEL=7.4.0 is shortened to 7.4
+# and downloads the same tarball.  Release candidates live in v7.x/testing:
+# KERNEL=7.4-rc6 builds the current mainline snapshot.
+#
+# At the time of writing 7.4.0 does not exist: 7.4-rc6 is mainline and 7.3.8 is
+# the newest stable, so 7.3.8 stays the default until 7.4 is released.
 KERNEL=${KERNEL:-7.3.8}
-KERNEL_URL="https://www.kernel.org/pub/linux/kernel/v7.x/linux-$KERNEL.tar.xz"
+case $KERNEL in
+	[0-9]*.[0-9]*.0) KERNEL=${KERNEL%.0} ;;
+esac
+case $KERNEL in
+	*-rc*)
+		KERNEL_URL="https://www.kernel.org/pub/linux/kernel/v${KERNEL%%.*}.x/testing/linux-$KERNEL.tar.xz"
+		;;
+	*)
+		KERNEL_URL="https://www.kernel.org/pub/linux/kernel/v${KERNEL%%.*}.x/linux-$KERNEL.tar.xz"
+		;;
+esac
 
 export LFS
 export LFS_TGT=x86_64-lfs-linux-gnu
@@ -216,6 +233,13 @@ _kernel() {
 	_chroot "cd /sources/$dir && make defconfig && make && make modules_install && \
 		cp -v arch/x86/boot/bzImage /boot/vmlinuz-$KERNEL && \
 		cp -v System.map /boot/System.map-$KERNEL && cp -v .config /boot/config-$KERNEL"
+	# Build the initramfs when dracut is already in the target.  It is not in a
+	# bare base system, so this is skipped there; run "blfs.sh kernel" and then
+	# "blfs.sh initramfs" after the base build.
+	if [ -x "$LFS/usr/lib/stormfs/initramfs.sh" ]; then
+		echo "==> initramfs"
+		_chroot "/usr/lib/stormfs/initramfs.sh" || echo "initramfs failed; run 'blfs.sh initramfs' later"
+	fi
 	_umountfs
 	echo "kernel $KERNEL installed in $LFS/boot"
 }

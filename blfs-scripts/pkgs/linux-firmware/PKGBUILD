@@ -1,0 +1,54 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# Firmware blobs for the Linux kernel: Wi-Fi, Bluetooth, GPU, Ethernet, audio.
+#
+# The kernel loads these from /usr/lib/firmware at boot and on device probe.
+# Without them a laptop has no Wi-Fi and a Radeon card has no working modeset,
+# even when the driver is built in.  The package installs upstream's tree as it
+# ships, because the kernel's MODULE_FIRMWARE() names must match the file paths
+# exactly; do not move files around in package().
+#
+# Upstream publishes no checksum file, only a detached GPG signature.  The hash
+# below is from the downloaded tarball (680,349,928 bytes), so re-run
+# "updpkgsums" after every version bump.
+#
+# Size: about 1.5 GiB installed.  This is the largest package in the tree.
+
+pkgname=linux-firmware
+pkgver=20261124
+pkgrel=1
+pkgdesc="Firmware files for Linux device drivers (Wi-Fi, Bluetooth, GPU, audio)"
+arch=('x86_64')
+url="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git"
+license=('custom')
+depends=()
+provides=('linux-firmware-git' 'linux-firmware-any')
+conflicts=('linux-firmware-git')
+options=('!strip' '!debug')
+source=("https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-$pkgver.tar.xz")
+sha256sums=('2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54')
+
+package() {
+	cd "$srcdir/linux-firmware-$pkgver"
+
+	# The whole tree, paths unchanged.  Symlinks are part of the interface:
+	# several drivers ask for a versioned name that points at the newest blob.
+	install -d "$pkgdir/usr/lib/firmware"
+	cp -a . "$pkgdir/usr/lib/firmware/"
+
+	# Upstream licence and the file that says which firmware belongs to which
+	# driver.  Keep them out of /usr/lib/firmware so they cannot be mistaken
+	# for a blob.
+	install -d "$pkgdir/usr/share/licenses/linux-firmware"
+	for f in LICEN[CS]E* WHENCE README.md; do
+		[ -e "$f" ] || continue
+		mv "$pkgdir/usr/lib/firmware/$f" "$pkgdir/usr/share/licenses/linux-firmware/" 2>/dev/null || true
+	done
+
+	# Drop the build helpers; they are for people regenerating the tree.
+	rm -rf "$pkgdir/usr/lib/firmware/.git" \
+	       "$pkgdir/usr/lib/firmware/copy-firmware.sh" \
+	       "$pkgdir/usr/lib/firmware/filter-*.sh" \
+	       "$pkgdir/usr/lib/firmware/dedup-firmware.sh" \
+	       "$pkgdir/usr/lib/firmware/Makefile"
+}

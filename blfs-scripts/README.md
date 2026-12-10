@@ -28,6 +28,11 @@ sudo ./blfs-scripts/blfs.sh host --install
 # 2. the LFS base (same stages as lfs-scripts).  For a multilib system:
 LFS_MULTILIB=1 sudo -E ./blfs-scripts/blfs.sh base 2
 
+# 2b. kernel support: firmware blobs, then the initramfs
+sudo ./blfs-scripts/blfs.sh base kernel
+sudo ./blfs-scripts/blfs.sh kernel
+sudo ./blfs-scripts/blfs.sh initramfs
+
 # 3. write the PKGBUILDs from the manifests
 ./blfs-scripts/blfs.sh ports
 
@@ -176,6 +181,25 @@ Three steps are not stock Calamares modules, so they are the stock
 `calamares/install-preset.sh <rootfs>` copies the tree to
 `<rootfs>/etc/calamares` and is idempotent.
 
+## Kernel, firmware and initramfs
+
+The kernel is the newest stable release on kernel.org. `KERNEL=7.4.0` is
+shortened to `7.4` (kernel.org never names the first release `7.4.0`), and
+`KERNEL=7.4-rc6` builds the mainline release candidate. The `kernel` group adds
+`linux-firmware` (about 1.5 GiB installed) and `dracut`; `blfs.sh initramfs`
+then writes `/boot/initramfs-<kver>.img`, which the bootloader needs for LUKS,
+LVM and Btrfs roots. Calamares runs the same step before it writes `grub.cfg`.
+
+## Package versions
+
+`manifest/x11.conf`, `manifest/xfce.conf` and `manifest/lib32.conf` are pinned to
+the newest stable release of each package; every URL returned 200 on
+2026-12-10 and every sha256 was taken from the downloaded tarball.
+
+The LFS base is different: `lfs-scripts/files/sources.list` keeps the versions
+of the LFS book, because the patches in `lfs-scripts/steps/` are written against
+them. Changing a version there means checking its patch too.
+
 ## Before you start the desktop group
 
 The XFCE packages need Xorg, GTK3, D-Bus and fonts. The `x11` group builds them
@@ -198,3 +222,8 @@ See `docs/BLFS-PACMAN.md` for the order and the commands.
   running installer.
 * 32-bit packages need a multilib gcc from the base build; that path is
   untested.
+* `linux-firmware` (680 MB download, about 1.5 GiB installed) and `dracut` were
+  written from the upstream layout but never built. dracut's `make install` and
+  its `configure` script have not run here.
+* No initramfs was generated: `blfs.sh initramfs` and the Calamares step are
+  untested against a real kernel.
