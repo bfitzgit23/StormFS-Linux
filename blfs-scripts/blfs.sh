@@ -144,7 +144,6 @@ build_group() {
 cmd_ports() {
 	gen_manifest "$MANIFEST/x11.conf"
 	gen_manifest "$MANIFEST/xfce.conf"
-	gen_manifest "$MANIFEST/qt6.conf"
 	gen_manifest "$MANIFEST/slfs.conf"
 	gen_manifest "$MANIFEST/lib32.conf"
 	# A dependency that a later group builds would fail at install time, so

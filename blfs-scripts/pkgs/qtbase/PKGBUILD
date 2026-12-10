@@ -1,0 +1,60 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# qtbase: Qt6 Core, Gui, Widgets and Network.
+#
+# Built from the qtbase submodule, not the 424 MB qt-everywhere tree, because
+# that is all PrismLauncher and the other Qt6 tools here use.  Qt's own
+# configure script is called with explicit switches so the result does not
+# depend on what happens to be installed on the build machine:
+#
+#   -no-opengl      no Mesa and no libglvnd in this system, so OpenGL,
+#                   OpenGL ES and QtOpenGLWidgets are built out instead of
+#                   being detected.  Nothing here renders with GL.
+#   -openssl-linked the LFS base builds openssl, so Qt links it and QtNetwork
+#                   has HTTPS.  Configure stops with an error if it is gone,
+#                   instead of silently building a Qt without TLS.
+#   -system-sqlite  the LFS base builds sqlite; use it, not the bundled copy.
+#   -dbus-linked    dbus comes from the x11 group; link it for QtDBus.
+#   -nomake examples -nomake tests keep the tree small.
+#   -no-rpath -no-sbom -syslog follow BLFS: no install-time rpath, no SBOM
+#                   file, and Qt warnings go to syslog.
+#
+# The version and checksum come from download.qt.io; bump both together.
+# Full Qt6 is 14 SBU and 60 GB of disk; this recipe is one module.
+
+pkgname=qtbase
+pkgver=6.12.1
+pkgrel=1
+pkgdesc="Qt6 Core, Gui, Widgets and Network (qtbase module)"
+arch=('x86_64')
+url="https://www.qt.io"
+license=('LGPL3' 'GPL3' 'custom')
+depends=('glibc' 'gcc' 'zlib' 'libX11' 'libxcb' 'xcb-util' 'xcb-util-image'
+         'xcb-util-keysyms' 'xcb-util-renderutil' 'xcb-util-wm' 'xcb-util-cursor'
+         'libxkbcommon' 'fontconfig' 'freetype' 'harfbuzz' 'libpng' 'glib'
+         'dbus' 'openssl' 'sqlite')
+makedepends=('cmake' 'ninja' 'python' 'perl')
+options=('!strip')
+source=("https://download.qt.io/archive/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz")
+sha256sums=('cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53')
+
+build() {
+	cd "$srcdir/qtbase-everywhere-src-$pkgver"
+	./configure -prefix /usr              \
+		-sysconfdir /etc/xdg          \
+		-dbus-linked                  \
+		-openssl-linked               \
+		-system-sqlite                \
+		-no-opengl                    \
+		-nomake examples              \
+		-nomake tests                 \
+		-no-rpath                     \
+		-no-sbom                      \
+		-syslog
+	ninja
+}
+
+package() {
+	cd "$srcdir/qtbase-everywhere-src-$pkgver"
+	DESTDIR="$pkgdir" ninja install
+}

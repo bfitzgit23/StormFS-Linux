@@ -77,6 +77,28 @@ and `/etc/machine-id`, and the package ships `/etc/rc.d/init.d/dbus` with
 family GTK and XFCE pick by default). Without them every label in a GTK window
 is an empty box.
 
+### Qt6 base
+
+`pkgs/qtbase` is hand-written, not generated: Qt's own `configure` script takes
+the feature switches, and the generated template only knows cmake. The recipe
+builds the qtbase submodule (Core, Gui, Widgets, Network), not the 424 MB
+qt-everywhere tree.
+
+Two features are set explicitly so configure does not decide them by
+accident:
+
+- **OpenGL is off** (`-no-opengl`). This system has no Mesa and no libglvnd,
+  and nothing here renders with GL. Adding Mesa means Mesa, libglvnd and, for
+  the X11 path, more X libraries; that is a separate job.
+- **OpenSSL is linked** (`-openssl-linked`). The LFS base builds openssl, so
+  QtNetwork gets HTTPS. If openssl were missing, configure now stops with an
+error instead of quietly building a Qt without TLS.
+
+`-system-sqlite` and `-dbus-linked` work the same way: both libraries come
+from the base system and the x11 group, and Qt uses them instead of a bundled
+copy or a silent fallback. To get Qt with OpenGL later, add Mesa and libglvnd
+and drop `-no-opengl`.
+
 ### Supplemental Linux From Scratch
 
 Step 10 builds the Supplemental LFS book
@@ -258,7 +280,7 @@ stays valid.
 | Manifest | Contents |
 |---|---|
 Manifests: `manifest/x11.conf` (Xorg and GTK3), `manifest/xfce.conf` (XFCE 4.20
-core and goodies), `manifest/qt6.conf` (Qt6 base), `manifest/slfs.conf`
+core and goodies), `manifest/slfs.conf`
 (Supplemental LFS), `manifest/lib32.conf` (32-bit libraries),
 `manifest/blfs.conf` (build groups).
 The `depends` column is used, not just documentation. `group_members` sorts
