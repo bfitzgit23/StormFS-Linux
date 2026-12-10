@@ -51,7 +51,8 @@ Each step needs the one above it.
 7. Xorg + GTK3         blfs.sh x11
 8. XFCE + LightDM      blfs.sh desktop
 9. Applications        blfs.sh extras
-10. Supplemental LFS   blfs.sh slfs
+10. Qt6 base           blfs.sh qt6
+11. Supplemental LFS   blfs.sh slfs
 11. Calamares          blfs.sh installer
 12. ISO                blfs.sh iso
 ```
@@ -88,6 +89,12 @@ The book publishes no checksums, so every `sha256` in that manifest was
 computed here from the downloaded upstream file. Patches are listed in the
 ninth field as `url,sha256` pairs; `lib/ports.sh` writes them into `source=()`
 and applies each one with `patch -Np1` in `prepare()`.
+
+The `depends` column was filled from each page's own dependency list. Only
+names this build produces are kept; a dependency on a BLFS package that is not
+here (ICU, Mesa, FFmpeg) is left out, because the base system or an earlier
+group does not provide it either and pacman would stop on it. Optional
+dependencies are ignored.
 
 Three toolchains come first in the group. Each is a prebuilt image, because
 the compilers cannot bootstrap themselves from source alone:
@@ -139,6 +146,7 @@ Run from the `blfs-scripts` directory.
 | `./blfs.sh x11` | Xorg, the input stack and the GTK3 libraries |
 | `./blfs.sh desktop` | XFCE 4.20 + goodies + LightDM |
 | `./blfs.sh extras` | the application set |
+| `./blfs.sh qt6` | Qt6 base: Core, Gui, Widgets and Network |
 | `./blfs.sh slfs` | the Supplemental Linux From Scratch set |
 | `./blfs.sh installer` | Calamares + install the preset |
 | `./blfs.sh iso [file.iso]` | build the hybrid ISO |
@@ -248,8 +256,9 @@ stays valid.
 | Manifest | Contents |
 |---|---|
 Manifests: `manifest/x11.conf` (Xorg and GTK3), `manifest/xfce.conf` (XFCE 4.20
-core and goodies), `manifest/slfs.conf` (Supplemental LFS), `manifest/lib32.conf`
-(32-bit libraries), `manifest/blfs.conf` (build groups).
+core and goodies), `manifest/qt6.conf` (Qt6 base), `manifest/slfs.conf`
+(Supplemental LFS), `manifest/lib32.conf` (32-bit libraries),
+`manifest/blfs.conf` (build groups).
 The `depends` column is used, not just documentation. `group_members` sorts
 each manifest by it, so a line added in the wrong place still builds after
 what it needs; a dependency the manifest does not list is taken as provided by
@@ -261,7 +270,8 @@ order for one group.
 
 `manifest/blfs.conf` has three columns: `group|package-or-manifest|where`,
 where `where` is `pkgs` or `manifest:<file>`. Groups run in this order:
-`kernel`, `multilib`, `drivers`, `x11`, `desktop`, `extras`, `slfs`, `installer`. A group may use what
+`kernel`, `multilib`, `drivers`, `x11`, `desktop`, `extras`, `qt6`, `slfs`,
+`installer`. A group may use what
 the group before it installed. Add one line to add a package; never reorder
 lines inside a group, because that order is the build order.
 

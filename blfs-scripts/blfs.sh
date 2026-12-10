@@ -12,6 +12,7 @@
 #   x11       Xorg, the input stack and the GTK3 libraries
 #   desktop   XFCE 4.20 with the full goodies set, and LightDM
 #   extras    Firefox, Chromium, LibreOffice, Wine, VirtualBox, and friends
+#   qt6       Qt6 base libraries (manifest/qt6.conf)
 #   slfs      the Supplemental LFS package set (manifest/slfs.conf)
 #   installer Calamares with the StormFS preset
 #   iso       a hybrid BIOS+UEFI ISO of the finished system
@@ -34,6 +35,7 @@
 #   ./blfs.sh x11             build Xorg and the GTK3 stack
 #   ./blfs.sh desktop         build XFCE and LightDM
 #   ./blfs.sh extras          build the application set
+#   ./blfs.sh qt6             build the Qt6 base libraries
 #   ./blfs.sh slfs            build the Supplemental LFS set
 #   ./blfs.sh installer       build Calamares and install the preset
 #   ./blfs.sh iso [file.iso]  build the ISO
@@ -53,7 +55,7 @@ export BLFS_SCRIPTS_DIR
 
 LFS_SCRIPTS=$(cd "$HERE/../lfs-scripts" 2>/dev/null && pwd)
 MULTILIB=${MULTILIB:-0}
-GROUPS="kernel multilib drivers x11 desktop extras slfs installer"
+GROUPS="kernel multilib drivers x11 desktop extras qt6 slfs installer"
 PREREQ_MODULES="glib-2.0 gtk+-3.0 x11 xrandr dbus-1 libnotify"
 
 usage() {
@@ -77,6 +79,7 @@ usage: $0 [command] [args]
   x11              build Xorg, the input stack and GTK3
   desktop          build XFCE 4.20 + goodies + LightDM
   extras           build the application set
+  qt6              build the Qt6 base libraries
   slfs             build the Supplemental LFS set (the whole SLFS book)
   installer        build Calamares and install the StormFS preset
   iso [file.iso]   build the hybrid BIOS/UEFI ISO
@@ -141,6 +144,7 @@ build_group() {
 cmd_ports() {
 	gen_manifest "$MANIFEST/x11.conf"
 	gen_manifest "$MANIFEST/xfce.conf"
+	gen_manifest "$MANIFEST/qt6.conf"
 	gen_manifest "$MANIFEST/slfs.conf"
 	gen_manifest "$MANIFEST/lib32.conf"
 	# A dependency that a later group builds would fail at install time, so
@@ -263,6 +267,7 @@ menu() {
 			x11      "build Xorg and GTK3" \
 			desktop  "build XFCE + LightDM" \
 			extras   "build the applications" \
+			qt6      "build Qt6 base" \
 			slfs     "build the Supplemental LFS set" \
 			installer "build Calamares + preset" \
 			iso      "build the ISO" \
@@ -281,6 +286,7 @@ menu() {
 			x11)       cmd_check; build_group x11 ;;
 			desktop)   cmd_check; build_group desktop ;;
 			extras)    build_group extras ;;
+			qt6)       build_group qt6 ;;
 			slfs)      build_group slfs ;;
 			installer) cmd_installer ;;
 			iso)       cmd_iso "$(tui_input 'ISO path' "$ISO_DIR/stormfs-$(date +%Y%m%d).iso")" ;;
@@ -310,6 +316,7 @@ case ${1:-} in
 	x11)       build_group x11 ;;
 	desktop)   build_group desktop ;;
 	extras)    build_group extras ;;
+	qt6)       build_group qt6 ;;
 	slfs)      build_group slfs ;;
 	installer) cmd_installer ;;
 	iso)       shift; cmd_iso "$@" ;;

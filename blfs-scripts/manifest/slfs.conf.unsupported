@@ -6,7 +6,6 @@ Mupen64Plus Components	emu/m64plus-components	several components from git, not o
 PCSX-Redux-4ad775	emu/pcsx-redux	git clone only
 s4-3b1-pc7300-efe55b	emu/s4-3b1-pc7300	git checkout plus ROM images
 XHomer-2-19-24	emu/xhomer	ancient build, needs X11 stubs by hand
-PrismLauncher-11.1.1	gaming/prism-launcher	needs Qt6, which this build does not have
 Anthy-1:0.4-3	general/anthy	Debian source archive, unpacked by hand
 cldr-emoji-annotation-38	general/cldr-emoji-annotation	needs the emoji data patch set by hand
 FluidSynth-2.6.1	general/fluidsynth	three tarballs including a soundfont
