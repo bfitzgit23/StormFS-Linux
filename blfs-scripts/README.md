@@ -227,9 +227,11 @@ The books are in `../docs`:
 
 | Book | Covers |
 |---|---|
+| `docs/lfs-pacman` | the base system, in the layout of Linux From Scratch (w/Pacman) |
+| `docs/blfs-pacman` | this tree, in the same layout: groups, X11, multilib, XFCE, extras, Qt6, SLFS, Calamares, ISO |
 | `docs/blfs-book` | this tree: groups, manifests, multilib, XFCE, Qt6, SLFS, Calamares, ISO |
 | `docs/apt-book` | the dpkg/apt tree: deb format, repository, multilib, groups |
-| `docs/lfs-book` | the base system |
+| `docs/lfs-book` | an older base guide (Emerald, pkgutils, OpenRC) |
 | `docs/openrc-book` | OpenRC services on the same base |
 
 Build one with `make -C ../docs/blfs-book` (needs `python3` and `markdown`).
