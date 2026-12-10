@@ -1,0 +1,50 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# oh-my-bash: themes, plugins and aliases for bash.
+#
+# Upstream has no tagged releases, so this recipe pins one commit.  Bump
+# pkgver and _commit together and re-run "updpkgsums"; a floating branch would
+# make two builds of the same pkgrel differ.
+#
+# Nothing is enabled by default: oh-my-bash changes the prompt and the shell
+# options, so the install script adds a source line to /etc/skel/.bashrc for
+# new users and prints the two lines an existing user should add.
+
+pkgname=oh-my-bash
+pkgver=94c2977
+_commit=94c2977eda06f230aafa9628fcd869123f01896b
+pkgrel=1
+pkgdesc="Bash configuration framework: themes, plugins and aliases"
+arch=('any')
+url="https://github.com/ohmybash/oh-my-bash"
+license=('MIT')
+depends=('bash')
+optdepends=('git: show the branch in the prompt'
+            'fzf: history and directory pickers'
+            'thefuck: correct the previous command')
+options=('!strip')
+install=oh-my-bash.install
+source=("https://github.com/ohmybash/oh-my-bash/archive/$_commit.tar.gz")
+sha256sums=('2d50a7eb5573d3611e9fe46e4c56b27e230cb6941c8fe88f695d71bfefaffff9')
+
+package() {
+	cd "$srcdir/oh-my-bash-$_commit"
+
+	install -d "$pkgdir/usr/share/oh-my-bash"
+	cp -a . "$pkgdir/usr/share/oh-my-bash/"
+	rm -rf "$pkgdir/usr/share/oh-my-bash/.git" \
+	       "$pkgdir/usr/share/oh-my-bash/.github"
+
+	install -d "$pkgdir/usr/share/licenses/$pkgname"
+	[ -f LICENSE.md ] && install -m644 LICENSE.md "$pkgdir/usr/share/licenses/$pkgname/"
+	[ -f LICENSE ] && install -m644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/"
+
+	# The framework reads these paths when OSH is set, so make the default
+	# explicit instead of relying on the user's home directory.
+	install -d "$pkgdir/etc/profile.d"
+	cat > "$pkgdir/etc/profile.d/oh-my-bash.sh" <<'EOF'
+# oh-my-bash lives here. Interactive bash reads it from ~/.bashrc.
+export OSH=/usr/share/oh-my-bash
+EOF
+	chmod 0644 "$pkgdir/etc/profile.d/oh-my-bash.sh"
+}

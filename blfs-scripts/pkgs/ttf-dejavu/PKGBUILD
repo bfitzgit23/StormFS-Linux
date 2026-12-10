@@ -1,0 +1,39 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# DejaVu fonts: the default sans and mono faces of most Linux desktops.
+#
+# DejaVu Sans is what GTK and XFCE pick when a program asks for "Sans" and no
+# other font is configured, and it carries the glyphs the interface needs
+# (arrows, box drawing, symbols).  It sits next to ttf-liberation: two families
+# give fontconfig a serif, a sans and a monospace choice.
+
+pkgname=ttf-dejavu
+pkgver=2.37
+pkgrel=1
+pkgdesc="DejaVu fonts: the default sans, serif and mono families for the desktop"
+arch=('any')
+url="https://dejavu-fonts.github.io/"
+license=('custom:Bitstream Vera' 'public domain')
+depends=('fontconfig')
+provides=('ttf-font' 'ttf-dejavu-extra')
+conflicts=('ttf-dejavu-extra')
+options=('!strip')
+install=ttf-dejavu.install
+source=("https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-$pkgver.tar.bz2")
+sha256sums=('fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7')
+
+package() {
+	cd "$srcdir/dejavu-fonts-ttf-$pkgver"
+
+	install -d "$pkgdir/usr/share/fonts/TTF"
+	# The TTFs live in ttf/ in this release and in the top directory in older
+	# ones; find them instead of guessing.
+	find . -maxdepth 2 -name '*.ttf' -print | while IFS= read -r f; do
+		install -m644 "$f" "$pkgdir/usr/share/fonts/TTF/"
+	done
+
+	install -d "$pkgdir/usr/share/licenses/$pkgname"
+	for f in LICENSE README.md; do
+		[ -f "$f" ] && install -m644 "$f" "$pkgdir/usr/share/licenses/$pkgname/"
+	done
+}

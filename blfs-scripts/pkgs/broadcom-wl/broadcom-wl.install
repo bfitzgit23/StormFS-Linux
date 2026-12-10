@@ -1,0 +1,31 @@
+# Runs inside the target system as root (pacman install script).
+
+_kver() {
+	for d in $(ls -1d /lib/modules/* 2>/dev/null | sort -V -r); do
+		[ -d "$d" ] && { basename "$d"; return 0; }
+	done
+	return 1
+}
+
+_rebuild_index() {
+	kver=$(_kver) || return 0
+	depmod -a "$kver" 2>/dev/null || true
+}
+
+post_install() {
+	_rebuild_index
+	echo "broadcom-wl: installed for kernel $(_kver 2>/dev/null || echo '?')."
+	echo "             Load it with: modprobe wl"
+	echo "             At boot the module list is /etc/modules-load.d/broadcom-wl.conf,"
+	echo "             and /etc/modprobe.d/broadcom-wl.conf keeps b43/brcmfmac away."
+	echo "             Firmware blobs come from the linux-firmware package."
+}
+
+post_upgrade() {
+	_rebuild_index
+}
+
+post_remove() {
+	# Stale module dependencies make the kernel warn on the next boot.
+	_rebuild_index
+}

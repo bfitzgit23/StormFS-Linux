@@ -1,0 +1,37 @@
+# Runs inside the target system as root (pacman install script).
+
+SKEL=/etc/skel/.bashrc
+MARK="# oh-my-bash"
+
+_add_to_skel() {
+	[ -f "$SKEL" ] || : > "$SKEL"
+	grep -qF "$MARK" "$SKEL" 2>/dev/null && return 0
+	cat >> "$SKEL" <<'EOF'
+
+# oh-my-bash
+export OSH=/usr/share/oh-my-bash
+[ -f "$OSH/oh-my-bash.sh" ] && . "$OSH/oh-my-bash.sh"
+EOF
+}
+
+post_install() {
+	_add_to_skel
+	cat <<'EOF'
+oh-my-bash: installed in /usr/share/oh-my-bash.
+            New users get it from /etc/skel/.bashrc.
+            For the current user, add these lines to ~/.bashrc:
+                export OSH=/usr/share/oh-my-bash
+                [ -f "$OSH/oh-my-bash.sh" ] && . "$OSH/oh-my-bash.sh"
+            Themes and plugins: ~/.bashrc sets OSH_THEME and plugins=(...).
+EOF
+}
+
+post_upgrade() {
+	_add_to_skel
+}
+
+post_remove() {
+	if [ -f "$SKEL" ]; then
+		grep -vF "$MARK" "$SKEL" > "$SKEL.tmp" 2>/dev/null && mv "$SKEL.tmp" "$SKEL"
+	fi
+}

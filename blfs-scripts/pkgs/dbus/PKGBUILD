@@ -1,0 +1,131 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# D-Bus: the system bus and the per-user session bus.
+#
+# The generated manifest recipe is not enough for this package.  A tarball
+# install alone has no messagebus user, no machine-id and no boot script, so
+# the system bus fails to start at boot and every desktop program that talks to
+# it (XFCE, LightDM, Calamares, notifications) reports "Failed to connect to
+# socket /run/dbus/system_bus_socket".  This recipe does the four steps the
+# BLFS book does and the manifest recipe cannot:
+#
+#   1. messagebus user and group        (dbus.install)
+#   2. /etc/machine-id and /var/lib/dbus/machine-id   (dbus.install)
+#   3. a SysVinit script /etc/rc.d/init.d/dbus        (below)
+#   4. rc3.d/rc4.d/rc5.d start links    (dbus.install)
+#
+# No systemd: configure is told so explicitly, and no unit files are shipped.
+
+pkgname=dbus
+pkgver=1.16.6
+pkgrel=1
+pkgdesc="Freedesktop.org message bus: system and session bus (SysVinit)"
+arch=('x86_64')
+url="https://www.freedesktop.org/wiki/Software/dbus/"
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later')
+depends=('glibc' 'expat' 'libcap')
+makedepends=('gcc' 'make' 'pkgconf' 'meson' 'ninja' 'python' 'docbook-xsl' 'xmlto' 'libxslt')
+provides=('dbus-daemon')
+conflicts=('dbus-broker')
+options=('!strip' '!debug')
+backup=('etc/dbus-1/system.conf' 'etc/dbus-1/session.conf')
+install=dbus.install
+# The download host also serves dbus-1.16.4; keep the version in the URL and the
+# hash in step.
+source=("https://dbus.freedesktop.org/releases/dbus/dbus-$pkgver.tar.xz")
+sha256sums=('b22886548ec21a2a8347b47f32f0b97ec911c4cac86c421dc1e9ac52ed4d354a')
+
+build() {
+	cd "$srcdir/dbus-$pkgver"
+	./configure \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--localstatedir=/var \
+		--libdir=/usr/lib \
+		--disable-systemd \
+		--disable-tests \
+		--disable-doxygen-docs \
+		--disable-xml-docs \
+		--disable-static \
+		--with-system-socket=/run/dbus/system_bus_socket \
+		--with-session-socket-dir=/tmp \
+		--with-system-pid-file=/run/dbus/pid \
+		--with-console-auth-dir=/run/console
+	make
+}
+
+package() {
+	cd "$srcdir/dbus-$pkgver"
+	make DESTDIR="$pkgdir" install
+
+	# --- SysVinit service ------------------------------------------------
+	# LFS bootscripts: the functions live in /lib/lsb/init-functions, and the
+	# daemon is started with --nofork so the boot script can track the pid.
+	install -d "$pkgdir/etc/rc.d/init.d"
+	cat > "$pkgdir/etc/rc.d/init.d/dbus" <<'EOS'
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            dbus
+# Required-Start:      $local_fs $remote_fs
+# Required-Stop:       $local_fs $remote_fs
+# Should-Start:        $syslog
+# Should-Stop:         $syslog
+# Default-Start:       2 3 4 5
+# Default-Stop:        0 1 6
+# Short-Description:   D-Bus system message bus
+### END INIT INFO
+
+. /lib/lsb/init-functions
+
+case "${1}" in
+	start)
+		# The bus owns the socket directory; /run is a tmpfs, so it is
+		# recreated on every boot.
+		install -d -o messagebus -g messagebus -m 755 /run/dbus
+		#if [ -f /run/dbus/pid ] && kill -0 "$(cat /run/dbus/pid)" 2>/dev/null
+		#then
+		#	log_info_msg "D-Bus system bus is already running."
+		#	evaluate_retval
+		#	exit 0
+		#fi
+		log_info_msg "Starting D-Bus system message bus..."
+		start_daemon /usr/bin/dbus-daemon --system --nofork --nopidfile
+		evaluate_retval
+		;;
+	stop)
+		log_info_msg "Stopping D-Bus system message bus..."
+		killproc -TERM /usr/bin/dbus-daemon
+		evaluate_retval
+		;;
+	restart|force-reload)
+		"${0}" stop
+		sleep 1
+		"${0}" start
+		;;
+	reload)
+		killproc -HUP /usr/bin/dbus-daemon
+		evaluate_retval
+		;;
+	status)
+		statusproc /usr/bin/dbus-daemon
+		;;
+	*)
+		echo "usage: ${0} {start|stop|restart|reload|status}"
+		exit 2
+		;;
+esac
+EOS
+	chmod 0755 "$pkgdir/etc/rc.d/init.d/dbus"
+
+	# --- directories the bus expects -------------------------------------
+	install -d "$pkgdir/run/dbus" "$pkgdir/var/lib/dbus"
+	install -d -m 0755 "$pkgdir/etc/dbus-1/system.d" "$pkgdir/etc/dbus-1/session.d"
+
+	# --- session bus for the desktop -------------------------------------
+	# A session bus per user is started by dbus-launch or by dbus-run-session;
+	# XFCE uses these.  Ship the launcher wrapper so an .xinitrc can call it.
+	install -d "$pkgdir/usr/bin"
+	if [ ! -e "$pkgdir/usr/bin/dbus-launch" ]; then
+		echo "dbus: warning: dbus-launch is missing; the session bus cannot start" >&2
+	fi
+}

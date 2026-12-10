@@ -1,0 +1,42 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# Liberation fonts: the base font set.
+#
+# Sans, Serif and Mono with the same metrics as Arial, Times New Roman and
+# Courier New.  fontconfig has no fonts of its own, so a desktop with no font
+# package draws empty boxes; this is the smallest set that covers Latin, Greek,
+# Cyrillic and the usual symbols, and it is what most pages are laid out for.
+#
+# The prebuilt TTFs are a GitHub release asset (the source tarball needs
+# fontforge to produce them), so the asset URL carries the file id.
+
+pkgname=ttf-liberation
+pkgver=2.1.5
+pkgrel=1
+pkgdesc="Liberation fonts: metric-compatible with Arial, Times New Roman and Courier"
+arch=('any')
+url="https://github.com/liberationfonts/liberation-fonts"
+license=('OFL-1.1')
+depends=('fontconfig')
+provides=('ttf-font' 'font-liberation')
+conflicts=('ttf-font' 'liberation-fonts')
+options=('!strip')
+install=ttf-liberation.install
+source=("liberation-fonts-ttf-$pkgver.tar.gz::https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz")
+sha256sums=('7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0')
+
+package() {
+	cd "$srcdir/liberation-fonts-ttf-$pkgver"
+
+	install -d "$pkgdir/usr/share/fonts/TTF"
+	for f in *.ttf; do
+		[ -f "$f" ] || continue
+		install -m644 "$f" "$pkgdir/usr/share/fonts/TTF/"
+	done
+
+	install -d "$pkgdir/usr/share/licenses/$pkgname"
+	for f in LICENSE* COPYING*; do
+		[ -f "$f" ] && install -m644 "$f" "$pkgdir/usr/share/licenses/$pkgname/"
+	done
+
+}

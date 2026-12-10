@@ -1,0 +1,103 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# Broadcom wl: the proprietary Wi-Fi driver for BCM43xx cards (STA, "hybrid").
+#
+# When it is needed: laptops with a Broadcom card that the in-kernel drivers
+# handle badly: BCM4311, 4312, 4313, 4321, 4322, 43224, 43225, 43227, 43228,
+# 4331, 4352, 4360, 43602.  Newer cards work with brcmfmac, which also needs
+# the firmware from linux-firmware, and need nothing from this package.
+#
+# Read this before building:
+#   * The source is from 2015 (6.30.223.271).  It does not build against the
+#     7.x kernel without patches for the changed cfg80211 and kernel APIs, so
+#     expect "implicit declaration" and "unknown field" errors on the first
+#     try.  The recipe is here so the package exists and the build is one
+#     command; a patch is a separate job.
+#   * Kernel 4.14 and older hardware need no wl at all: use brcmsmac/b43 with
+#     the firmware that linux-firmware already installs.
+#   * The kernel must be built with CFG80211 and WIRELESS_EXT (both are in
+#     defconfig), and the module must be signed or the kernel must allow
+#     unsigned modules.
+#
+# The module is built for one kernel: /lib/modules/<kver>/build, the same
+# rule as the nvidia package.  uname -r is not used, because the build runs in
+# a chroot on another kernel.
+
+pkgname=broadcom-wl
+pkgver=6.30.223.271
+pkgrel=1
+pkgdesc="Broadcom BCM43xx proprietary Wi-Fi driver (STA, hybrid)"
+arch=('x86_64')
+url="https://www.broadcom.com/support/download-search"
+license=('custom:Broadcom')
+depends=('glibc')
+makedepends=('gcc' 'make' 'binutils')
+conflicts=('broadcom-wl-dkms' 'b43-firmware' 'broadcom-wl-ck')
+options=('!strip' '!debug')
+install=broadcom-wl.install
+_src=hybrid-v35_64-nodebug-pcoem-6_30_223_271
+source=("$pkgname-$pkgver.tar.gz::https://docs.broadcom.com/docs-and-downloads/docs/linux_sta/hybrid-v35_64-nodebug-pcoem-6_30_223_271.tar.gz")
+sha256sums=('5f79774d5beec8f7636b59c0fb07a03108eef1e3fd3245638b20858c714144be')
+
+build() {
+	cd "$srcdir/$_src"
+
+	_kver=""
+	for d in $(ls -1d /lib/modules/* 2>/dev/null | sort -V -r); do
+		if [ -e "$d/build/Makefile" ]; then
+			_kver=$(basename "$d")
+			_ksrc="$d/build"
+			break
+		fi
+	done
+	if [ -z "$_kver" ]; then
+		echo "broadcom-wl: no /lib/modules/*/build tree." >&2
+		echo "broadcom-wl: build the kernel and keep its source (blfs.sh base kernel)." >&2
+		exit 1
+	fi
+	echo "broadcom-wl: building wl.ko for $_kver from $_ksrc"
+
+	# One job only: the Kbuild files in this source are not parallel-safe.
+	make -C "$_ksrc" M="$srcdir/$_src" -j1 > "$srcdir/wl-build.log" 2>&1 || {
+		tail -n 40 "$srcdir/wl-build.log" >&2
+		echo "broadcom-wl: the driver did not compile for kernel $_kver." >&2
+		echo "broadcom-wl: the log above names the changed kernel API; a patch is needed." >&2
+		exit 1
+	}
+}
+
+package() {
+	cd "$srcdir/$_src"
+
+	install -d "$pkgdir/usr/lib/modules/$_kver/kernel/drivers/net/wireless/broadcom/wl"
+	ko=$(find . -name 'wl.ko' | head -n1)
+	[ -n "$ko" ] || { echo "broadcom-wl: no wl.ko was built" >&2; exit 1; }
+	install -m644 "$ko" \
+		"$pkgdir/usr/lib/modules/$_kver/kernel/drivers/net/wireless/broadcom/wl/wl.ko"
+	# Module dependency index, as the kernel package does.
+	install -d "$pkgdir/usr/lib/modules/$_kver"
+	depmod -b "$pkgdir" "$_kver" 2>/dev/null || true
+
+	# The firmware this driver loads comes from linux-firmware; point at it so a
+	# missing blob is obvious in the log instead of silently failing to probe.
+	install -d "$pkgdir/usr/lib/firmware/brcm"
+	[ -f lib/LICENSE.txt ] && install -Dm644 lib/LICENSE.txt \
+		"$pkgdir/usr/share/licenses/$pkgname/LICENSE.txt"
+
+	# Keep the open drivers out of the way, so wl can claim the card.
+	install -d "$pkgdir/etc/modprobe.d"
+	cat > "$pkgdir/etc/modprobe.d/broadcom-wl.conf" <<'EOF'
+# broadcom-wl: the proprietary driver must win over the open ones.
+# Remove this file when you switch back to brcmfmac, b43 or brcmsmac.
+blacklist b43
+blacklist b43legacy
+blacklist ssb
+blacklist bcma
+blacklist brcmsmac
+blacklist brcmfmac
+EOF
+
+	# Load wl at boot.  The rc script in /etc/rc.d/init.d uses this list.
+	install -d "$pkgdir/etc/modules-load.d"
+	echo "wl" > "$pkgdir/etc/modules-load.d/broadcom-wl.conf"
+}

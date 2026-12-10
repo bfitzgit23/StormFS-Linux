@@ -1,0 +1,78 @@
+# Runs inside the target system as root (pacman install script).
+#
+# Three things must exist before the system bus can start, and the tarball
+# installs none of them: the messagebus user, an empty /run/dbus owned by it
+# (recreated at boot by the rc script), and a machine-id.
+
+_create_user() {
+	# 18 is what the distributions use; fall back to a free system id when it
+	# is taken, because pacman must not fail the install over a number.
+	getent group messagebus >/dev/null 2>&1 || \
+		groupadd -g 18 messagebus 2>/dev/null || groupadd -r messagebus
+	getent passwd messagebus >/dev/null 2>&1 || \
+		useradd -r -u 18 -g messagebus -d /run/dbus -s /bin/false \
+			-c "D-Bus system bus" messagebus 2>/dev/null || \
+		useradd -r -g messagebus -d /run/dbus -s /bin/false \
+			-c "D-Bus system bus" messagebus
+	install -d -o messagebus -g messagebus -m 755 /run/dbus
+	install -d -m 755 /var/lib/dbus
+}
+
+_ensure_machine_id() {
+	# One id for the machine.  /etc/machine-id is the modern path; the old
+	# /var/lib/dbus/machine-id is a symlink to it so both readers agree.
+	if [ ! -s /etc/machine-id ]; then
+		if command -v dbus-uuidgen >/dev/null 2>&1; then
+			dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || \
+				dbus-uuidgen > /etc/machine-id
+		else
+			# 32 hex characters, the format dbus expects.
+			od -An -N16 -tx1 /dev/urandom | tr -d ' \n' > /etc/machine-id
+			echo >> /etc/machine-id
+		fi
+		chmod 0444 /etc/machine-id
+	fi
+	install -d -m 755 /var/lib/dbus
+	if [ ! -e /var/lib/dbus/machine-id ]; then
+		ln -sf ../../../etc/machine-id /var/lib/dbus/machine-id
+	fi
+}
+
+_enable_service() {
+	# SysVinit: S22dbus in the multiuser runlevels, K78dbus in the halt ones.
+	for lvl in 2 3 4 5; do
+		install -d /etc/rc.d/rc$lvl.d
+		ln -sf ../init.d/dbus /etc/rc.d/rc$lvl.d/S22dbus
+	done
+	for lvl in 0 1 6; do
+		install -d /etc/rc.d/rc$lvl.d
+		ln -sf ../init.d/dbus /etc/rc.d/rc$lvl.d/K78dbus
+	done
+}
+
+_disable_service() {
+	rm -f /etc/rc.d/rc*.d/[SK]*dbus 2>/dev/null || true
+}
+
+post_install() {
+	_create_user
+	_ensure_machine_id
+	_enable_service
+	cat <<'EOF'
+dbus: system bus ready.
+      user/group : messagebus
+      machine-id : /etc/machine-id
+      service    : /etc/rc.d/init.d/dbus (S22 in runlevels 2 3 4 5)
+      start now  : /etc/rc.d/init.d/dbus start
+EOF
+}
+
+post_upgrade() {
+	_create_user
+	_ensure_machine_id
+	_enable_service
+}
+
+post_remove() {
+	_disable_service
+}

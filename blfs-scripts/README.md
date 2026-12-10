@@ -63,7 +63,7 @@ over ssh and in scripts.
 | `manifest/x11.conf` | Xorg, the input stack and GTK3: version, URL, sha256, depends |
 | `manifest/xfce.conf` | XFCE core 4.20 and goodies: version, URL, sha256, depends |
 | `manifest/lib32.conf` | the 32-bit library set |
-| `pkgs/<name>/PKGBUILD` | hand-written recipes for the non-formulaic packages |
+| `pkgs/<name>/PKGBUILD` | hand-written recipes for the non-formulaic packages (dbus, fonts, NVIDIA, broadcom-wl, apps) |
 | `calamares/` | installer settings, branding, modules, helper scripts |
 | `iso/mkiso.sh` | the ISO builder |
 | `iso/files/` | boot menus and the live `rc.local` that publishes the squashfs |
@@ -227,3 +227,8 @@ See `docs/BLFS-PACMAN.md` for the order and the commands.
   its `configure` script have not run here.
 * No initramfs was generated: `blfs.sh initramfs` and the Calamares step are
   untested against a real kernel.
+* `broadcom-wl` ships the 2015 Broadcom STA source unpatched; it is expected to
+  fail against kernel 7.x until a patch is added. Cards handled by `brcmfmac`
+  need only `linux-firmware`.
+* The dbus recipe follows the BLFS steps (user, machine-id, SysV script), but
+  no boot was run with it.

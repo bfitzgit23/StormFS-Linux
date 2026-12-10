@@ -1,0 +1,19 @@
+# Runs inside the target system as root (pacman install script).
+
+_refresh_cache() {
+	if command -v fc-cache >/dev/null 2>&1; then
+		fc-cache -f >/dev/null 2>&1 || true
+	fi
+}
+
+post_install() {
+	_refresh_cache
+}
+
+post_upgrade() {
+	_refresh_cache
+}
+
+post_remove() {
+	_refresh_cache
+}

@@ -62,6 +62,19 @@ the current mainline snapshot. `linux-firmware` gives the kernel its Wi-Fi,
 Bluetooth, GPU and audio blobs; `dracut` writes the initramfs the bootloader
 loads, needed for LUKS, LVM and Btrfs root filesystems.
 
+### dbus and fonts
+
+`dbus` is a hand-written recipe, not a generated one. The tarball alone leaves
+the system bus unable to start: there is no `messagebus` user, no machine-id,
+and no boot script. `pkgs/dbus` adds all three: `dbus.install` creates the user
+and `/etc/machine-id`, and the package ships `/etc/rc.d/init.d/dbus` with
+`S22dbus` links in runlevels 2, 3, 4 and 5.
+
+`fontconfig` has no fonts of its own. The `x11` group also installs
+`ttf-liberation` (Arial, Times and Courier metrics) and `ttf-dejavu` (the
+family GTK and XFCE pick by default). Without them every label in a GTK window
+is an empty box.
+
 Step 7 is the one people skip. XFCE, Firefox and Calamares link against
 libraries the LFS base lacks: `glib-2.0`, `gtk+-3.0`, `x11`, `xrandr`,
 `dbus-1`, `libnotify`. `manifest/x11.conf` builds that stack: Xorg and its
@@ -88,7 +101,7 @@ Run from the `blfs-scripts` directory.
 | `./blfs.sh kernel` | install `linux-firmware` and `dracut` |
 | `./blfs.sh initramfs` | build `/boot/initramfs-<kver>.img` with dracut |
 | `./blfs.sh multilib` | build the 32-bit runtime |
-| `./blfs.sh drivers` | build NVIDIA and `lib32-nvidia-utils` |
+| `./blfs.sh drivers` | build NVIDIA, `lib32-nvidia-utils` and `broadcom-wl` |
 | `./blfs.sh x11` | Xorg, the input stack and the GTK3 libraries |
 | `./blfs.sh desktop` | XFCE 4.20 + goodies + LightDM |
 | `./blfs.sh extras` | the application set |
