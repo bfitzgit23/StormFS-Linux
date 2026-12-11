@@ -11,8 +11,10 @@ for _p in mpfr gmp mpc; do
     echo "gcc-pass2: no ../$_p-*.tar.* next to the gcc source" >&2
     exit 1
   fi
-  tar -xf "$_t"
+  # As in gcc-pass1: a re-run must not mv into an existing $_p.
   _d=$(tar -tf "$_t" | head -n1 | cut -d/ -f1)
+  rm -rf "$_d" "$_p"
+  tar -xf "$_t"
   [ -n "$_d" ] && mv -v "$_d" "$_p"
 done
 case $(uname -m) in
