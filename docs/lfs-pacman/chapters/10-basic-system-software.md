@@ -9,7 +9,7 @@ In this tree the whole chapter is two files and one command:
 
 | File | Contents |
 |---|---|
-| `steps/chapter08.order` | the 120 packages of book chapter 8, in build order |
+| `steps/chapter08.order` | the 121 packages of book chapter 8, in build order |
 | `steps/chapter09.order` | `udev` and `lfs-bootscripts` |
 | `bootstrap.sh 2` | the driver that runs both lists |
 
@@ -126,7 +126,7 @@ The stage does five things, in this order:
    tool with a `steps/chapter07/<name>.sh` script runs that script; a tool
    without one is built as a PKGBUILD, because pacman is installed earlier in
    that chapter.
-4. `_install_pkgs steps/chapter08.order` builds and installs all 120 packages
+4. `_install_pkgs steps/chapter08.order` builds and installs all 121 packages
    of chapter 8 in the chroot.
 5. `_install_pkgs steps/chapter09.order` adds `udev` and `lfs-bootscripts`.
 

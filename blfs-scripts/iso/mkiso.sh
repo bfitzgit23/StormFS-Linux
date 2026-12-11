@@ -384,7 +384,8 @@ do_initramfs() {
 		MODE=vendor
 		say "initramfs: no dracut in the rootfs, using the venom mkinitramfs fallback"
 		for f in mkinitramfs init.in; do
-			[ -s "$TMP/$f" ] || curl -fL --retry 3 -o "$TMP/$f" \
+			[ -s "$TMP/$f" ] || wget -c --tries=3 --waitretry=5 \
+				--connect-timeout=30 --read-timeout=60 -O "$TMP/$f" \
 				"https://raw.githubusercontent.com/venomlinux/mkinitramfs/master/$f" ||
 				die "cannot fetch $f"
 		done
@@ -471,7 +472,8 @@ EOF
 do_syslinux() {
 	if [ ! -d "$TMP/syslinux-$SYSLINUX_VER" ]; then
 		[ -s "$TMP/syslinux-$SYSLINUX_VER.tar.xz" ] ||
-			curl -fL --retry 3 -o "$TMP/syslinux-$SYSLINUX_VER.tar.xz" "$SYSLINUX_URL" ||
+			wget -c --tries=3 --waitretry=5 --connect-timeout=30 --read-timeout=60 \
+				-O "$TMP/syslinux-$SYSLINUX_VER.tar.xz" "$SYSLINUX_URL" ||
 			die "cannot download syslinux $SYSLINUX_VER"
 		say "syslinux archive sha256: $(sha256sum "$TMP/syslinux-$SYSLINUX_VER.tar.xz" | cut -d' ' -f1)" >&2
 		tar -xf "$TMP/syslinux-$SYSLINUX_VER.tar.xz" -C "$TMP" ||

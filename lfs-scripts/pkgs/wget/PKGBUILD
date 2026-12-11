@@ -1,0 +1,54 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# wget - non-interactive download of files from the web.
+#
+# Why it is here and not in the BLFS tree: the book leaves wget to BLFS, but
+# the base system needs a downloader of its own.  /etc/makepkg.conf points
+# DLAGENTS at /usr/bin/wget, because curl fails on some links, and stage 2
+# runs makepkg inside the target.  Without this package makepkg would find no
+# /usr/bin/wget at all, so the package is built in chapter 8, right after curl.
+#
+# Not verified: this recipe has never been built.  The configure line is the
+# book's, the OpenSSL 4 edit is the book's, and the hashes below were computed
+# from the file at ftp.gnu.org on 2026-12-11.
+
+pkgname="wget"
+pkgver="1.25.0"
+pkgrel="1"
+pkgdesc="A network utility to retrieve files from the web"
+arch=('x86_64')
+url="https://www.gnu.org/software/wget/"
+license=('GPLv3')
+groups=('core')
+depends=('glibc'
+         'make-ca'
+         'libidn2'
+         'libpsl'
+         'openssl'
+         'zlib')
+makedepends=('gcc'
+             'make'
+             'pkgconf')
+source=('https://ftp.gnu.org/gnu/wget/wget-1.25.0.tar.gz')
+md5sums=('c70ba58b36f944e8ba1d655ace552881')
+sha256sums=('766e48423e79359ea31e41db9e5c289675947a7fcf2efdcedb726ac9d0da3784')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  # OpenSSL 4 removed the SSL3 method.  This is the book's edit: guard the
+  # line that asks for it, so the build does not fail on openssl-4.1.0.
+  NEW_LINE='#if !defined OPENSSL_NO_SSL3_METHOD '
+  NEW_LINE+='&& OPENSSL_VERSION_NUMBER < 0x40000000L'
+  sed -i "/SSL3/c $NEW_LINE" src/openssl.c
+  unset NEW_LINE
+
+  ./configure --prefix=/usr      \
+              --sysconfdir=/etc  \
+              --with-ssl=openssl
+  make
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}

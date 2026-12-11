@@ -14,6 +14,7 @@ d7451ac748c319e6e1bc30e9ec63956c  coreutils-9.12.tar.xz  https://ftpmirror.gnu.o
 e8ea2b86de774fc09fdd0f2829680b19  cracklib-2.10.3.tar.xz  https://github.com/cracklib/cracklib/releases/download/v2.10.3/cracklib-2.10.3.tar.xz
 f27804022dbf2682a7f7c353317f9a53  cracklib-words-2.10.3.xz  https://github.com/cracklib/cracklib/releases/download/v2.10.3/cracklib-words-2.10.3.xz
 7940975dd510399c4b27831165ab62e0  curl-8.12.1.tar.xz  https://curl.haxx.se/download/curl-8.12.1.tar.xz
+c70ba58b36f944e8ba1d655ace552881  wget-1.25.0.tar.gz  https://ftp.gnu.org/gnu/wget/wget-1.25.0.tar.gz
 b7ed0057777e1aa1bca3348e1aaeedb2  dbus-1.16.4.tar.xz  https://dbus.freedesktop.org/releases/dbus/dbus-1.16.4.tar.xz
 68c5208c58236eba447d7d6d1326b821  dejagnu-1.6.3.tar.gz  https://ftpmirror.gnu.org/dejagnu/dejagnu-1.6.3.tar.gz
 d1b18b20868fb561f77861cd90b05de4  diffutils-3.12.tar.xz  https://ftpmirror.gnu.org/diffutils/diffutils-3.12.tar.xz

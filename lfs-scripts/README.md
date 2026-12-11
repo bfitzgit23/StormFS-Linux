@@ -134,6 +134,17 @@ That prints a path under `/usr/lib/gcc/.../32/` when the build is multilib.
 The 32-bit C library itself is not part of the LFS book: `blfs-scripts` adds
 `pkgs/lib32-glibc` (a second glibc pass into `/usr/lib32`).
 
+## wget in the base
+
+The book leaves `wget` to BLFS, but stage 2 runs `makepkg` inside the target and
+`/etc/makepkg.conf` points `DLAGENTS` at `/usr/bin/wget`, because curl fails on
+some links. So `wget` is built in chapter 8, right after `curl`. Every download
+of this tree uses wget first: the driver on the host, `mkpkg` in the target, and
+the ISO scripts.
+
+Not verified: the `wget` recipe was never built. It follows the book's
+`configure` line, and its hashes were computed from the file at `ftp.gnu.org`.
+
 ## SysVinit, not runit
 
 The original repository used runit and `/etc/sv` service links. This tree

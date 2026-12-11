@@ -118,7 +118,7 @@ The kernel is the one thing the LFS half of the tree builds outside pacman, so
 cd docs/lfs-pacman
 make            # html/book.html and html/index.html
 make chunks     # one HTML page per chapter
-make wget-list  # 139 sources plus the kernel tarball
+make wget-list  # 140 sources plus the kernel tarball
 ```
 
 The `wget-list` target reads `files/sources.list` and adds

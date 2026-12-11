@@ -106,6 +106,7 @@ libunistring
 libidn2
 libpsl
 curl
+wget
 libusb
 gnupg
 gpgme

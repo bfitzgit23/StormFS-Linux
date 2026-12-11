@@ -123,17 +123,20 @@ cat > /etc/makepkg.conf << "EOF"
 #
 #-- The download utilities that makepkg should use to acquire sources
 #  Format: 'protocol::agent'
-DLAGENTS=('file::/usr/bin/curl -qgC - -o %o %u'
-          'ftp::/usr/bin/curl -qgfC - --ftp-pasv --retry 3 --retry-delay 3 -o %o %u'
-          'http::/usr/bin/curl -qgb "" -fLC - --retry 3 --retry-delay 3 -o %o %u'
-          'https::/usr/bin/curl -qgb "" -fLC - --retry 3 --retry-delay 3 -o %o %u'
+# wget, not curl: it is the downloader of the LFS book, and curl fails on
+# some links.  -c resumes a partial file; the timeouts make a dead link fail
+# and makepkg's own retry start again.
+DLAGENTS=('file::/usr/bin/wget -q -c -O %o %u'
+          'ftp::/usr/bin/wget -q -c --passive-ftp --tries=3 --waitretry=5 -O %o %u'
+          'http::/usr/bin/wget -q -c --tries=3 --timeout=30 --waitretry=5 -O %o %u'
+          'https::/usr/bin/wget -q -c --tries=3 --timeout=30 --waitretry=5 -O %o %u'
           'rsync::/usr/bin/rsync --no-motd -z %u %o'
           'scp::/usr/bin/scp -C %u %o')
 
 # Other common tools:
 # /usr/bin/snarf
 # /usr/bin/lftpget -c
-# /usr/bin/wget
+# /usr/bin/curl -qgC - -o
 
 #-- The package required by makepkg to download VCS sources
 #  Format: 'protocol::package'

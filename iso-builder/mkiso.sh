@@ -130,21 +130,24 @@ fi
 # Fetch mkinitramfs if not present
 [ -f work/mkinitramfs ] || {
 	msg "fetching mkinitramfs script..."
-	curl -fLo work/mkinitramfs \
+	wget -c --tries=3 --waitretry=5 --connect-timeout=30 --read-timeout=60 \
+		-O work/mkinitramfs \
 		https://raw.githubusercontent.com/venomlinux/mkinitramfs/master/mkinitramfs
 }
 
 # Fetch init script if not present
 [ -f work/init.in ] || {
 	msg "fetching init script..."
-	curl -fLo work/init.in \
+	wget -c --tries=3 --waitretry=5 --connect-timeout=30 --read-timeout=60 \
+		-O work/init.in \
 		https://raw.githubusercontent.com/venomlinux/mkinitramfs/master/init.in
 }
 
 # Fetch and extract syslinux for BIOS boot
 if [ ! -f work/syslinux-6.03.tar.xz ]; then
 	msg "fetching syslinux sources..."
-	curl -fLo work/syslinux-6.03.tar.xz \
+	wget -c --tries=3 --waitretry=5 --connect-timeout=30 --read-timeout=60 \
+		-O work/syslinux-6.03.tar.xz \
 		https://mirrors.edge.kernel.org/pub/linux/utils/boot/syslinux/syslinux-6.03.tar.xz
 fi
 
