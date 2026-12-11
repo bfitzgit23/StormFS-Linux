@@ -12,7 +12,8 @@
 #   net         check the network, turn Wi-Fi power saving off
 #   sources     download and verify every source of the book
 #   user        create the lfs user and give it the sources (root)
-#   install     automate the base install: layout, user, sources, 1, 2, kernel
+#   install [--archive FILE]  base install; with an archive, restore then
+#               finish chapter 9, the kernel and the system files
 #   1  build the temporary toolchain      (chapters 5 and 6, as lfs)
 #   2  build the base system with pacman  (chapters 7 and 8, root)
 #   3  rebuild the base system            (chapter 8 packages, root)
@@ -115,8 +116,14 @@ _toolchain() {
 			echo "==> $name"
 			_as_lfs "cd '$SOURCES' && { [ -d '$dir' ] || tar -xf '$tar'; }" ||
 				die "$name: unpack as lfs failed"
-			_as_lfs "cd '$SOURCES/$dir' && sh '$step'" ||
-				die "$name: the build step failed"
+			# Keep the output: a failure in the middle of a package scrolls
+			# past, and the last lines say why.
+			_log=$SOURCES/logs/$name.log
+			if ! _as_lfs "mkdir -p '$SOURCES/logs' && cd '$SOURCES/$dir' && sh '$step' > '$_log' 2>&1"; then
+				echo "--- last 20 lines of $name ---" >&2
+				tail -n 20 "$_log" >&2 || true
+				die "$name: the build step failed (log: $_log)"
+			fi
 		done < "$STEPS/$chap.order"
 	done
 	echo
@@ -174,6 +181,21 @@ _base() {
 	_umountfs
 	echo
 	echo "base system build complete"
+}
+
+# ------------------------------------------------------------ chapter 9 ------
+# udev and the SysV bootscripts as packages, then the files they read.  It is
+# the last part of the book, and after a restore it is the only part missing.
+# _seed_target puts steps/ and pkgs/ in /sources, which mkpkg needs.
+_chap9() {
+	need_root "chapter 9"
+	[ -d "$LFS/usr/bin" ] || die "$LFS has no base system yet"
+	_mountfs
+	_seed_target
+	echo "==> chapter 9: udev and the bootscripts"
+	_install_pkgs "$STEPS/chapter09.order"
+	_umountfs
+	_config
 }
 
 _rebuild() {
@@ -297,19 +319,38 @@ _config() {
 # stage needs the one before it, so the first failure stops the run.
 _install() {
 	need_root "the automated install"
+	_archive=
+	while [ $# -gt 0 ]; do
+		case $1 in
+			--archive)
+				_archive=${2:-}
+				[ -n "$_archive" ] || die "--archive needs a file"
+				shift 2
+				;;
+			*) die "unknown argument: $1 (usage: $0 install [--archive FILE])" ;;
+		esac
+	done
 	[ -d "$LFS" ] || die "$LFS does not exist; run the disk stage first"
 	if command -v mountpoint >/dev/null 2>&1; then
 		mountpoint -q "$LFS" || die "$LFS is not mounted; run the disk stage first"
 	elif [ -r /proc/mounts ] && ! grep -q " $LFS " /proc/mounts; then
 		die "$LFS is not mounted; run the disk stage first"
 	fi
-	[ -d "$LFS/usr/bin" ] || sh "$LFS_ROOT/layout.sh"
-	_user
-	_download
-	_toolchain
-	_base
-	_kernel
-	_config
+	if [ -n "$_archive" ]; then
+		# From a stage-4 archive: no toolchain and no base build.  Chapter 9
+		# and the kernel are the parts the archive may not have.
+		_restore "$_archive"
+		_chap9
+		[ -n "$(ls "$LFS"/boot/vmlinuz-* 2>/dev/null | head -n 1)" ] || _kernel
+	else
+		[ -d "$LFS/usr/bin" ] || sh "$LFS_ROOT/layout.sh"
+		_user
+		_download
+		_toolchain
+		_base
+		_kernel
+		_config
+	fi
 	echo
 	# GRUB writes the boot sector and NVRAM, so it asks even here.
 	printf 'install the bootloader and write /etc/fstab now? [y/N] '
@@ -348,6 +389,7 @@ case ${1:-} in
 	k|kernel) _kernel ;;
 	boot|bootloader) shift; _boot "$@" ;;
 	config) shift; _config "$@" ;;
+	9|chap9) shift; _chap9 "$@" ;;
 	restore) shift; _restore "$@" ;;
 	iso) shift; _iso "$@" ;;
 	*)
@@ -363,7 +405,9 @@ usage: $0 <stage>
   net       check the network, turn off Wi-Fi power saving
   sources   download and verify every package of the book
   user      create the lfs user and give it $LFS/sources and $LFS/tools (root)
-  install   automate the install: layout, user, sources, 1, 2, kernel, boot (root)
+  install [--archive f]  layout, user, sources, 1, 2, kernel, boot; or restore f,
+            finish chapter 9, the kernel and the files, then boot (root)
+  9 | chap9  udev, the bootscripts and the system files (root)
   1         build the temporary toolchain      (as lfs; root switches to it)
   2         build the base system with pacman  (root)
   3         rebuild the base system            (root)

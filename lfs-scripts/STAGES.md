@@ -25,6 +25,7 @@ unpacked trees and already-installed packages are skipped (see
 | `3` | root | a finished base | chapter 8 again, rebuilt |
 | `4` | you | a finished base | `lfs-rootfs.tar.xz` |
 | `kernel` | root | sources, a vendored `.config` or the seed file | `/boot/vmlinuz-<version>` |
+| `chap9` | root | a built base | udev, the bootscripts and the system files |
 | `config` | root | a built base | `/etc/inittab`, hostname, hosts, shells, network |
 | `restore` | root | a mounted, empty target and an archive | the unpacked base system |
 | `boot` | root | a built base, a kernel, a mounted ESP for EFI | `/etc/fstab`, `/boot/grub/grub.cfg`, the boot code |
@@ -165,6 +166,20 @@ One command for a mounted, empty target: `layout` (only when `$LFS/usr/bin` is
 missing), `user`, `sources`, `1`, `2`, `kernel`, `config`, then a question
 before `boot --yes`. It stops at the first stage that fails. It does not
 partition a disk, and `n` at the question skips the bootloader.
+
+`install --archive FILE` starts from that archive instead: `restore`, `chap9`,
+`kernel` only when `/boot` has no `vmlinuz-*`, `config`, then the same question
+about GRUB. It does not touch the toolchain or the base build.
+
+## chap9 (the `9` stage)
+
+Downloads nothing and builds two packages: `udev` and `lfs-bootscripts` from
+`steps/chapter09.order`, in the chroot with `mkpkg`, then runs `config`.
+`_seed_target` copies `steps/`, `pkgs/` and `files/` into `/sources/lfs-scripts`
+first, because the archive from stage 4 leaves `sources/` out.
+
+`_base` already ends with this, so it matters after a restore: the base is
+there, but the bootscripts and the files may not be.
 
 ## config
 

@@ -102,7 +102,8 @@ menu() {
 			net       "check the network" \
 			sources   "download and verify the sources" \
 			user      "create the lfs user (root)" \
-			install   "automated install: user, sources, 1, 2, kernel" \
+			install   "automated install, or from an archive (root)" \
+			chap9     "finish chapter 9: bootscripts and files (root)" \
 			stage1    "build the temporary toolchain" \
 			stage2    "build the base system (root)" \
 			stage3    "rebuild the base system (root)" \
@@ -131,9 +132,17 @@ menu() {
 			sources) run sources ;;
 			user)    run user ;;
 			install)
-				if tui_yesno "Run layout, user, sources, toolchain, base system and kernel in one go? This takes hours."; then
+				a=$(tui_input "Archive to restore first (empty = build from sources)" "")
+				if [ -n "$a" ]; then
+					tui_yesno "Restore $a, finish chapter 9, the kernel if it is missing, then ask about GRUB?" &&
+						run install --archive "$a"
+				elif tui_yesno "Run layout, user, sources, toolchain, base system and kernel in one go? This takes hours."; then
 					run install
 				fi
+				;;
+			chap9)
+				tui_yesno "Install udev and the bootscripts, then write /etc/inittab and the other system files?" &&
+					run 9
 				;;
 			stage1)  run 1 ;;
 			stage2)  run 2 ;;

@@ -183,7 +183,8 @@ sudo ./bootstrap.sh install      # or ./lfs.sh install from the menu
 It does not partition a disk: that stays manual, because the device and the
 layout depend on the machine. It writes the system files too, and it asks once
 before it installs GRUB, because that writes the boot sector and NVRAM. Answer
-`n` and it skips the bootloader; run `./bootstrap.sh boot` later.
+`n` and it skips the bootloader; run `./bootstrap.sh boot` later. With
+`--archive` it starts from that archive instead of building.
 
 ### Restoring an archive instead of building
 
@@ -198,6 +199,20 @@ It refuses a target that holds anything other than `sources/` or
 `lost+found/`; `--force` unpacks anyway. `.tar.xz`, `.tar.gz`, `.tar.bz2`,
 `.tar.zst` and `.tar` are understood. After a restore, run `config`, `kernel`
 if the archive has no kernel, then `boot`.
+
+`install` can do that for you, and it is the short path when you already have
+an archive:
+
+```sh
+sudo ./bootstrap.sh install --archive lfs-rootfs.tar.xz
+```
+
+That restores the archive, finishes chapter 9 (`udev` and the bootscripts),
+builds the kernel only when `/boot` has none, writes the system files, then
+asks before it runs GRUB. It skips the toolchain and the base build.
+
+Chapter 9 alone is the `9` stage ("chap9"): udev, the bootscripts and the
+files `config.sh` writes. The menu has the same entry.
 
 `bootstrap.sh iso` runs `../blfs-scripts/iso/mkiso.sh` with `LFS` as the
 rootfs. Without a file name it writes `blfs-scripts/iso/stormfs-YYYYMMDD.iso`.
