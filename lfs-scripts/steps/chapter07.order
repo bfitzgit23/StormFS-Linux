@@ -21,6 +21,7 @@ sqlite
 expat
 pkgconf
 flit-core
+packaging
 wheel
 setuptools
 pip
