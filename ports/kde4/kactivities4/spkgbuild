@@ -31,9 +31,8 @@ build() {
 	# KDeclarative is found, so stop reporting it as a required feature.
 	patch -p1 -i "$SRC/kactivities4-4.13.3-cmake4-optional-qml.patch.manual" || return 1
 
-	export CMAKE_PREFIX_PATH="/opt/qt4:/usr"
-	export PATH="/opt/qt4/bin:$PATH"
-	export QT_QMAKE_EXECUTABLE=/opt/qt4/bin/qmake
+	export CMAKE_PREFIX_PATH="/usr"
+	export QT_QMAKE_EXECUTABLE=/usr/bin/qmake
 	export CFLAGS="${CFLAGS:+$CFLAGS }-std=gnu99"
 	# 4.13.3 probes for C++11 (auto, lambdas, unique_ptr, variadic templates,
 	# initializer lists) before it adds src/service and src/workspace, so a

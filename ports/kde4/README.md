@@ -1,12 +1,12 @@
 # KDE 4.14 ports
 
-This category contains the KDE Software Compilation 4.14 desktop stack. Qt 4
-is installed under `/opt/qt4`; the KDE libraries and applications install under
-`/usr` so they integrate with the rest of the system.
+This category contains the KDE Software Compilation 4.14 desktop stack. Qt 4,
+the KDE libraries and the applications all install under `/usr`, so they
+integrate with the rest of the system.
 
 ## Build order
 
-1. `libical1` (1.0.1, installed under `/opt/libical`)
+1. `libical1` (1.0.1, installed under `/usr/lib/libical1`)
 2. `qt4`
 3. `qjson` (0.8.1, the last Qt 4 release)
 4. `automoc4`
@@ -67,8 +67,7 @@ Both drivers have an optional `kde4` group, after `qt6`:
 ./apt.sh  qt6 && ./apt.sh  kde4
 ```
 
-Qt 4 installs under `/opt/qt4` and everything else under `/usr`, the same as
-the CRUX ports. `nice` — the tree has no other KDE 4 packages, so the group is
+Everything installs under `/usr`, the same as the CRUX ports. `nice` — the tree has no other KDE 4 packages, so the group is
 optional and nothing before it depends on it.
 
 ## Applications
@@ -117,7 +116,7 @@ backend.
 
 `kdepimlibs` retains its required GPGME dependency and builds the KDE 4 PIM
 libraries used by the runtime and workspace. It links the `libical1` port pinned
-at 1.0.1 under `/opt/libical`, because kcalcore/kcal use the libical 1.0 API
+at 1.0.1 under `/usr/lib/libical1`, because kcalcore/kcal use the libical 1.0 API
 (`icalcomponent_as_ical_string_r`, `icaltimetype.is_utc`,
 `icalrecurrencetype_clear`) that libical 3 and later removed. The system
 `libical` package stays at 4.x for everything else.

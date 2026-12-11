@@ -35,9 +35,8 @@ build() {
 
 	# The bundled CMakeLists starts with find_package(KDE4), so FindQt4 needs a
 	# qmake to interrogate; without this it only searches the default PATH.
-	export CMAKE_PREFIX_PATH="/opt/qt4:/usr"
-	export PATH="/opt/qt4/bin:$PATH"
-	export QT_QMAKE_EXECUTABLE=/opt/qt4/bin/qmake
+	export CMAKE_PREFIX_PATH="/usr"
+	export QT_QMAKE_EXECUTABLE=/usr/bin/qmake
 
 	if [ -f CMakeLists.txt ]; then
 		patch -p1 -i "$SRC/kde-wallpapers-4.14.3-cmake-minimum.patch.manual" || return 1

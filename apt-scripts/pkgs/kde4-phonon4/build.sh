@@ -38,9 +38,8 @@ build() {
 	# using the modern property instead.
 	patch -p1 -i "$SRC/phonon-4.10.3-cmp0022.patch.manual" || return 1
 
-	export CMAKE_PREFIX_PATH="/opt/qt4:/usr"
-	export PATH="/opt/qt4/bin:$PATH"
-	export QT_QMAKE_EXECUTABLE=/opt/qt4/bin/qmake
+	export CMAKE_PREFIX_PATH="/usr"
+	export QT_QMAKE_EXECUTABLE=/usr/bin/qmake
 	export CFLAGS="${CFLAGS:+$CFLAGS }-std=gnu99"
 	export CXXFLAGS="${CXXFLAGS:+$CXXFLAGS }-std=gnu++98 -fpermissive -Wno-deprecated-declarations"
 

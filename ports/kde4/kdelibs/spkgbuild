@@ -56,7 +56,7 @@ build() {
 	# Four further AUR patches are shipped but deliberately not applied:
 	#   kdelibs-4.14.3-qt4-qmake.patch.manual drops plain "qmake" from the
 	#     FindQt4 search list for Arch's qmake-qt4 layout; BFSOS installs only
-	#     /opt/qt4/bin/qmake, so applying it makes Qt undetectable.
+	#     /usr/bin/qmake, so applying it makes Qt undetectable.
 	#   kdelibs-4.14.3-archlinux-menu.patch.manual adds an "Arch Linux" menu
 	#     to the XDG layout, which is the wrong branding for BFSOS.
 	#   kdelibs-4.14.3-kde-applications-menu.patch.manual renames the installed
@@ -88,9 +88,8 @@ build() {
 	# WebKit is unavailable.
 	patch -p1 -i "$SRC/kdelibs-4.14.3-no-qtwebkit-probes.patch.manual" || return 1
 
-	export CMAKE_PREFIX_PATH="/opt/qt4:/usr"
-	export PATH="/opt/qt4/bin:$PATH"
-	export QT_QMAKE_EXECUTABLE=/opt/qt4/bin/qmake
+	export CMAKE_PREFIX_PATH="/usr"
+	export QT_QMAKE_EXECUTABLE=/usr/bin/qmake
 	export CFLAGS="${CFLAGS:+$CFLAGS }-std=gnu99"
 	export CXXFLAGS="${CXXFLAGS:+$CXXFLAGS }-std=gnu++98 -fpermissive -Wno-deprecated-declarations"
 
@@ -107,7 +106,7 @@ build() {
 		-DCMAKE_INSTALL_PREFIX=/usr \
 		-DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-		-DQT_QMAKE_EXECUTABLE=/opt/qt4/bin/qmake \
+		-DQT_QMAKE_EXECUTABLE=/usr/bin/qmake \
 		-DKDE4_BUILD_TESTS=OFF \
 		-DKHTML_BUILD_TESTREGRESSION=OFF \
 		-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE \

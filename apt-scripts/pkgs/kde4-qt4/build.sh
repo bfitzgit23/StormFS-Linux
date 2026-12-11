@@ -68,7 +68,7 @@ build() {
 	export LDFLAGS="${LDFLAGS:+$LDFLAGS }-Wl,-rpath-link,$PWD/lib"
 
 	./configure \
-		-prefix /opt/qt4 \
+		-prefix /usr \
 		-sysconfdir /etc/xdg \
 		-opensource \
 		-confirm-license \
@@ -93,13 +93,9 @@ build() {
 	make -j "${JOBS:-1}" || return 1
 	make -j1 INSTALL_ROOT="$PKG" install || return 1
 
-	install -d "$PKG/etc/ld.so.conf.d" "$PKG/etc/profile.d" || return 1
-	printf '%s\n' '/opt/qt4/lib' > "$PKG/etc/ld.so.conf.d/qt4.conf" || return 1
-	cat > "$PKG/etc/profile.d/qt4.sh" <<'EOF' || return 1
-export QT4DIR=/opt/qt4
-export PATH="/opt/qt4/bin:$PATH"
-export CMAKE_PREFIX_PATH="/opt/qt4${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
-EOF
+	# Qt 4 now lives under /usr: the libraries are in the loader's default
+	# path and /usr/bin carries qmake, so no ld.so.conf.d or profile.d drop-in
+	# is needed.  Nothing else in the tree installs /usr/bin/qmake.
 }
 
 build

@@ -37,7 +37,7 @@
 #   ./blfs.sh desktop         build XFCE and LightDM
 #   ./blfs.sh extras          build the application set
 #   ./blfs.sh qt6             build the Qt6 base libraries
-#   ./blfs.sh kde4            build KDE 4.14, Qt 4 under /opt/qt4
+#   ./blfs.sh kde4            build KDE 4.14, all under /usr
 #   ./blfs.sh slfs            build the Supplemental LFS set
 #   ./blfs.sh installer       build Calamares and install the preset
 #   ./blfs.sh iso [file.iso]  build the ISO
@@ -85,7 +85,7 @@ usage: $0 [command] [args]
   desktop          build XFCE 4.20 + goodies + LightDM
   extras           build the application set
   qt6              build the Qt6 base libraries
-  kde4             build KDE 4.14, Qt 4 under /opt/qt4
+  kde4             build KDE 4.14, all under /usr
   slfs             build the Supplemental LFS set (the whole SLFS book)
   installer        build Calamares and install the StormFS preset
   iso [file.iso]   build the hybrid BIOS/UEFI ISO

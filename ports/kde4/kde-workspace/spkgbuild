@@ -80,9 +80,8 @@ build() {
 	# syndication pulls in the same C++11-only Boost headers.
 	patch -p1 -i "$SRC/kde-workspace-4.11.14-rss-cxx11.patch.manual" || return 1
 
-	export CMAKE_PREFIX_PATH="/opt/qt4:/usr"
-	export PATH="/opt/qt4/bin:$PATH"
-	export QT_QMAKE_EXECUTABLE=/opt/qt4/bin/qmake
+	export CMAKE_PREFIX_PATH="/usr"
+	export QT_QMAKE_EXECUTABLE=/usr/bin/qmake
 	export CFLAGS="${CFLAGS:+$CFLAGS }-std=gnu99"
 	export CXXFLAGS="${CXXFLAGS:+$CXXFLAGS }-std=gnu++98 -fpermissive -Wno-deprecated-declarations"
 

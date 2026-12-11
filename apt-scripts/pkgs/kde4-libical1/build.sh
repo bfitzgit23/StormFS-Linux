@@ -66,7 +66,7 @@ build() {
 	export CXXFLAGS="${CXXFLAGS:+$CXXFLAGS }-std=gnu++98 -O2"
 
 	cmake -S . -B build -G Ninja \
-		-DCMAKE_INSTALL_PREFIX=/opt/libical \
+		-DCMAKE_INSTALL_PREFIX=/usr/lib/libical1 \
 		-DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
 		-DSHARED_ONLY=ON \
@@ -77,7 +77,7 @@ build() {
 	DESTDIR="$PKG" cmake --install build || return 1
 
 	install -d "$PKG/etc/ld.so.conf.d" || return 1
-	printf '%s\n' '/opt/libical/lib' > "$PKG/etc/ld.so.conf.d/libical.conf" || return 1
+	printf '%s\n' '/usr/lib/libical1/lib' > "$PKG/etc/ld.so.conf.d/libical.conf" || return 1
 }
 
 build
