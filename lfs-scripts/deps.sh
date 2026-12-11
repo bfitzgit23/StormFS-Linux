@@ -19,13 +19,13 @@
 #   gawk               steps/chapter06/gawk.sh and the configure scripts
 #   gettext            msgfmt in the gettext and gcc steps
 #   patch              steps/chapter08/*.sh
-#   tar, xz, bzip2,    _unpack and _download in bootstrap.sh, and every
+#   tar, xz, bzip2,    _unpack and _download in lib/common.sh, and every
 #   gzip, zstd         source tarball in steps/
-#   curl, wget         _download in bootstrap.sh
+#   curl, wget         _download in lib/common.sh
 #   rsync              steps/chapter07 for the toolchain copy
 #   perl, python3      steps/chapter05 to chapter08
 #   sed, grep, file    steps/ and the configure scripts
-#   mountpoint         _mountfs and _umountfs in bootstrap.sh
+#   mountpoint         _mountfs and _umountfs in lib/common.sh
 #
 # Not listed, because every host has them or because a name check would lie:
 #

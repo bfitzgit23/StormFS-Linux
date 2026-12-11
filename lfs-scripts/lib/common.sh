@@ -1,0 +1,168 @@
+#!/bin/sh
+# Shared helpers for lfs-scripts.  Sourced, never executed.
+#
+# The same split as ../apt-scripts/lib/common.sh and
+# ../blfs-scripts/lib/common.sh: the driver (bootstrap.sh) holds the stages,
+# this file holds the plumbing, so a stage reads as a short list of steps.
+#
+#   paths            LFS_ROOT, STEPS, PKGS, FILES, SRC_LIST, LFS, SOURCES
+#   output           die
+#   who may run      need_root, need_user
+#   network          ../scripts/net.sh, plus _dl as its one call site
+#   downloads        _download, _tarball, _unpack
+#   target           _chroot, _mountfs, _umountfs, _seed_target,
+#                    _install_pkgs
+#
+# POSIX sh, no bash-only syntax: the driver runs under dash on Debian.
+
+# The tree root, that is the lfs-scripts directory, never the caller's $0.
+# A sourced file keeps the caller's $0, so under dash (Debian, Ubuntu)
+# "dirname $0" gives whatever started the shell.  Use the hint the driver
+# sets, then BASH_SOURCE, then the parent of lib/.
+if [ -n "${LFS_SCRIPTS_DIR:-}" ]; then
+	LFS_ROOT=$(cd "$LFS_SCRIPTS_DIR" 2>/dev/null && pwd)
+elif [ -n "${BASH_SOURCE:-}" ]; then
+	LFS_ROOT=$(cd "$(dirname "$BASH_SOURCE")/.." 2>/dev/null && pwd)
+else
+	_lib_dir=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
+	case $_lib_dir in
+		*/lib) LFS_ROOT=$(cd "$_lib_dir/.." && pwd) ;;
+		*)     LFS_ROOT=$_lib_dir ;;
+	esac
+fi
+
+# Last resort: only $PWD to go on.
+if [ -z "$LFS_ROOT" ] || [ ! -f "$LFS_ROOT/steps/chapter08.order" ]; then
+	for _cand in "$PWD/lfs-scripts" "$PWD" "$PWD/.."; do
+		if [ -f "$_cand/steps/chapter08.order" ]; then
+			LFS_ROOT=$(cd "$_cand" && pwd)
+			break
+		fi
+	done
+fi
+
+if [ -z "$LFS_ROOT" ] || [ ! -f "$LFS_ROOT/steps/chapter08.order" ]; then
+	printf 'lfs-scripts: cannot find the tree root (looked for steps/chapter08.order)\n' >&2
+	printf 'lfs-scripts: run bootstrap.sh from its own directory, or set LFS_SCRIPTS_DIR\n' >&2
+	exit 1
+fi
+
+STEPS=$LFS_ROOT/steps
+PKGS=$LFS_ROOT/pkgs
+FILES=$LFS_ROOT/files
+SRC_LIST=$FILES/sources.list
+
+# Target rootfs.  Always absolute: the chroot and the per-package builds take
+# this path as given, so a relative LFS=../lfs would break after the first cd.
+LFS=${LFS:-/mnt/lfs}
+case $LFS in
+	/*) ;;
+	*)  LFS=$(pwd)/$LFS ;;
+esac
+export LFS
+SOURCES=$LFS/sources
+
+# ---------------------------------------------------------------- output -----
+die() { echo "lfs-scripts: $*" >&2; exit 1; }
+
+need_root() { [ "$(id -u)" = 0 ] || die "$1 must run as root"; }
+need_user() { [ "$(id -u)" != 0 ] || die "$1 must not run as root"; }
+
+# ---------------------------------------------------------------- network ----
+# The network helpers are one file for the three trees: retries, resume, Wi-Fi
+# power saving off and link recovery.  Without it _dl falls back to plain curl.
+NET_LIB=${NET_LIB:-$LFS_ROOT/../scripts/net.sh}
+if [ -f "$NET_LIB" ]; then
+	. "$NET_LIB"
+fi
+
+# _dl <dest> <url> - one download with the shared helper, curl alone when
+# ../scripts/net.sh is not next to this tree.
+_dl() {
+	if command -v net_download >/dev/null 2>&1; then
+		net_download "$2" "$1"
+	else
+		curl -fL --retry 3 --connect-timeout 20 -o "$1" "$2"
+	fi
+}
+
+# -------------------------------------------------------------- downloads ----
+_download() {
+	[ -d "$SOURCES" ] || mkdir -p "$SOURCES"
+	echo "Downloading sources into $SOURCES"
+	grep -v '^#' "$SRC_LIST" | while read -r md5 file url; do
+		[ -n "$url" ] || continue
+		[ -f "$SOURCES/$file" ] && continue
+		echo "  $file"
+		_dl "$SOURCES/$file" "$url" || die "download failed: $url"
+		if [ "$md5" != "-" ]; then
+			echo "$md5  $SOURCES/$file" | md5sum -c - >/dev/null || \
+				die "md5 mismatch: $file"
+		fi
+	done
+	if [ ! -f "$SOURCES/linux-$KERNEL.tar.xz" ]; then
+		echo "  linux-$KERNEL.tar.xz"
+		_dl "$SOURCES/linux-$KERNEL.tar.xz" "$KERNEL_URL" || \
+			die "download failed: $KERNEL_URL"
+	fi
+}
+
+# Source archive for a build step, e.g. m4 -> m4-1.4.21.tar.xz
+_tarball() {
+	case $1 in
+		binutils-pass1|binutils-pass2) ls "$SOURCES"/binutils-*.tar.* 2>/dev/null | head -n1 ;;
+		gcc-pass1|gcc-pass2|libstdc++) ls "$SOURCES"/gcc-*.tar.* 2>/dev/null | head -n1 ;;
+		linux-headers) echo "$SOURCES/linux-$KERNEL.tar.xz" ;;
+		*) ls "$SOURCES/$1"-*.tar.* 2>/dev/null | head -n1 ;;
+	esac
+}
+
+_unpack() {
+	tar=$1
+	[ -f "$tar" ] || die "missing source: $tar"
+	dir=$(tar -tf "$tar" | head -n1 | cut -d/ -f1)
+	[ -d "$SOURCES/$dir" ] || tar -xf "$tar" -C "$SOURCES"
+	echo "$dir"
+}
+
+# ----------------------------------------------------------------- target ----
+_chroot() {
+	chroot "$LFS" /usr/bin/env -i \
+		HOME=/root TERM=dumb PS1='(lfs chroot) # ' \
+		PATH=/usr/bin:/usr/sbin MAKEFLAGS="$MAKEFLAGS_J" \
+		/bin/sh -e -c "$1"
+}
+
+_mountfs() {
+	[ -d "$LFS/dev" ] || mkdir -p "$LFS/dev"
+	mountpoint -q "$LFS/dev" || mount --bind /dev "$LFS/dev"
+	mountpoint -q "$LFS/proc" || mount -t proc proc "$LFS/proc"
+	mountpoint -q "$LFS/sys" || mount -t sysfs sysfs "$LFS/sys"
+	mountpoint -q "$LFS/run" || mount -t tmpfs tmpfs "$LFS/run"
+}
+
+_umountfs() {
+	for m in run sys proc dev; do
+		mountpoint -q "$LFS/$m" && umount "$LFS/$m"
+	done
+	true
+}
+
+# Copy the driver's helpers and the SysVinit/pacman files into the new system.
+_seed_target() {
+	mkdir -p "$LFS/sources/lfs-scripts"
+	cp -a "$LFS_ROOT/steps" "$LFS_ROOT/pkgs" "$LFS_ROOT/files" \
+		"$LFS/sources/lfs-scripts/"
+	install -m755 "$FILES/mkpkg" "$LFS/usr/bin/mkpkg"
+}
+
+_install_pkgs() {
+	list=$1
+	while read -r name; do
+		[ -n "$name" ] || continue
+		[ -f "$LFS/sources/lfs-scripts/pkgs/$name/PKGBUILD" ] || \
+			{ echo "skip $name (no PKGBUILD)"; continue; }
+		echo "==> $name"
+		_chroot "mkpkg /sources/lfs-scripts/pkgs/$name"
+	done < "$list"
+}

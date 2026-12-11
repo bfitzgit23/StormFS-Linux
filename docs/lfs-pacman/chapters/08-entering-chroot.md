@@ -61,7 +61,7 @@ mount -vt tmpfs tmpfs $LFS/run
 ```
 
 The device nodes and the pseudo file systems must exist before a build runs,
-because `configure` scripts test them. Note that the driver's own `_mountfs`
+because `configure` scripts test them. Note that `_mountfs` in `lib/common.sh`
 binds `/dev`, mounts `proc`, `sysfs` and a tmpfs on `/run`, and does **not**
 mount `devpts`. The step does it. Both are needed.
 

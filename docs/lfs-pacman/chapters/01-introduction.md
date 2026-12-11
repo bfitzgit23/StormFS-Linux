@@ -42,6 +42,7 @@ The book is not a set of text files you copy by hand. The commands live in
 | Path | Contents |
 |---|---|
 | `bootstrap.sh` | the driver: sources, toolchain, base system, rebuild, archive, kernel, ISO |
+| `lib/common.sh` | the plumbing the driver sources: paths, the network, downloads, the chroot and the mounts |
 | `steps/chapter05`, `steps/chapter06` | the book's commands for the temporary toolchain |
 | `steps/chapter07` | the book's commands for the chroot and the temporary tools |
 | `steps/chapter08.order`, `steps/chapter09.order` | the order the base system and the bootscripts install in |

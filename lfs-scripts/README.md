@@ -30,6 +30,7 @@ another version to override.
 | Path | Contents |
 |---|---|
 | `bootstrap.sh` | driver: host, disk, umount, sources, toolchain, base system, rebuild, archive, kernel, ISO |
+| `lib/common.sh` | the plumbing the driver sources: paths, messages, network, download, chroot and mount helpers |
 | `deps.sh` | the host tools the base needs; names come from `../scripts/host-deps.sh` |
 | `disk.sh` | partitions and formats a disk, then mounts it at `$LFS` (ERASES the disk) |
 | `layout.sh` | creates the FHS directory tree at `$LFS` (root; idempotent) |
