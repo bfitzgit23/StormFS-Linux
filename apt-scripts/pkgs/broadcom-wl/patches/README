@@ -1,0 +1,36 @@
+The patch series for broadcom-wl 6.30.223.271
+===========================================
+
+The vendor tarball is from 2015 and does not compile against a current kernel.
+These 23 files are the compat series of the Arch Linux package
+`broadcom-wl-dkms` 6.30.223.271-50 (the newest at the time of writing):
+
+    https://gitlab.archlinux.org/archlinux/packaging/packages/broadcom-wl-dkms
+
+That package collects the fixes first written for Debian, Fedora/rpmfusion and
+Arch.  They are copied here unchanged except for line endings; the file names
+and their order are the same.
+
+Apply them in name order with `patch -Np1` to the tarball with sha256
+`5f79774d5beec8f7636b59c0fb07a03108eef1e3fd3245638b20858c714144be`.  The
+recipe does this in `prepare()`.  Each file is written against the tree that
+the files before it produce, so one out of order fails.
+
+What the set covers, by kernel change:
+
+    001-005   old gcc warnings, rdtscl, null pointer, mac profile
+    003-008   Linux 4.7 to 4.15: cfg80211 signatures, timers
+    010-013   Linux 5.6 to 5.18: proc_ops, set_fs, cfg80211
+    015-021   Linux 6.0 to 6.17: class_create, MODULE_*, objtool, cfg80211
+    022-023   Linux 7.0 and 7.2: strscpy/strscpy_pad instead of strncpy
+
+Not verified: the newest file stops at Linux 7.2, and the base system builds
+7.3.8.  Nothing in this repository compiled the driver (no kernel tree, no
+gcc), so the first real build may still stop on a 7.3 API that is not in this
+list.  The build log names the function; a new file `024-linux73x.patch` goes
+here and into the patch loop of `build.sh`.
+
+License: the tarball is Broadcom proprietary, "redistributable, no modification
+permitted" according to its LICENSE.txt, while these patches are distributed by
+the distributions named above.  Check that before you redistribute a built
+package.

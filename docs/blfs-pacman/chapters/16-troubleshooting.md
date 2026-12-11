@@ -250,10 +250,20 @@ $ sudo iw dev wlan0 set power_save off
 ```
 
 The setting is lost at the next boot. In the target, `wl` is in the
-`broadcom-wl` package and loads from `/etc/rc.d/rc.modules`. That 2015 source
-does not compile against the 7.x kernel without a patch, so the target of a
-build made today has no `wl` driver; the retries above keep the host download
-alive in the meantime.
+`broadcom-wl` package and loads from `/etc/rc.d/rc.modules`.
+
+The 2015 vendor source does not compile as it ships, so the package carries a
+23-file patch set in `pkgs/broadcom-wl/patches/`. It adds the timer, `proc_ops`,
+`set_fs`, cfg80211, gcc, objtool and `strscpy` fixes that the kernel needs from
+4.7 up to 7.2.
+
+That set is **not verified**. The newest patch is written for Linux 7.2 and the
+base system builds 7.3.8, and nobody compiled the driver: the build machine had
+no kernel tree and no gcc. So the first real `./blfs.sh drivers` may still stop
+with an error that names a 7.3 function. That means one more patch file is
+needed; the log line and the kernel tree tell you which. Until then, treat a
+built system as having no `wl` driver, and keep the host download retries in
+mind: they keep the sources coming, not the Wi-Fi up.
 
 ## Where the truth is
 

@@ -8,11 +8,17 @@
 # the firmware from linux-firmware, and need nothing from this package.
 #
 # Read this before building:
-#   * The source is from 2015 (6.30.223.271).  It does not build against the
-#     7.x kernel without patches for the changed cfg80211 and kernel APIs, so
-#     expect "implicit declaration" and "unknown field" errors on the first
-#     try.  The recipe is here so the package exists and the build is one
-#     command; a patch is a separate job.
+#   * The vendor source is from 2015 (6.30.223.271) and does not compile as it
+#     ships.  patches/ holds the 23 patch files that make it compile against
+#     the newer kernel APIs: timers, proc_ops, get_ds/set_fs, cfg80211
+#     signatures, gcc and objtool changes, and the strscpy changes of 7.2.
+#     They are the series of the Arch Linux broadcom-wl-dkms package (which in
+#     turn collects the Debian, Fedora and Arch fixes); see patches/README.
+#   * NOT VERIFIED for this kernel.  The newest patch in the set is written
+#     for Linux 7.2.  The base system builds 7.3.8, and nothing here was
+#     compiled: this repository has no kernel tree and no gcc.  A change in
+#     7.3 may still stop the build; the log then names the API, and the patch
+#     set needs one more file.  The first field report decides.
 #   * Kernel 4.14 and older hardware need no wl at all: use brcmsmac/b43 with
 #     the firmware that linux-firmware already installs.
 #   * The kernel must be built with CFG80211 and WIRELESS_EXT (both are in
@@ -25,7 +31,7 @@
 
 pkgname=broadcom-wl
 pkgver=6.30.223.271
-pkgrel=1
+pkgrel=2
 pkgdesc="Broadcom BCM43xx proprietary Wi-Fi driver (STA, hybrid)"
 arch=('x86_64')
 url="https://www.broadcom.com/support/download-search"
@@ -35,12 +41,93 @@ makedepends=('gcc' 'make' 'binutils')
 conflicts=('broadcom-wl-dkms' 'b43-firmware' 'broadcom-wl-ck')
 options=('!strip' '!debug')
 install=broadcom-wl.install
-_src=hybrid-v35_64-nodebug-pcoem-6_30_223_271
-source=("$pkgname-$pkgver.tar.gz::https://docs.broadcom.com/docs-and-downloads/docs/linux_sta/hybrid-v35_64-nodebug-pcoem-6_30_223_271.tar.gz")
-sha256sums=('5f79774d5beec8f7636b59c0fb07a03108eef1e3fd3245638b20858c714144be')
+
+# The vendor tarball has no top directory: Makefile, lib/ and src/ sit at its
+# root.  makepkg must not extract it into $srcdir, or the patch paths and the
+# kbuild M= directory point at the wrong place, so prepare() unpacks it into
+# $srcdir/wl by hand.
+_tar=$pkgname-$pkgver.tar.gz
+_src=$srcdir/wl
+
+source=("$_tar::https://docs.broadcom.com/docs-and-downloads/docs/linux_sta/hybrid-v35_64-nodebug-pcoem-6_30_223_271.tar.gz"
+        001-null-pointer-fix.patch
+        002-rdtscl.patch
+        003-linux407.patch
+        004-linux408.patch
+        005-debian-fix-kernel-warnings.patch
+        006-linux411.patch
+        007-linux412.patch
+        008-linux415.patch
+        009-fix_mac_profile_discrepancy.patch
+        010-linux506.patch
+        011-linux509.patch
+        012-linux517.patch
+        013-linux518.patch
+        014-linux414.patch
+        015-linux600.patch
+        016-linux601.patch
+        017-linux612.patch
+        018-linux613.patch
+        019-linux614.patch
+        020-linux615.patch
+        021-linux617.patch
+        022-linux701.patch
+        023-linux702.patch)
+noextract=("$_tar")
+sha256sums=('5f79774d5beec8f7636b59c0fb07a03108eef1e3fd3245638b20858c714144be'
+            '32e505a651fdb9fd5e4870a9d6de21dd703dead768c2b3340a2ca46671a5852f'
+            '4ea03f102248beb8963ad00bd3e36e67519a90fa39244db065e74038c98360dd'
+            '30ce1d5e8bf78aee487d0f3ac76756e1060777f70ed1a9cf95215c3a52cfbe2e'
+            '09d709df0c764118ca43117f5c096163d9669a28170da8476d4b8211bd225d2e'
+            '2306a59f9e7413f35a0669346dcd05ef86fa37c23b566dceb0c6dbee67e4d299'
+            '5bc12cb57712e6a944dff1c90de50135c2508085d8497ab99284ccccdb35c32b'
+            '460999fc39f251c870a74f9450c9b319a449107846f6f4774812942f56e8177c'
+            '08c24157cf3b93b60e67e600d1d90223447361990df09acfb00281d79813d167'
+            '2fdfd608b37dfe9e5012ac84493e61782a505b05ceeb020a36f34555652e4138'
+            'f1300bcce93363088481671150ff2bbd6957e12ba11098980b9f428c7a171812'
+            '51ab3d327ec0800106d09678bc51356ec22a2190b1bff8743f8d56b1f83f10c4'
+            'fa8e22da7bc0dc9494330e7be43a0d2a312daa7ecb34b4b9dc766838fda654e3'
+            '1434e360928b9d6e1387e1ddb5a063ff452f95c0dcab2018c1755abc8102afc6'
+            '5081b54fc1942d5f76060b36cfa3b572c7be52948e6d5828df07ccb29515aec0'
+            '7341f48af844ac9f4b1cecd6accee192d10a79ec20d328b62c96842d5422beea'
+            '2cfa7423b74510c2f460407809dcd36cbe6a0ba772c62a8986e3df4695c0b391'
+            '89665ddb593b83f896f98584b93eabd5b8388281eda9f925d3d958752350cb41'
+            '8b6a7ed74cf90e87567933252004858e2753d15c41119418f7a8e9de62400cbc'
+            '7e7755a694c2133ee4afd5ba2a79a4a2563db76c331748bda0bcfec896e803b8'
+            'e6900f908663927ab52a45035246b8388bfafe82894acc6a96670bf3ee78f933'
+            '538147022e54c9f44f1a37862ea1d3f6380b3fca7e405308209f9dc072a512b5'
+            '0d32bc94ba9242ae70a35b4b9c0efdac66f7896be6775c2081bc51c1103465e2'
+            '5aca102e1dca22a72e0c83d6d1ea44c4eefedf70d132367a67d84f520d686a9e')
+
+prepare() {
+	rm -rf "$_src"
+	mkdir -p "$_src"
+	tar -xzf "$srcdir/$_tar" -C "$_src" || {
+		echo "broadcom-wl: cannot unpack $srcdir/$_tar" >&2
+		exit 1
+	}
+	cd "$_src"
+
+	# In name order: the series is cumulative, each file is written against
+	# the tree that the files before it produce.
+	for p in "$srcdir"/0*.patch; do
+		echo "broadcom-wl: $(basename "$p")"
+		patch -Np1 --no-backup-if-mismatch -i "$p" || {
+			echo "broadcom-wl: $(basename "$p") did not apply." >&2
+			echo "broadcom-wl: the patch set needs an update for this source." >&2
+			exit 1
+		}
+	done
+
+	# Two edits the Arch package also makes.  wlan0 instead of eth0 for the
+	# interface name, and GE_49 := 1 so the gcc 4.9+ flag test cannot fail on
+	# a newer gcc and drop -Wno-date-time.
+	sed -i -e '/BRCM_WLAN_IFNAME/s/eth/wlan/' src/wl/sys/wl_linux.c
+	sed -i -e '/GE_49 :=/s|:= .*|:= 1|' Makefile
+}
 
 build() {
-	cd "$srcdir/$_src"
+	cd "$_src"
 
 	_kver=""
 	for d in $(ls -1d /lib/modules/* 2>/dev/null | sort -V -r); do
@@ -58,16 +145,17 @@ build() {
 	echo "broadcom-wl: building wl.ko for $_kver from $_ksrc"
 
 	# One job only: the Kbuild files in this source are not parallel-safe.
-	make -C "$_ksrc" M="$srcdir/$_src" -j1 > "$srcdir/wl-build.log" 2>&1 || {
+	make -C "$_ksrc" M="$_src" -j1 > "$srcdir/wl-build.log" 2>&1 || {
 		tail -n 40 "$srcdir/wl-build.log" >&2
 		echo "broadcom-wl: the driver did not compile for kernel $_kver." >&2
-		echo "broadcom-wl: the log above names the changed kernel API; a patch is needed." >&2
+		echo "broadcom-wl: the log above names the changed kernel API;" >&2
+		echo "broadcom-wl: add a patch for it to patches/ and to source()." >&2
 		exit 1
 	}
 }
 
 package() {
-	cd "$srcdir/$_src"
+	cd "$_src"
 
 	install -d "$pkgdir/usr/lib/modules/$_kver/kernel/drivers/net/wireless/broadcom/wl"
 	ko=$(find . -name 'wl.ko' | head -n1)

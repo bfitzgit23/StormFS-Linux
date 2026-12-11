@@ -11,11 +11,17 @@
 # firmware from linux-firmware and nothing from this package.
 #
 # Read this before building:
-#   * The source is from 2015 (6.30.223.271).  It does not build against the
-#     7.x kernel without patches for the changed cfg80211 and kernel APIs, so
-#     expect "implicit declaration" and "unknown field" errors on the first
-#     try.  The recipe is here so the package exists and the build is one
-#     command; a patch is a separate job.
+#   * The vendor source is from 2015 (6.30.223.271) and does not compile as it
+#     ships.  patches/ holds the 23 patch files that make it compile against
+#     the newer kernel APIs: timers, proc_ops, get_ds/set_fs, cfg80211
+#     signatures, gcc and objtool changes, and the strscpy changes of 7.2.
+#     They are the series of the Arch Linux broadcom-wl-dkms package (which
+#     collects the Debian, Fedora and Arch fixes); see patches/README.
+#   * NOT VERIFIED for this kernel.  The newest patch in the set is written
+#     for Linux 7.2.  The base system builds 7.3.8, and nothing here was
+#     compiled: this repository has no kernel tree and no gcc.  A change in
+#     7.3 may still stop the build; the log then names the API, and the set
+#     needs one more file.
 #   * Kernel 4.14 and older hardware need no wl at all: use brcmsmac/b43 with
 #     the firmware that linux-firmware already installs.
 #   * The kernel must be built with CFG80211 and WIRELESS_EXT (both are in
@@ -26,8 +32,8 @@
 # package.  uname -r is not used, because the build runs in a chroot on another
 # kernel.  glibc, gcc, make and kmod are base packages, so Depends is empty.
 #
-# Not verified: nothing here was built.  This host has no kernel source tree
-# and no gcc.
+# The patch files are local (patches/ next to this script), so they are applied
+# by hand and not through deb_patches, which fetches by URL.
 
 pkgname=broadcom-wl
 pkgver=6.30.223.271
@@ -42,8 +48,33 @@ patches=""
 
 . /sources/apt-build/deb.sh
 
+_here=$(cd "$(dirname "$0")" && pwd)
+
 deb_fetch "$url" "$sha256"
-_src=$(deb_unpack)
+
+# The vendor tarball has no top directory, so it is unpacked here: deb_unpack
+# takes the first directory it finds under $BASE/src, which for this archive is
+# lib/, not the tree root.
+rm -rf "$BASE/src"
+mkdir -p "$BASE/src/wl"
+tar -xf "$CACHE/$(basename "${url%%\?*}")" -C "$BASE/src/wl" ||
+	deb_die "cannot unpack the wl tarball"
+_src=$BASE/src/wl
+cd "$_src"
+
+# In name order: the series is cumulative, each file is written against the
+# tree that the files before it produce.
+for _p in "$_here"/patches/0*.patch; do
+	deb_msg "patch $(basename "$_p")"
+	patch -Np1 --no-backup-if-mismatch -i "$_p" ||
+		deb_die "patch failed: $(basename "$_p"); the set needs an update"
+done
+
+# Two edits the Arch package also makes.  wlan0 instead of eth0 for the
+# interface name, and GE_49 := 1 so the gcc 4.9+ flag test cannot fail on a
+# newer gcc and drop -Wno-date-time.
+sed -i -e '/BRCM_WLAN_IFNAME/s/eth/wlan/' src/wl/sys/wl_linux.c
+sed -i -e '/GE_49 :=/s|:= .*|:= 1|' Makefile
 
 # --- kernel modules --------------------------------------------------------
 _kver=""
@@ -61,7 +92,7 @@ deb_msg "building wl.ko for $_kver from $_ksrc"
 # One job only: the Kbuild files in this source are not parallel-safe.
 if ! make -C "$_ksrc" M="$_src" -j1 > "$BASE/src/wl-build.log" 2>&1; then
 	tail -n 40 "$BASE/src/wl-build.log" >&2
-	deb_die "the driver did not compile for kernel $_kver; a patch is needed (see the header)"
+	deb_die "the driver did not compile for kernel $_kver; the log names the API, add a patch for it"
 fi
 
 stage=$BASE/pkg

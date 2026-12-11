@@ -266,8 +266,10 @@ Build one with `make -C ../docs/blfs-book` (needs `python3` and `markdown`).
   its `configure` script have not run here.
 * No initramfs was generated: `blfs.sh initramfs` and the Calamares step are
   untested against a real kernel.
-* `broadcom-wl` ships the 2015 Broadcom STA source unpatched; it is expected to
-  fail against kernel 7.x until a patch is added. Cards handled by `brcmfmac`
-  need only `linux-firmware`.
+* `broadcom-wl` now ships a 23-file patch set (`pkgs/broadcom-wl/patches/`)
+  that stops at Linux 7.2, so it should compile on 7.3.8, but nobody built it:
+  no kernel tree and no gcc ran here. A 7.3 API change may still stop it, and
+  the log then names the function that needs a new patch. Cards handled by
+  `brcmfmac` need only `linux-firmware`.
 * The dbus recipe follows the BLFS steps (user, machine-id, SysV script), but
   no boot was run with it.
