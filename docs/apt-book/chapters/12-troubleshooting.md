@@ -18,9 +18,16 @@ Delete the file from `/sources/apt-cache` in the target and try again. If it
 still fails, compute the hash of the downloaded file and compare it with the
 row.
 
-**`the tarball unpacked no directory`**
-The archive is not a source tarball (a single file, or a `.zip` the helper does
-not handle). Add the case to `deb_unpack` or use a hand-written recipe.
+**the build runs in the wrong directory**
+`deb_unpack` prints the one top-level directory of the archive. When the
+archive has exactly one, that is the source tree. When it has none, the files
+land in `/sources/apt-work/src` and that path is printed, as with
+`broadcom-wl`. Everything after `_src=$(deb_unpack)` starts there, so a recipe
+that needs a subdirectory must change into it itself.
+
+**`unknown archive type: <file>`**
+`deb_unpack` reads `.tar`, `.tar.gz`, `.tar.xz`, `.tar.bz2`, `.tgz`, `.tar.zst`
+and `.zip`. A `.run`, a `.deb` or a vendor bundle needs a hand-written recipe.
 
 **`patch failed: <file>`**
 The patch expects a different source version, or `-p1` is the wrong strip

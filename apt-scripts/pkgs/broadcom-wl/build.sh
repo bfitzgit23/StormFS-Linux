@@ -52,14 +52,8 @@ _here=$(cd "$(dirname "$0")" && pwd)
 
 deb_fetch "$url" "$sha256"
 
-# The vendor tarball has no top directory, so it is unpacked here: deb_unpack
-# takes the first directory it finds under $BASE/src, which for this archive is
-# lib/, not the tree root.
-rm -rf "$BASE/src"
-mkdir -p "$BASE/src/wl"
-tar -xf "$CACHE/$(basename "${url%%\?*}")" -C "$BASE/src/wl" ||
-	deb_die "cannot unpack the wl tarball"
-_src=$BASE/src/wl
+# The vendor tarball has no top directory; deb_unpack returns $BASE/src then.
+_src=$(deb_unpack)
 cd "$_src"
 
 # In name order: the series is cumulative, each file is written against the

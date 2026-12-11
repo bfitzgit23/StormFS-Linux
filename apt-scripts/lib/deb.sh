@@ -49,6 +49,12 @@ deb_fetch() {
 }
 
 # deb_unpack - extract the tarball and print the source directory
+#
+# The usual tarball has one top directory, and that directory is the source.
+# Some have none: the broadcom-wl archive has Makefile, lib/ and src/ at its
+# root, so its files land directly in $BASE/src and that path is the source
+# directory.  The rule is the top-level directory count, so a tarball with
+# several of them is also unpacked in place: there is no single one to pick.
 deb_unpack() {
 	_file=$CACHE/$(basename "${url%%\?*}")
 	rm -rf "$BASE/src"
@@ -59,10 +65,20 @@ deb_unpack() {
 		*.zip)     unzip -q "$_file" -d "$BASE/src" ;;
 		*)         deb_die "unknown archive type: $_file" ;;
 	esac
-	for _d in "$BASE"/src/*/; do
-		[ -d "$_d" ] && { printf '%s\n' "${_d%/}"; return 0; }
+	# Count the directories at the top level.  Dotfiles are not matched by the
+	# glob, so a .gitignore next to the source directory does not change this.
+	_dirs=0
+	_first=
+	for _e in "$BASE/src"/*; do
+		[ -d "$_e" ] || continue
+		_dirs=$((_dirs + 1))
+		_first=$_e
 	done
-	deb_die "the tarball unpacked no directory"
+	if [ "$_dirs" = 1 ]; then
+		printf '%s\n' "$_first"
+		return 0
+	fi
+	printf '%s\n' "$BASE/src"
 }
 
 # deb_patches <srcdir> - apply the "url,sha256" pairs from the manifest
