@@ -68,6 +68,55 @@ die() { echo "lfs-scripts: $*" >&2; exit 1; }
 need_root() { [ "$(id -u)" = 0 ] || die "$1 must run as root"; }
 need_user() { [ "$(id -u)" != 0 ] || die "$1 must not run as root"; }
 
+# ------------------------------------------------------------- lfs user ----
+# Chapter 4 of the book builds the temporary toolchain as an unprivileged
+# user, so a mistake in chapters 5 and 6 cannot damage the host.  That user is
+# "lfs"; the toolchain stage switches to it and runs every step there.
+_lfs_home() { getent passwd lfs 2>/dev/null | cut -d: -f6; }
+_have_lfs_user() { id -u lfs >/dev/null 2>&1; }
+
+# _make_lfs_user - create the group and the user, and give it the sources
+_make_lfs_user() {
+	need_root "creating the lfs user"
+	getent group lfs >/dev/null 2>&1 || groupadd lfs ||
+		die "groupadd lfs failed"
+	_have_lfs_user || useradd -s /bin/bash -g lfs -m -k /dev/null lfs ||
+		die "useradd lfs failed"
+	_have_lfs_user || die "the lfs user is still missing"
+	mkdir -p "$SOURCES" "$LFS/tools"
+	# lfs unpacks and builds in $LFS/sources and writes $LFS/tools.
+	chown -R lfs:lfs "$LFS/tools" "$SOURCES" || die "cannot give $LFS/tools and $SOURCES to lfs"
+	echo "lfs user ready, home $(_lfs_home)"
+}
+
+# _as_lfs <command> - run one shell command as lfs.
+#
+# The command runs with $LFS, $LFS_TGT, $MAKEFLAGS and a PATH that starts in
+# $LFS/tools/bin.  When the caller already is lfs it runs in place; otherwise
+# it needs root, because switching user does.  The command goes through a
+# small file, so quoting inside it cannot break the switch.
+_as_lfs() {
+	_runner=$(mktemp "${TMPDIR:-/tmp}/lfs-step.XXXXXX") || die "mktemp failed"
+	{
+		echo '#!/bin/sh'
+		echo 'set -e'
+		printf '%s\n' "$1"
+	} > "$_runner" || die "cannot write $_runner"
+	if [ "$(id -un)" = lfs ]; then
+		PATH="$LFS/tools/bin:$PATH" sh "$_runner"
+		_rc=$?
+	else
+		need_root "running a build step as lfs"
+		_have_lfs_user || die "the lfs user is missing; run 'user' first"
+		chmod 0755 "$_runner"
+		chown lfs "$_runner" 2>/dev/null || true
+		su lfs -s /bin/sh -c "env LFS='$LFS' LFS_TGT='$LFS_TGT' MAKEFLAGS='$MAKEFLAGS' HOME='$(_lfs_home)' PATH='$LFS/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' sh '$_runner'"
+		_rc=$?
+	fi
+	rm -f "$_runner"
+	return $_rc
+}
+
 # ---------------------------------------------------------------- network ----
 # The network helpers are one file for the three trees: retries, resume, Wi-Fi
 # power saving off and link recovery.  Without it _dl falls back to wget, then
@@ -126,10 +175,13 @@ _tarball() {
 	esac
 }
 
+# _tar_root <archive> - the top directory the archive unpacks to
+_tar_root() { tar -tf "$1" | head -n1 | cut -d/ -f1; }
+
 _unpack() {
 	tar=$1
 	[ -f "$tar" ] || die "missing source: $tar"
-	dir=$(tar -tf "$tar" | head -n1 | cut -d/ -f1)
+	dir=$(_tar_root "$tar")
 	[ -d "$SOURCES/$dir" ] || tar -xf "$tar" -C "$SOURCES"
 	echo "$dir"
 }

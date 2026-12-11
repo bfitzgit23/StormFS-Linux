@@ -18,7 +18,9 @@ unpacked trees and already-installed packages are skipped (see
 | `layout` | root | a mounted target | the FHS tree in `$LFS` |
 | `net` | you | nothing | nothing |
 | `sources` | you | network, `$LFS` | `$LFS/sources` |
-| `1` | you | sources | `$LFS/tools` |
+| `user` | root | a mounted target | the `lfs` group and user |
+| `install` | root | a mounted, empty target | the whole base system |
+| `1` | lfs (root switches) | sources, the `lfs` user | `$LFS/tools` |
 | `2` | root | sources, layout | the base system in `$LFS` |
 | `3` | root | a finished base | chapter 8 again, rebuilt |
 | `4` | you | a finished base | `lfs-rootfs.tar.xz` |
@@ -65,9 +67,28 @@ file. Replace the checksum only after you have looked at the file, and note
 where the new one came from: `fakeroot` is a GitLab-generated archive, so its
 bytes changed once already and the URL now names a tag, not a branch.
 
+## user
+
+The book's chapter 4: `groupadd lfs`, then
+`useradd -s /bin/bash -g lfs -m -k /dev/null lfs`, so the user gets a home and
+no skeleton files. It then gives `lfs:lfs` to `$LFS/sources` and `$LFS/tools`,
+which are the only two trees the toolchain reads and writes.
+
+Chapter 5 and 6 of the book run as this user, so a mistake in the temporary
+toolchain cannot damage the host. Stage 1 runs as `lfs` too: as root it creates
+the user and switches, so the `user` stage is for setting it up earlier or for
+checking it with `id lfs`.
+
 ## 1 — temporary toolchain
 
-Runs as a regular user and writes to `$LFS/tools`. For every name in
+Runs as the `lfs` user and writes to `$LFS/tools`. As root the stage first
+creates the user (the same steps as the `user` stage), then runs every build
+step through `su lfs`; as `lfs` it runs in place. Any other user gets an error
+that names the `user` stage.
+
+Each step runs with `$LFS`, `$LFS_TGT`, `$MAKEFLAGS` and a `PATH` that starts
+with `$LFS/tools/bin`. The tarball is unpacked as `lfs` as well, so the whole
+build tree belongs to that user. For every name in
 `steps/chapter05.order` and `steps/chapter06.order` it unpacks the tarball and
 runs `steps/<chapter>/<name>.sh` inside the unpacked tree, with `$LFS_TGT`
 set to `x86_64-lfs-linux-gnu`. The two passes of binutils and gcc are separate
@@ -134,6 +155,13 @@ file is missing (kernel stage before stage 2), it falls back to
 When `$LFS/usr/lib/stormfs/initramfs.sh` exists, the stage runs it after the
 kernel. In a bare base system it does not exist; build the initramfs later with
 `blfs.sh initramfs`.
+
+## install
+
+One command for a mounted, empty target: `layout` (only when `$LFS/usr/bin` is
+missing), `user`, `sources`, `1`, `2`, `kernel`. It stops at the first stage
+that fails. It does not partition a disk and it does not write a bootloader or
+`/etc/fstab`.
 
 ## iso
 

@@ -39,6 +39,8 @@ status_text() {
 	_tool=no;    [ -x "$LFS/tools/bin/gcc" ] && _tool=yes
 	_base=no;    [ -x "$LFS/usr/bin/pacman" ] && _base=yes
 	_src=$(ls "$LFS/sources" 2>/dev/null | wc -l)
+	_lfsuser=no
+	id -u lfs >/dev/null 2>&1 && _lfsuser=yes
 	_kern="none"
 	_k=$(ls "$LFS"/boot/vmlinuz-* 2>/dev/null | head -n 1)
 	[ -n "$_k" ] && _kern=$(basename "$_k")
@@ -48,6 +50,7 @@ status_text() {
 	printf 'disk:       %s\n' "$_m"
 	printf 'layout:     %s\n' "$_layout"
 	printf 'sources:    %s files in %s/sources\n' "$_src" "$LFS"
+	printf 'lfs user:   %s\n' "$_lfsuser"
 	printf 'toolchain:  %s\n' "$_tool"
 	printf 'base:       %s\n' "$_base"
 	printf 'kernel:     %s\n' "$_kern"
@@ -67,6 +70,8 @@ menu() {
 			layout    "create the FHS layout (root)" \
 			net       "check the network" \
 			sources   "download and verify the sources" \
+			user      "create the lfs user (root)" \
+			install   "automated install: user, sources, 1, 2, kernel" \
 			stage1    "build the temporary toolchain" \
 			stage2    "build the base system (root)" \
 			stage3    "rebuild the base system (root)" \
@@ -90,6 +95,12 @@ menu() {
 			layout)  run layout ;;
 			net)     run net ;;
 			sources) run sources ;;
+			user)    run user ;;
+			install)
+				if tui_yesno "Run layout, user, sources, toolchain, base system and kernel in one go? This takes hours."; then
+					run install
+				fi
+				;;
 			stage1)  run 1 ;;
 			stage2)  run 2 ;;
 			stage3)  run 3 ;;

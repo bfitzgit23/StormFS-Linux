@@ -11,7 +11,9 @@
 #   layout      create the FHS directory layout at $LFS (root)
 #   net         check the network, turn Wi-Fi power saving off
 #   sources     download and verify every source of the book
-#   1  build the temporary toolchain      (chapters 5 and 6, regular user)
+#   user        create the lfs user and give it the sources (root)
+#   install     automate the base install: layout, user, sources, 1, 2, kernel
+#   1  build the temporary toolchain      (chapters 5 and 6, as lfs)
 #   2  build the base system with pacman  (chapters 7 and 8, root)
 #   3  rebuild the base system            (chapter 8 packages, root)
 #   4  compress the finished base system
@@ -83,9 +85,21 @@ export LFS_SCRIPTS_DIR
 . "$HERE/lib/common.sh"
 
 # ------------------------------------------------------------- toolchain ----
+# Chapters 5 and 6 run as the lfs user of chapter 4, never as root.  As root
+# the stage first creates that user and hands it the sources; as lfs it runs
+# in place.
 _toolchain() {
-	need_user "stage 1"
+	if [ "$(id -u)" = 0 ]; then
+		_make_lfs_user
+	else
+		[ "$(id -un)" = lfs ] ||
+			die "stage 1 builds as lfs; run 'sudo $0 user' first, or run stage 1 as lfs"
+	fi
 	_download
+	if [ "$(id -u)" = 0 ]; then
+		# _download writes as root; lfs has to unpack and build there.
+		chown -R lfs:lfs "$SOURCES" || die "cannot give $SOURCES to lfs"
+	fi
 	[ -d "$LFS/tools" ] || mkdir -p "$LFS/tools"
 	for chap in chapter05 chapter06; do
 		while read -r name; do
@@ -94,13 +108,26 @@ _toolchain() {
 			[ -f "$step" ] || continue
 			tar=$(_tarball "$name")
 			[ -n "$tar" ] || { echo "skip $name (no source archive)"; continue; }
-			dir=$(_unpack "$tar")
+			dir=$(_tar_root "$tar")
 			echo "==> $name"
-			(cd "$SOURCES/$dir" && sh "$step")
+			_as_lfs "cd '$SOURCES' && { [ -d '$dir' ] || tar -xf '$tar'; }" ||
+				die "$name: unpack as lfs failed"
+			_as_lfs "cd '$SOURCES/$dir' && sh '$step'" ||
+				die "$name: the build step failed"
 		done < "$STEPS/$chap.order"
 	done
 	echo
 	echo "temporary toolchain complete"
+}
+
+# ------------------------------------------------------------- lfs user -----
+# The book's chapter 4: a group and a user called lfs, with a home, that owns
+# $LFS/sources and $LFS/tools.  Stage 1 creates it too, so this stage is for
+# setting it up before anything else or checking it afterwards.
+_user() {
+	need_root "the user stage"
+	_make_lfs_user
+	id lfs
 }
 
 # ------------------------------------------------------------ base system ---
@@ -221,6 +248,30 @@ _iso() {
 	fi
 }
 
+# --------------------------------------------------- automated install ------
+# Everything from a mounted, empty target to a bootable kernel: layout, the
+# lfs user, the sources, the toolchain, the base system and the kernel.  Each
+# stage needs the one before it, so the first failure stops the run.
+_install() {
+	need_root "the automated install"
+	[ -d "$LFS" ] || die "$LFS does not exist; run the disk stage first"
+	if command -v mountpoint >/dev/null 2>&1; then
+		mountpoint -q "$LFS" || die "$LFS is not mounted; run the disk stage first"
+	elif [ -r /proc/mounts ] && ! grep -q " $LFS " /proc/mounts; then
+		die "$LFS is not mounted; run the disk stage first"
+	fi
+	[ -d "$LFS/usr/bin" ] || sh "$LFS_ROOT/layout.sh"
+	_user
+	_download
+	_toolchain
+	_base
+	_kernel
+	echo
+	echo "base install complete"
+	echo "next: the bootloader and /etc/fstab (docs/lfs-pacman, chapters 9 and 10)"
+	echo "      then the desktop: ../blfs-scripts/blfs.sh"
+}
+
 case ${1:-} in
 	host)
 		shift
@@ -237,6 +288,8 @@ case ${1:-} in
 		net_summary
 		;;
 	sources) _download ;;
+	user) _user ;;
+	install|all) _install ;;
 	1) _toolchain ;;
 	2) _base ;;
 	3) _rebuild ;;
@@ -255,7 +308,9 @@ usage: $0 <stage>
   layout    create the FHS directory layout at \$LFS (root)
   net       check the network, turn off Wi-Fi power saving
   sources   download and verify every package of the book
-  1         build the temporary toolchain      (regular user)
+  user      create the lfs user and give it $LFS/sources and $LFS/tools (root)
+  install   automate the install: layout, user, sources, 1, 2 and kernel (root)
+  1         build the temporary toolchain      (as lfs; root switches to it)
   2         build the base system with pacman  (root)
   3         rebuild the base system            (root)
   4 [file]  compress the base system

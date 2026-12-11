@@ -117,27 +117,45 @@ sudo ./bootstrap.sh layout
 export LFS=/mnt/lfs
 ./bootstrap.sh sources
 
-# 4. Temporary toolchain (regular user, writes to $LFS)
-./bootstrap.sh 1
+# 4. The lfs user of the book's chapter 4. It owns $LFS/sources and
+#    $LFS/tools, and stage 1 builds as it. Stage 1 creates it too if missing.
+sudo ./bootstrap.sh user
 
-# 5. Base system (root, runs the chroot and pacman)
+# 5. Temporary toolchain (as lfs; root switches to it)
+sudo ./bootstrap.sh 1
+
+# 6. Base system (root, runs the chroot and pacman)
 sudo ./bootstrap.sh 2
 
-# 6. Optional: rebuild the base system with its own toolchain
+# 7. Optional: rebuild the base system with its own toolchain
 sudo ./bootstrap.sh 3
 
-# 7. Archive the result
+# 8. Archive the result
 ./bootstrap.sh 4 lfs-rootfs.tar.xz
 
-# 8. Kernel
+# 9. Kernel
 sudo ./bootstrap.sh kernel
 
-# 9. Optional: hybrid BIOS/UEFI install ISO from the finished system
+# 10. Optional: hybrid BIOS/UEFI install ISO from the finished system
 sudo ./bootstrap.sh iso stormfs.iso
 
-# 10. When you are done with the partition
+# 11. When you are done with the partition
 sudo ./bootstrap.sh umount
 ```
+
+### One command for the base install
+
+`install` runs the steps from a mounted, empty target to a booted-ready kernel:
+layout, the `lfs` user, the sources, the toolchain as `lfs`, the base system and
+the kernel. It stops at the first stage that fails, and it is for an
+unattended run: it asks nothing.
+
+```sh
+sudo ./bootstrap.sh install      # or ./lfs.sh install from the menu
+```
+
+It does not partition a disk and does not write a bootloader or `/etc/fstab`;
+those stay manual, because the answers depend on the machine.
 
 `bootstrap.sh iso` runs `../blfs-scripts/iso/mkiso.sh` with `LFS` as the
 rootfs. Without a file name it writes `blfs-scripts/iso/stormfs-YYYYMMDD.iso`.
