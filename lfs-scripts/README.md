@@ -243,6 +243,13 @@ hosts that do, and every download was checked:
   so they are fetched from `ftp.gnu.org/gnu/` instead. All 31 URLs answer 200,
   and autoconf and bash still match the md5 of `sources.list`.
 
+One checksum in the book is out of date. IANA re-released `tzcode2026f.tar.gz`
+after the book's value was recorded, so the old md5 stopped matching a file that
+is otherwise correct (the archive still reports version `2026f` and passes
+`gzip -t`). `sources.list` and `pkgs/tzdata/PKGBUILD` carry the new one,
+`a11a30fa84007aa2f7b2c9758df25c91`, checked against the IANA URL. `tzdata2026f`
+is unchanged.
+
 ## What is not verified
 
 The tree has never been built end to end. A full build takes hours and needs

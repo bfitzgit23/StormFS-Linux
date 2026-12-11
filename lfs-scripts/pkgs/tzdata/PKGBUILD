@@ -25,7 +25,7 @@ makedepends=('binutils'
 source=('https://www.iana.org/time-zones/repository/releases/tzdata2026f.tar.gz'
         'https://www.iana.org/time-zones/repository/releases/tzcode2026f.tar.gz')
 md5sums=('573f4cf01bdcdbf0eda06876db101397'
-         'c690058bd8c597041241e9edc870e127')
+         'a11a30fa84007aa2f7b2c9758df25c91')
 
 _timezones=('africa' 'antarctica' 'asia' 'australasia'                                                                             'europe' 'northamerica' 'southamerica'                                                                                  'etcetera' 'backward' 'factory')
 
