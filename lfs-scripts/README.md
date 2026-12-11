@@ -140,7 +140,9 @@ The book leaves `wget` to BLFS, but stage 2 runs `makepkg` inside the target, so
 the base system needs a downloader of its own. `wget` is built in chapter 8,
 right after `curl`. Until then, `/etc/makepkg.conf` points `DLAGENTS` at
 `/usr/bin/fetch`: `files/fetch` runs `wget` when the target has it and `curl`
-before that, so a chapter 7 download does not fail on a missing binary.
+before that, so a chapter 7 download does not fail on a missing binary. A
+source that is a local file, such as `pacman.conf` or `makepkg.conf`, is copied
+with `cp`.
 
 The same file sets `SRCDEST=/sources`, so `makepkg` uses the tarballs that
 `./bootstrap.sh sources` already put there instead of downloading them again.

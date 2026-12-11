@@ -51,6 +51,11 @@ If `makepkg` ever has to download a source that `/sources` does not have, it
 runs as the `pacman` user and cannot write there; run `./bootstrap.sh sources`
 as root instead.
 
+A source with no URL is not a download. `pacman.conf` and `makepkg.conf` are
+plain file names, and a `file://` source is the same thing written out. For
+both, `fetch` copies the path with `cp`; `wget` and `curl` cannot read a bare
+path.
+
 The whole set is about 1.5 GB, and unpacked trees take another 3 GB or so
 during the build, which is why [Chapter 3](03-preparing-the-host.md) asks for
 5 GB free in `$LFS/sources`.

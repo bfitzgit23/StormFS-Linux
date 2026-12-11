@@ -48,7 +48,7 @@ The book is not a set of text files you copy by hand. The commands live in
 | `steps/chapter08.order`, `steps/chapter09.order` | the order the base system and the bootscripts install in |
 | `pkgs/<name>/PKGBUILD` | the book's PKGBUILD for every chapter 7, 8 and 9 package |
 | `files/mkpkg` | builds one PKGBUILD, adds it to the local repository, installs it |
-| `files/fetch` | makepkg's download agent: wget, or curl before wget is built |
+| `files/fetch` | makepkg's download agent: wget, curl before wget is built, `cp` for a local source |
 | `files/pacman.conf` | `/etc/pacman.conf`, with the repository `[lfs]` at `/srv/pacman/repos/lfs` |
 | `files/makepkg.conf` | `/etc/makepkg.conf` from the book |
 | `files/sources.list` | every source and patch of the book, with an md5 each |

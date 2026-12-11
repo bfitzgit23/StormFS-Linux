@@ -9,6 +9,10 @@
 # the target from chapter 7, just before pacman, so this helper uses wget when
 # it exists and curl when it does not, the same order as the rest of the tree.
 #
+# A local source is a copy, not a transfer.  makepkg passes the path itself for
+# a source with no scheme (pacman.conf, makepkg.conf) and a file:// URL for an
+# explicit one; wget and curl cannot read either form, so cp does it.
+#
 # The options are the ones of the host downloads: resume a partial file, retry
 # three times, and fail after a minute without data, so makepkg retries
 # instead of hanging.
@@ -16,6 +20,16 @@
 url=$1
 out=$2
 [ -n "$url" ] && [ -n "$out" ] || { echo "usage: fetch <url> <output>" >&2; exit 1; }
+
+case $url in
+	file://*) src=${url#file://} ;;
+	*://*)    src= ;;
+	*)        src=$url ;;
+esac
+if [ -n "$src" ]; then
+	[ -f "$src" ] || { echo "fetch: no local file $src" >&2; exit 1; }
+	exec cp -f -- "$src" "$out"
+fi
 
 if command -v wget >/dev/null 2>&1; then
 	exec wget -q -c --tries=3 --waitretry=5 --connect-timeout=30 \

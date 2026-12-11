@@ -89,7 +89,8 @@ eleven stages.
   A `md5 mismatch` line names the file that must be downloaded again.
 - **Note** `/etc/makepkg.conf` sets `SRCDEST=/sources`, so the package builds
   read these files and do not download them again. `DLAGENTS` calls
-  `/usr/bin/fetch`, which runs `wget` after chapter 8 and `curl` before it.
+  `/usr/bin/fetch`, which runs `wget` after chapter 8, `curl` before it, and
+  copies a local source (`pacman.conf`, `makepkg.conf`) with `cp`.
 
 ### 1 - the temporary toolchain
 
