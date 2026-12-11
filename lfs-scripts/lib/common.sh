@@ -179,7 +179,19 @@ _tarball() {
 		binutils-pass1|binutils-pass2) ls "$SOURCES"/binutils-*.tar.* 2>/dev/null | head -n1 ;;
 		gcc-pass1|gcc-pass2|libstdc++) ls "$SOURCES"/gcc-*.tar.* 2>/dev/null | head -n1 ;;
 		linux-headers) echo "$SOURCES/linux-$KERNEL.${KERNEL_EXT:-tar.xz}" ;;
-		*) ls "$SOURCES/$1"-*.tar.* 2>/dev/null | head -n1 ;;
+		*)
+			# Compare the name without case, because some archives start with a
+			# capital (Python-3.15.2.tar.xz), and skip documentation archives:
+			# python-3.15.2-docs-html.tar.bz2 sorts first, unpacks to a directory
+			# with no configure script, and the step then stops at
+			# "./configure: No such file or directory".
+			_a=$(ls "$SOURCES" 2>/dev/null | grep -i "^$1[-_.]" |
+				grep -E '\.tar\.(xz|gz|bz2|lz|lzma|zst)$' |
+				grep -v -e '-docs' -e '-doc\.' -e '-html' | head -n1) || :
+			[ -n "$_a" ] || _a=$(ls "$SOURCES" 2>/dev/null |
+				grep -i "^$1[-_.]" | grep -E '\.tar\.' | head -n1) || :
+			[ -n "$_a" ] && printf '%s/%s\n' "$SOURCES" "$_a"
+			true ;;
 	esac
 }
 
@@ -191,6 +203,11 @@ _unpack() {
 	[ -f "$tar" ] || die "missing source: $tar"
 	dir=$(_tar_root "$tar")
 	[ -d "$SOURCES/$dir" ] || tar -xf "$tar" -C "$SOURCES"
+	# An interrupted extract leaves the top directory there but empty, and the
+	# step then builds in a directory with no configure script.
+	if [ -z "$(ls -A "$SOURCES/$dir" 2>/dev/null | head -n1)" ]; then
+		tar -xf "$tar" -C "$SOURCES"
+	fi
 	echo "$dir"
 }
 
