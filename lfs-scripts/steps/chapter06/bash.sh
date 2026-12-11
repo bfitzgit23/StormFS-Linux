@@ -8,4 +8,5 @@ set -e
             --without-bash-malloc
 make
 make DESTDIR=$LFS install
-ln -sv bash $LFS/bin/sh
+# -f: a link left by an earlier run is replaced, not refused.
+ln -sfv bash $LFS/bin/sh

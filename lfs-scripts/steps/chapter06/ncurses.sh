@@ -22,7 +22,9 @@ popd
             AWK=gawk
 make
 make DESTDIR=$LFS TIC_PATH=$(pwd)/build/progs/tic install
-ln -sv libncursesw.so $LFS/usr/lib/libncurses.so
+# -f: a second run finds the link from the first one and must replace it,
+# not stop with "File exists".
+ln -sfv libncursesw.so $LFS/usr/lib/libncurses.so
 sed -e 's/^#if.*XOPEN.*$/#if 1/' \
     -i $LFS/usr/include/curses.h
 # The book removes the static C++ library here.  --with-cxx-shared installs

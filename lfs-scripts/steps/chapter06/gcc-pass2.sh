@@ -49,4 +49,5 @@ cd       build
     --enable-languages=c,c++
 make
 make DESTDIR=$LFS install
-ln -sv gcc $LFS/usr/bin/cc
+# -f: /usr/bin/cc may already be there from an earlier run.
+ln -sfv gcc $LFS/usr/bin/cc
