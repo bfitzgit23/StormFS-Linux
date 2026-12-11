@@ -48,11 +48,29 @@ serves a release candidate and a release. Verified in a Gentoo container for
 7.4-rc6 and 7.3.8: `olddefconfig`, `prepare` and `modules_prepare` pass, no
 `CONFIG_GENTOO` symbol survives and the local version stays empty.
 
+## Menu
+
+`lfs.sh` is the front end: a `dialog` menu (or `whiptail`, or a numbered list
+when neither is installed) for every stage, plus a status screen.
+
+```sh
+./lfs.sh            # menu
+./lfs.sh status     # what is done, without the menu
+./lfs.sh kernel     # any stage passes straight through to bootstrap.sh
+```
+
+The status screen shows the target, the kernel, whether the disk is mounted,
+the layout, the number of downloaded sources, the toolchain, the base system
+and the installed kernel. Set `TUI=plain` to force the numbered list, which is
+what an ssh session with no `dialog` gets anyway.
+
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `bootstrap.sh` | driver: host, disk, umount, sources, toolchain, base system, rebuild, archive, kernel, ISO |
+| `lfs.sh` | menu front end for the stages, and `lfs.sh status` |
+| `lib/tui.sh` | the `dialog` / `whiptail` helpers, with a plain-text fallback |
 | `lib/common.sh` | the plumbing the driver sources: paths, messages, network, download, chroot and mount helpers |
 | `deps.sh` | the host tools the base needs; names come from `../scripts/host-deps.sh` |
 | `disk.sh` | partitions and formats a disk, then mounts it at `$LFS` (ERASES the disk) |
@@ -234,6 +252,10 @@ root and a spare partition, so the following are still unproven:
   `sgdisk`, `mkfs` and `mount` commands the book gives, but it was never run
   against a device: this machine has no spare disk. Use `--dry-run` first, and
   keep a backup of anything on the disk.
+* that every download still matches its checksum. The `fakeroot` source is a
+  GitLab-generated archive, so its bytes can change when the project is
+  re-tagged; it is pinned to the `upstream/1.37.1` tag and its md5
+  (`16eb6777...`) was verified against that URL on 2026-12-11.
 * that the kernel builds with the seed config. The kernel stage copies
   `files/kernel-config-x86_64` into the tree and runs `make olddefconfig`, which
   passed `prepare` and `modules_prepare` for 7.4-rc6 and 7.3.8 in a container.
