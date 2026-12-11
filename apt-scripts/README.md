@@ -27,6 +27,9 @@ sudo ./lfs-scripts/bootstrap.sh disk /dev/sdX
 #     when the tree is missing; this is the explicit form
 sudo ./apt-scripts/apt.sh layout
 
+# 1d. the network the downloads use: Wi-Fi power saving off, then a link check
+./apt-scripts/apt.sh net
+
 # 2. the LFS base (pacman, as the LFS book builds it).  For multilib:
 LFS_MULTILIB=1 sudo -E ./apt-scripts/apt.sh base 2
 
@@ -61,6 +64,7 @@ Without arguments, `apt.sh` opens a menu (`dialog`, `whiptail`, or plain text).
 | `lib/ports.sh` | turns a manifest row into `work/ports/<name>/build.sh` |
 | `lib/deb.sh` | the in-target helper: fetch, build, `dpkg-deb`, index, `apt-get` |
 | `../lfs-scripts/layout.sh` | the FHS tree at `$LFS`; `apt.sh layout` runs it, and so does the first build step when the tree is missing |
+| `../scripts/net.sh` | `fetch()` retries, resumes and recovers a dropped link; `apt.sh net` prints the card, driver and link |
 | `manifest/blfs.conf` | group order for this tree |
 | `pkgs/<name>/build.sh` | the 30 hand-written recipes (dpkg, apt, dbus, the fonts, the drivers, the extras, qtbase, calamares, ...) |
 

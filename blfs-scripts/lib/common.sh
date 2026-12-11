@@ -118,6 +118,13 @@ need_layout() {
 	create_layout
 }
 
+# The network helpers are one file for the three trees: retries, resume, Wi-Fi
+# power saving off and link recovery.  Without it fetch() falls back to curl.
+NET_LIB=${NET_LIB:-$BLFS_ROOT/../scripts/net.sh}
+if [ -f "$NET_LIB" ]; then
+	. "$NET_LIB"
+fi
+
 # The target must exist and the caller must be root: every build step writes
 # into $LFS through a chroot.  One clear message beats a failed mount.
 need_target() {
@@ -233,6 +240,10 @@ fetch() { # fetch <url> <dest>
 	[ -s "$d" ] && return 0
 	mkdir -p "$(dirname "$d")"
 	msg "download $(basename "$d")"
+	if command -v net_download >/dev/null 2>&1; then
+		net_download "$u" "$d" || die "download failed after retries: $u"
+		return 0
+	fi
 	if have curl; then
 		curl -fL --retry 3 --connect-timeout 20 --continue-at - -o "$d.part" "$u" &&
 			mv "$d.part" "$d"

@@ -222,6 +222,39 @@ shellprocess instances write their own output into the Calamares log, so
 `shellprocess@sysv-services` failing means `scripts/sysv-enable.sh` failed -
 read its output there.
 
+## The Wi-Fi link drops during a long group
+
+`fetch()` in `lib/common.sh` uses `../scripts/net.sh`: ten tries per file,
+resume, one minute of waiting between tries, and 60 seconds below 1 KiB/s
+counts as a dropped link. Before the first download it turns Wi-Fi power saving
+off.
+
+A Dell DW1560 is a BCM4352 (`14e4:43b1`). Only the proprietary `wl` driver
+drives it; `brcmfmac` has no support for that ID, so a target without
+`broadcom-wl` has no wireless interface at all. Check the host:
+
+```sh
+$ ./blfs-scripts/blfs.sh net
+network
+  card:    Broadcom BCM4352 (Dell DW1560, 14e4:43b1)
+  driver:  wl
+  iface:   wlan0 (up)
+  power:   off
+  link:    ok
+```
+
+`power: on` in that output means `iw` is missing or the script is not root:
+
+```sh
+$ sudo iw dev wlan0 set power_save off
+```
+
+The setting is lost at the next boot. In the target, `wl` is in the
+`broadcom-wl` package and loads from `/etc/rc.d/rc.modules`. That 2015 source
+does not compile against the 7.x kernel without a patch, so the target of a
+build made today has no `wl` driver; the retries above keep the host download
+alive in the meantime.
+
 ## Where the truth is
 
 | Question | Command |

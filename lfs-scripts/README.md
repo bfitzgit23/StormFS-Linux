@@ -33,6 +33,7 @@ another version to override.
 | `deps.sh` | the host tools the base needs; names come from `../scripts/host-deps.sh` |
 | `disk.sh` | partitions and formats a disk, then mounts it at `$LFS` (ERASES the disk) |
 | `layout.sh` | creates the FHS directory tree at `$LFS` (root; idempotent) |
+| `../scripts/net.sh` | the download retries, resume and Wi-Fi recovery used by all three trees |
 | `steps/chapter05`, `steps/chapter06` | the book's commands for the temporary toolchain |
 | `steps/chapter07` | the book's commands for the chroot and the temporary tools |
 | `steps/*.order` | the order the book installs the packages in |
@@ -61,6 +62,10 @@ sudo ./bootstrap.sh disk /dev/sdX
 # 2b. The FHS directory tree at $LFS (root).  A freshly formatted partition is
 #     empty; this is the mkdir tree of LFS chapter 7, done on the host.
 sudo ./bootstrap.sh layout
+
+# 2c. Optional: the network the downloads use.  Turns Wi-Fi power saving off,
+#     which is what makes a Broadcom wl link stall, and waits for the link.
+./bootstrap.sh net
 
 # 3. Set the target and download every source
 #    (the disk stage already mounted it)

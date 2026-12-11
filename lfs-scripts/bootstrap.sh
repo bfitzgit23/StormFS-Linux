@@ -69,6 +69,24 @@ die() { echo "lfs-scripts: $*" >&2; exit 1; }
 need_root() { [ "$(id -u)" = 0 ] || die "$1 must run as root"; }
 need_user() { [ "$(id -u)" != 0 ] || die "$1 must not run as root"; }
 
+# Network helpers shared with the apt and blfs trees: retries, resume, Wi-Fi
+# power saving off and link recovery, so a dropped link pauses a download
+# instead of ending it.
+NET_LIB=${NET_LIB:-$HERE/../scripts/net.sh}
+if [ -f "$NET_LIB" ]; then
+	. "$NET_LIB"
+fi
+
+# _dl <dest> <url> - one download with the shared helper, curl alone as the
+# fallback when scripts/net.sh is not next to this tree.
+_dl() {
+	if command -v net_download >/dev/null 2>&1; then
+		net_download "$2" "$1"
+	else
+		curl -fL --retry 3 --connect-timeout 20 -o "$1" "$2"
+	fi
+}
+
 # ------------------------------------------------------------------ sources --
 _download() {
 	[ -d "$SOURCES" ] || mkdir -p "$SOURCES"
@@ -77,8 +95,7 @@ _download() {
 		[ -n "$url" ] || continue
 		[ -f "$SOURCES/$file" ] && continue
 		echo "  $file"
-		curl -fL --retry 3 --connect-timeout 20 -o "$SOURCES/$file" "$url" || \
-			die "download failed: $url"
+		_dl "$SOURCES/$file" "$url" || die "download failed: $url"
 		if [ "$md5" != "-" ]; then
 			echo "$md5  $SOURCES/$file" | md5sum -c - >/dev/null || \
 				die "md5 mismatch: $file"
@@ -86,8 +103,7 @@ _download() {
 	done
 	if [ ! -f "$SOURCES/linux-$KERNEL.tar.xz" ]; then
 		echo "  linux-$KERNEL.tar.xz"
-		curl -fL --retry 3 --connect-timeout 20 \
-			-o "$SOURCES/linux-$KERNEL.tar.xz" "$KERNEL_URL" || \
+		_dl "$SOURCES/linux-$KERNEL.tar.xz" "$KERNEL_URL" || \
 			die "download failed: $KERNEL_URL"
 	fi
 }
@@ -284,6 +300,11 @@ case ${1:-} in
 	disk) shift; sh "$HERE/disk.sh" "$@" ;;
 	umount) sh "$HERE/disk.sh" umount ;;
 	layout) shift; sh "$HERE/layout.sh" "$@" ;;
+	net)
+		command -v net_summary >/dev/null 2>&1 || die "scripts/net.sh not found"
+		net_prepare
+		net_summary
+		;;
 	sources) _download ;;
 	1) _toolchain ;;
 	2) _base ;;
@@ -301,6 +322,7 @@ usage: $0 <stage>
             GPT with a 512 MiB EFI partition by default, --bios for MBR)
   umount    unmount \$LFS/boot/efi and \$LFS
   layout    create the FHS directory layout at $LFS (root)
+  net       check the network, turn off Wi-Fi power saving
   sources   download and verify every package of the book
   1         build the temporary toolchain      (regular user)
   2         build the base system with pacman  (root)

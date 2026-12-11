@@ -70,6 +70,7 @@ usage: $0 [command] [args]
   status           state of every recorded step
   host [--install] check (and install) host build tools
   layout           create the target FHS layout at $LFS (needs sudo)
+  net              check the network, turn off Wi-Fi power saving
   check            verify the desktop prerequisites inside the target
   base [stage]     run the LFS base build (default stage: 2)
   ports            regenerate the deb ports from manifest/*.conf
@@ -153,6 +154,14 @@ cmd_layout() {
 	[ -n "$LFS_SCRIPTS" ] || die "lfs-scripts/ not found next to apt-scripts/"
 	create_layout
 	ok "layout ready: $LFS"
+}
+
+# The network that every download uses.  The Broadcom DW1560 (14e4:43b1) runs
+# only with wl, and wl stalls with power saving on, so this turns it off and
+# waits for the link.
+cmd_net() {
+	net_prepare
+	net_summary
 }
 
 # The local repository must exist and apt must know it before the first install.
@@ -263,6 +272,7 @@ menu() {
 			status   "show finished / failed steps" \
 			host     "check host tools" \
 			layout   "create the target layout (root)" \
+			net      "check the network (Wi-Fi power saving off)" \
 			ports    "write the deb ports" \
 			deps     "show the resolved build order" \
 			base     "run the LFS base build" \
@@ -284,6 +294,7 @@ menu() {
 			status)   state_summary ;;
 			host)     deps_report; deps_check ;;
 			layout)   cmd_layout ;;
+			net)      cmd_net ;;
 			ports)    cmd_ports ;;
 			deps)     cmd_deps "$(tui_input 'group (empty for the check)' '')" ;;
 			base)     cmd_base "$(tui_input 'LFS stage' 2)" ;;
@@ -315,6 +326,7 @@ case ${1:-} in
 	status)    state_summary ;;
 	host)      shift; deps_report; deps_check "$@" ;;
 	layout)    cmd_layout ;;
+	net)       cmd_net ;;
 	check)     cmd_check ;;
 	base)      shift; cmd_base "$@" ;;
 	ports)     cmd_ports ;;

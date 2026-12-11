@@ -89,6 +89,13 @@ need_layout() {
 	create_layout
 }
 
+# The network helpers are one file for the three trees: retries, resume, Wi-Fi
+# power saving off and link recovery.  Without it fetch() falls back to curl.
+NET_LIB=${NET_LIB:-$APT_ROOT/../scripts/net.sh}
+if [ -f "$NET_LIB" ]; then
+	. "$NET_LIB"
+fi
+
 # The local apt repository, as seen from inside the target.
 APT_REPO=${APT_REPO:-/srv/apt/repo}
 export APT_REPO
@@ -224,6 +231,10 @@ fetch() { # fetch <url> <dest>
 	[ -s "$d" ] && return 0
 	mkdir -p "$(dirname "$d")"
 	msg "download $(basename "$d")"
+	if command -v net_download >/dev/null 2>&1; then
+		net_download "$u" "$d" || die "download failed after retries: $u"
+		return 0
+	fi
 	if have curl; then
 		curl -fL --retry 3 --connect-timeout 20 --continue-at - -o "$d.part" "$u" &&
 			mv "$d.part" "$d"

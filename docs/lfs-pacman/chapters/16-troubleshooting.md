@@ -41,6 +41,44 @@ sudo ./bootstrap.sh sources
 `bootstrap.sh sources` skips a file that already exists, so it never re-checks a
 file it did not download. Deleting is the only way to force a new copy.
 
+### `download failed: <url>` keeps coming back on Wi-Fi
+
+A full source set is several GB, and a laptop Wi-Fi link that drops for a few
+seconds used to end the run. `scripts/net.sh` now retries each file, resumes
+where it stopped, and waits for the link before the next try:
+
+* a transfer below 1 KiB/s for 60 seconds counts as stalled, so curl aborts it
+  and the next try resumes instead of hanging,
+* after a failure it turns power saving off on every wireless interface, runs
+  `rfkill unblock wifi`, and asks for the driver again when the interface is
+  gone,
+* ten tries per file, one minute of waiting between them.
+
+A Dell DW1560 is a Broadcom BCM4352 (`14e4:43b1`). Only the proprietary `wl`
+driver drives it: `brcmsmac`, `brcmfmac` and `b43` do not list that ID. `wl`
+also stalls under load with power saving on. Print the state and fix it:
+
+```sh
+./bootstrap.sh net
+```
+
+The output names the card, the driver, the interface, the power setting and the
+link. `power: on` means the fix did not run: `iw` is missing, or the command
+did not run as root. By hand:
+
+```sh
+sudo iw dev wlan0 set power_save off
+sudo rfkill unblock wifi
+```
+
+The setting lasts until the next boot. In the built system the `broadcom-wl`
+package ships `wl`; add `/sbin/modprobe wl` to `/etc/rc.d/rc.modules`, and keep
+the blacklist lines of `/etc/modprobe.d/broadcom-wl.conf`, because they stop
+`bcma` from claiming the card first. The 2015 source in that package does not
+compile against the 7.x kernel without a patch, so a target built today has no
+`wl` until that patch exists; the link above (power saving off) only helps the
+host that runs the build.
+
 ## The toolchain stage
 
 ### `stage 1 must not run as root`

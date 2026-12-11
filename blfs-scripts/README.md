@@ -29,6 +29,9 @@ sudo ./blfs-scripts/blfs.sh host --install
 #     when the tree is missing; this is the explicit form
 sudo ./blfs-scripts/blfs.sh layout
 
+# 1c. the network the downloads use: Wi-Fi power saving off, then a link check
+./blfs-scripts/blfs.sh net
+
 # 2. the LFS base (same stages as lfs-scripts).  For a multilib system:
 LFS_MULTILIB=1 sudo -E ./blfs-scripts/blfs.sh base 2
 
@@ -64,6 +67,7 @@ over ssh and in scripts.
 | `lib/deps.sh` | host tool checks and install commands for every distribution |
 | `lib/ports.sh` | turns a manifest table into PKGBUILDs |
 | `../lfs-scripts/layout.sh` | the FHS tree at `$LFS`; `blfs.sh layout` runs it, and so does the first build step when the tree is missing |
+| `../scripts/net.sh` | `fetch()` retries, resumes and recovers a dropped link; `blfs.sh net` prints the card, driver and link |
 | `manifest/blfs.conf` | build order and groups |
 | `manifest/x11.conf` | Xorg, the input stack and GTK3: version, URL, sha256, depends |
 | `manifest/xfce.conf` | XFCE core 4.20 and goodies: version, URL, sha256, depends |
