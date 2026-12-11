@@ -28,6 +28,26 @@ kernel.org no longer exists), releases come from
 another version: `KERNEL=7.3.8` for stable, and `KERNEL=7.4.0` once 7.4 is
 tagged.
 
+### The seed configuration
+
+`files/kernel-config-x86_64` is the kernel config the stage uses. It comes from
+the `gentoo-kernel-bin` 7.3.4 config, which covers the hardware a desktop needs
+(Wi-Fi, GPU, audio, USB, filesystems, containers), and it is made generic:
+
+* `CONFIG_LOCALVERSION=""`, so `uname -r` is `7.4-rc6` and not
+  `7.4-rc6-gentoo-dist-bin`
+* `CONFIG_DEFAULT_HOSTNAME="(none)"`; the base sets the hostname in
+  `/etc/hostname`
+* no `CONFIG_GENTOO_*` symbols and no `/var/tmp/portage` path for
+  `CONFIG_MODULE_SIG_KEY` (it points at `certs/signing_key.pem`)
+* no compiler string: `make olddefconfig` writes the one from the compiler that
+  builds the kernel in the target
+
+`make olddefconfig` adapts the file to whatever `KERNEL=` selects, so one file
+serves a release candidate and a release. Verified in a Gentoo container for
+7.4-rc6 and 7.3.8: `olddefconfig`, `prepare` and `modules_prepare` pass, no
+`CONFIG_GENTOO` symbol survives and the local version stays empty.
+
 ## Layout
 
 | Path | Contents |
@@ -214,8 +234,11 @@ root and a spare partition, so the following are still unproven:
   `sgdisk`, `mkfs` and `mount` commands the book gives, but it was never run
   against a device: this machine has no spare disk. Use `--dry-run` first, and
   keep a backup of anything on the disk.
-* that the kernel builds with `make defconfig`; run `make menuconfig` before
-  the kernel stage if you need specific drivers
+* that the kernel builds with the seed config. The kernel stage copies
+  `files/kernel-config-x86_64` into the tree and runs `make olddefconfig`, which
+  passed `prepare` and `modules_prepare` for 7.4-rc6 and 7.3.8 in a container.
+  A full `make` was not run; if you need a driver it leaves out, run
+  `make menuconfig` in `/usr/src/linux` before the kernel stage
 
 The `gcc` recipe is not the Arch split-package PKGBUILD that the book ships.
 That one calls `sudo`, needs a previous gcc, and builds every language front

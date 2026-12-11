@@ -175,7 +175,22 @@ _kernel() {
 	dir=linux-$KERNEL
 	[ -d "$LFS/sources/$dir" ] || tar -xf "$SOURCES/$dir.$KERNEL_EXT" -C "$LFS/sources"
 	_mountfs
-	_chroot "cd /sources/$dir && make defconfig && make && make modules_install && \
+	# The generic seed config ships in files/ and _seed_target puts it in
+	# /sources/lfs-scripts/files/.  olddefconfig adapts it to KERNEL, so the
+	# same file works for 7.4-rc6 and for a 7.4 release.  A target that has no
+	# seed file (kernel stage before the base) still gets a bootable defconfig.
+	_chroot "cd /sources/$dir && \
+		if [ -s .config ]; then \
+			echo 'keeping the .config that is already here' && \
+			make olddefconfig; \
+		elif [ -f /sources/lfs-scripts/files/kernel-config-x86_64 ]; then \
+			cp -v /sources/lfs-scripts/files/kernel-config-x86_64 .config && \
+			make olddefconfig; \
+		else \
+			echo 'no seed config in the target; using make defconfig' && \
+			make defconfig; \
+		fi && \
+		make && make modules_install && \
 		cp -v arch/x86/boot/bzImage /boot/vmlinuz-$KERNEL && \
 		cp -v System.map /boot/System.map-$KERNEL && cp -v .config /boot/config-$KERNEL"
 	# Build the initramfs when dracut is already in the target.  It is not in a

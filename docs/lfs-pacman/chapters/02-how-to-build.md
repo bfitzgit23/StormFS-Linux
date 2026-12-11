@@ -84,21 +84,25 @@ rebuild if you have one.
 
 ## The kernel stage
 
-The kernel is not part of chapter 8. Stage `kernel` unpacks
-`linux-7.3.8.tar.xz` into `$LFS/sources`, enters the chroot and runs:
+The kernel is not part of chapter 8. Stage `kernel` unpacks the tarball into
+`$LFS/sources`, enters the chroot and runs:
 
 ```sh
-make defconfig
+cp /sources/lfs-scripts/files/kernel-config-x86_64 .config
+make olddefconfig
 make
 make modules_install
-cp -v arch/x86/boot/bzImage /boot/vmlinuz-7.3.8
-cp -v System.map /boot/System.map-7.3.8
-cp -v .config /boot/config-7.3.8
+cp -v arch/x86/boot/bzImage /boot/vmlinuz-<version>
+cp -v System.map /boot/System.map-<version>
+cp -v .config /boot/config-<version>
 ```
 
-`make defconfig` is a starting point, not a kernel for your hardware. If you
-need a driver that `defconfig` leaves out, run `make menuconfig` inside the
-chroot before the kernel stage and keep that `.config`.
+The config is the generic one in `lfs-scripts/files/kernel-config-x86_64`, not
+`make defconfig`. It has broad hardware coverage and no distribution naming
+(`CONFIG_LOCALVERSION` is empty, no `CONFIG_GENTOO_*` symbols). `olddefconfig`
+adapts it to the version `KERNEL=` selects. If a driver you need is missing,
+run `make menuconfig` in the tree and keep that `.config`; the stage only
+copies the seed file when `.config` does not exist yet.
 
 `KERNEL=` picks another version:
 
