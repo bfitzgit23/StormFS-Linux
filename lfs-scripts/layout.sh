@@ -143,6 +143,7 @@ etc/sysconfig
 home
 lib
 lib/firmware
+lib64
 media
 media/floppy
 media/cdrom

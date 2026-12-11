@@ -186,8 +186,13 @@ for `HANG_MIN` minutes (default 20) gets a warning, and `STEP_TIMEOUT=<minutes>`
 makes `timeout` stop it. A failed package prints the last 20 lines of its log,
 names the status and says how to resume.
 
+Stage 1 as root first runs `layout.sh` when the target has no FHS tree, then
+hands `usr/`, `lib/`, `lib64/`, `bin/`, `sbin/`, `etc/` and `var/` to the `lfs`
+user, because chapters 5 and 6 install into the target as that user. `_base`
+chowns those paths back to `root:root` before the chroot.
+
 `bootstrap.sh 1 <pkg>`, `2 <pkg>` or `3 <pkg>` builds that one package and
-nothing else. A step that already ran leaves its `build` directory behind, and
+nothing else.", "allowMultiple A step that already ran leaves its `build` directory behind, and
 its `mkdir -v build` would fail on a re-run; the failed directory is removed
 first and the removal is printed.
 

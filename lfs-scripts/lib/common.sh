@@ -86,6 +86,14 @@ _make_lfs_user() {
 	mkdir -p "$SOURCES" "$LFS/tools"
 	# lfs unpacks and builds in $LFS/sources and writes $LFS/tools.
 	chown -R lfs:lfs "$LFS/tools" "$SOURCES" || die "cannot give $LFS/tools and $SOURCES to lfs"
+	# Chapters 5 and 6 install into the target as lfs (glibc into /usr, the
+	# loader links into /lib64, /bin/sh into /bin), so hand over the parts
+	# they write.  _base turns them back to root:root before the chroot, as
+	# the book's changingowner step does.
+	for _d in usr lib lib64 bin sbin etc var; do
+		[ -e "$LFS/$_d" ] || continue
+		chown -R lfs:lfs "$LFS/$_d" || die "cannot give $LFS/$_d to lfs"
+	done
 	echo "lfs user ready, home $(_lfs_home)"
 }
 

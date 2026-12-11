@@ -94,6 +94,12 @@ export LFS_SCRIPTS_DIR
 # in place.
 _toolchain() {
 	if [ "$(id -u)" = 0 ]; then
+		# Chapters 5 and 6 install into the target, so the FHS tree has to be
+		# there first; without it glibc stops at `ln ... /mnt/lfs/lib64`.
+		if [ ! -d "$LFS/usr/bin" ]; then
+			echo "==> layout (the target has no FHS tree yet)"
+			sh "$LFS_ROOT/layout.sh" || die "layout failed"
+		fi
 		_make_lfs_user
 	else
 		[ "$(id -un)" = lfs ] ||
@@ -106,7 +112,9 @@ _toolchain() {
 	fi
 	[ -d "$LFS/tools" ] || mkdir -p "$LFS/tools"
 	# A stage that dies mid-package must not leave the watcher behind.
-	trap 'kill "${_wpid:-0}" 2>/dev/null' EXIT INT TERM
+	# Never "kill 0": with no watcher left that would signal the whole
+	# process group, sudo and the terminal included.
+	trap '[ -z "${_wpid:-}" ] || kill "$_wpid" 2>/dev/null' EXIT INT TERM
 	for chap in chapter05 chapter06; do
 		while read -r name; do
 			[ -n "$name" ] || continue
@@ -164,6 +172,12 @@ _user() {
 _base() {
 	need_root "stage 2"
 	[ -d "$SOURCES" ] || die "run '$0 sources' first"
+	# The book's changingowner step, which the generated chapter07 order skips:
+	# chapters 5 and 6 wrote into /usr, /lib64, /bin and the like as lfs, and
+	# the chroot wants them owned by root.
+	for _d in usr lib lib64 bin sbin etc var; do
+		[ -e "$LFS/$_d" ] && chown -R root:root "$LFS/$_d"
+	done
 	_mountfs
 	_seed_target
 

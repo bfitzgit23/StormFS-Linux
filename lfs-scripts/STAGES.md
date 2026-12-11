@@ -174,6 +174,15 @@ about GRUB. It does not touch the toolchain or the base build.
 
 ## stage 1 (`1`), and one package of it
 
+Before the first package, `_make_lfs_user` hands `usr/`, `lib/`, `lib64/`,
+`bin/`, `sbin/`, `etc/` and `var/` to `lfs`. Chapters 5 and 6 install into the
+target as `lfs` (glibc into `/usr`, the loader links into `/lib64`, `/bin/sh`
+into `/bin`), so without that handover the steps stop at the first write:
+`ln: failed to create symbolic link '/mnt/lfs/lib64': Permission denied`.
+`layout.sh` creates `lib64/` for the same reason. `_base` chowns those paths
+back to `root:root` before the chroot, which is the book's `changingowner`
+step (the generated chapter 7 order skips it).
+
 For every name in `steps/chapter05.order` and `chapter06.order`: unpack as
 `lfs`, then run the step as `lfs` with
 
