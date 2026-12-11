@@ -5,6 +5,7 @@ set -e
 ./configure --prefix=/usr                           \
             --disable-static                        \
             --with-openssl                          \
+            --without-libpsl                        \
             --with-ca-path=/etc/ssl/certs
 make
 make install
