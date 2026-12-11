@@ -162,9 +162,10 @@ Two rules for the whole appendix:
 - Check: `chroot /mnt/lfs modinfo nvidia` (after `depmod`, which the package's
   `post_install` runs).
 - Failure signs: a missing `/lib/modules/<kver>/build` says the kernel headers
-  are not installed. `broadcom-wl` applies its 23-file patch set from
-  `patches/` before it builds, but that set stops at Linux 7.2 and is
-  unverified: a 7.3 error names the function that needs the next patch.
+  are not installed. `broadcom-wl` applies its 26-file patch set from
+  `patches/` before it builds. That set compiles against 7.3.4 elsewhere, but
+  this tree is unproven: a 7.3.8 error names the function that needs the next
+  patch.
 
 ### `./blfs.sh x11`
 

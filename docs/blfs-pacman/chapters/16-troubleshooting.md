@@ -253,14 +253,17 @@ The setting is lost at the next boot. In the target, `wl` is in the
 `broadcom-wl` package and loads from `/etc/rc.d/rc.modules`.
 
 The 2015 vendor source does not compile as it ships, so the package carries a
-23-file patch set in `pkgs/broadcom-wl/patches/`. It adds the timer, `proc_ops`,
-`set_fs`, cfg80211, gcc, objtool and `strscpy` fixes that the kernel needs from
-4.7 up to 7.2.
+26-file patch set in `pkgs/broadcom-wl/patches/`. It adds the timer,
+`proc_ops`, `set_fs`, cfg80211, gcc, objtool and `strscpy` fixes that the
+kernel needs from 4.7 up to 7.3, plus three files from the Gentoo
+`broadcom-sta` ebuild that prepare for the Linux-next key API (024), replace
+the gcc version test (025) and drop a dead shim (026).
 
-That set is **not verified**. The newest patch is written for Linux 7.2 and the
-base system builds 7.3.8, and nobody compiled the driver: the build machine had
-no kernel tree and no gcc. So the first real `./blfs.sh drivers` may still stop
-with an error that names a 7.3 function. That means one more patch file is
+That set is **partly verified**. The 26 files apply in order and compile into
+`wl.ko` against Linux 7.3.4 on a Dell with a BCM4352, through the Gentoo
+ebuild of the same source. They were not built in this tree and not against
+7.3.8, so the first real `./blfs.sh drivers` may still stop with an error that
+names a 7.3 function. That means one more patch file is
 needed; the log line and the kernel tree tell you which. Until then, treat a
 built system as having no `wl` driver, and keep the host download retries in
 mind: they keep the sources coming, not the Wi-Fi up.

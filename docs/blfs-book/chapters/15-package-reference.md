@@ -40,7 +40,7 @@ table cannot express.
 | `linux-firmware` | a firmware blob tree |
 | `dracut` | ships the initramfs helper `/usr/lib/stormfs/initramfs.sh` |
 | `nvidia`, `lib32-nvidia-utils` | kernel module built at install time; 32-bit libraries from one `.run` |
-| `broadcom-wl` | out-of-tree driver, 23-file patch set for 5.x to 7.2 |
+| `broadcom-wl` | out-of-tree driver, 26-file patch set for 5.x to 7.3 |
 | `lib32-glibc` | second glibc pass with a custom loader path |
 | `qtbase` | Qt's own `configure` with explicit feature switches |
 | `lightdm`, `lightdm-gtk-greeter` | configure switches and a SysVinit script |

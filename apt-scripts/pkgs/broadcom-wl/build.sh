@@ -12,16 +12,17 @@
 #
 # Read this before building:
 #   * The vendor source is from 2015 (6.30.223.271) and does not compile as it
-#     ships.  patches/ holds the 23 patch files that make it compile against
+#     ships.  patches/ holds the 26 patch files that make it compile against
 #     the newer kernel APIs: timers, proc_ops, get_ds/set_fs, cfg80211
-#     signatures, gcc and objtool changes, and the strscpy changes of 7.2.
-#     They are the series of the Arch Linux broadcom-wl-dkms package (which
-#     collects the Debian, Fedora and Arch fixes); see patches/README.
-#   * NOT VERIFIED for this kernel.  The newest patch in the set is written
-#     for Linux 7.2.  The base system builds 7.3.8, and nothing here was
-#     compiled: this repository has no kernel tree and no gcc.  A change in
-#     7.3 may still stop the build; the log then names the API, and the set
-#     needs one more file.
+#     signatures, gcc and objtool changes, the strscpy changes of 7.2, and the
+#     Linux-next changes of 024 to 026.  They are the series of the Arch Linux
+#     broadcom-wl-dkms package plus the three files of the Gentoo broadcom-sta
+#     ebuild; see patches/README.
+#   * PARTLY VERIFIED.  The 26 files apply and compile against Linux 7.3.4 on
+#     a Gentoo machine with a BCM4352.  The base system builds 7.3.8, which is
+#     not the same source, so a build there is still unproven; the log then
+#     names the API that needs the next patch.  024, 025 and 026 were never
+#     built in this tree.
 #   * Kernel 4.14 and older hardware need no wl at all: use brcmsmac/b43 with
 #     the firmware that linux-firmware already installs.
 #   * The kernel must be built with CFG80211 and WIRELESS_EXT (both are in
@@ -64,11 +65,9 @@ for _p in "$_here"/patches/0*.patch; do
 		deb_die "patch failed: $(basename "$_p"); the set needs an update"
 done
 
-# Two edits the Arch package also makes.  wlan0 instead of eth0 for the
-# interface name, and GE_49 := 1 so the gcc 4.9+ flag test cannot fail on a
-# newer gcc and drop -Wno-date-time.
+# One edit the Arch package also makes: wlan0 instead of eth0 for the
+# interface name.  GE_49 := 1 comes from 025 now, not from a sed here.
 sed -i -e '/BRCM_WLAN_IFNAME/s/eth/wlan/' src/wl/sys/wl_linux.c
-sed -i -e '/GE_49 :=/s|:= .*|:= 1|' Makefile
 
 # --- kernel modules --------------------------------------------------------
 _kver=""

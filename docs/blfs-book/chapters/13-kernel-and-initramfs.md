@@ -66,7 +66,7 @@ Two packages in the `drivers` group need the kernel:
 | Package | Needs |
 |---|---|
 | `nvidia` 620.85.02 | `/lib/modules/<version>/build` inside the target |
-| `broadcom-wl` | the same, plus its 23-file patch set for the current kernel |
+| `broadcom-wl` | the same, plus its 26-file patch set for the current kernel |
 
 ```sh
 sudo ./blfs.sh drivers
@@ -76,11 +76,13 @@ The NVIDIA recipe builds its kernel module at install time, in the chroot, and
 picks the newest `/lib/modules` directory. `lib32-nvidia-utils` takes the
 32-bit libraries from the same `.run` file, so both packages share a version.
 
-`broadcom-wl` ships the 2015 Broadcom STA source together with a 23-file patch
-set that covers the kernel changes from 4.7 up to 7.2. The newest patch is
-written for 7.2, the base system builds 7.3.8, and nobody compiled the driver,
-so the first build may still fail on a 7.3 API. Cards handled by the in-tree
-`brcmfmac` driver need only `linux-firmware`.
+`broadcom-wl` ships the 2015 Broadcom STA source together with a 26-file patch
+set that covers the kernel changes from 4.7 up to 7.3. Three of the files come
+from the Gentoo `broadcom-sta` ebuild: one prepares for the Linux-next key API,
+one replaces the gcc version test, and one drops a dead shim. The 26 files
+compile against 7.3.4 on a Dell with a BCM4352, but no one built them in this
+tree or against 7.3.8, so the first build may still fail on an API. Cards
+handled by the in-tree `brcmfmac` driver need only `linux-firmware`.
 
 ## Order with the other groups
 

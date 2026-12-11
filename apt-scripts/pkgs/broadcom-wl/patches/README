@@ -2,19 +2,48 @@ The patch series for broadcom-wl 6.30.223.271
 ===========================================
 
 The vendor tarball is from 2015 and does not compile against a current kernel.
-These 23 files are the compat series of the Arch Linux package
+
+Files 001 to 023 are the compat series of the Arch Linux package
 `broadcom-wl-dkms` 6.30.223.271-50 (the newest at the time of writing):
 
     https://gitlab.archlinux.org/archlinux/packaging/packages/broadcom-wl-dkms
 
 That package collects the fixes first written for Debian, Fedora/rpmfusion and
-Arch.  They are copied here unchanged except for line endings; the file names
-and their order are the same.
+Arch.
+
+Files 024 to 026 come from the Gentoo package `net-wireless/broadcom-sta`
+6.30.223.271-r12. That ebuild applies the series of
+
+    https://github.com/joanbm/broadcom-wl-linux-mainline
+    commit 337e6e38b1a60ad783206dc09762f9981421ba73
+
+and adds these three files, which the Arch series does not have. The names
+were changed to keep the order: the ebuild calls them 099, 900 and 901.
+
+    024-linuxnext.patch
+        The cfg80211 CIP key signatures and the removal of .ndo_do_ioctl,
+        both inside `#if LINUX_VERSION_CODE >= KERNEL_VERSION(999, 0, 0)`.
+        So it changes nothing below 999: on 7.x the driver compiles exactly as
+        before. It prepares for the Linux-next of 29 September 2026, where
+        cfg80211 takes an `enum nl80211_key_type` instead of `bool pairwise`
+        and `net_device_ops` loses `.ndo_do_ioctl`.
+    025-fixup-gcc-detection-logic.patch
+        Sets `GE_49 := 1` instead of running `expr` on `$(CC) -dumpversion`.
+        That test only decides whether `-Wno-date-time` is added, and the
+        version parse is the part that breaks with a newer gcc. The recipes
+        used to do this with `sed`; the patch replaces the `sed`.
+    026-eth-hw-addr-set-shim.patch
+        Removes the `eth_hw_addr_set` shim for kernels below 5.15. It is dead
+        code on 7.x, and it collides with a kernel that backported the
+        function.
+
+Only 025 changes a 7.3 build. 024 and 026 are there so the set matches the
+ebuild that is known to build.
 
 Apply them in name order with `patch -Np1` to the tarball with sha256
-`5f79774d5beec8f7636b59c0fb07a03108eef1e3fd3245638b20858c714144be`.  The
-recipe does this in `prepare()`.  Each file is written against the tree that
-the files before it produce, so one out of order fails.
+`5f79774d5beec8f7636b59c0fb07a03108eef1e3fd3245638b20858c714144be`. The
+recipes do this in `prepare()` / `build.sh`. Each file is written against the
+tree that the files before it produce, so one out of order fails.
 
 What the set covers, by kernel change:
 
@@ -23,14 +52,21 @@ What the set covers, by kernel change:
     010-013   Linux 5.6 to 5.18: proc_ops, set_fs, cfg80211
     015-021   Linux 6.0 to 6.17: class_create, MODULE_*, objtool, cfg80211
     022-023   Linux 7.0 and 7.2: strscpy/strscpy_pad instead of strncpy
+    024-026   after 7.3: Linux-next key API and ndo_do_ioctl, the gcc test,
+              the dead eth_hw_addr_set shim
 
-Not verified: the newest file stops at Linux 7.2, and the base system builds
-7.3.8.  Nothing in this repository compiled the driver (no kernel tree, no
-gcc), so the first real build may still stop on a 7.3 API that is not in this
-list.  The build log names the function; a new file `024-linux73x.patch` goes
-here and into the patch loop of `build.sh`.
+Checked: the 26 files apply in order to the vendor tarball and compile into
+`wl.ko` against Linux 7.3.4 (the Gentoo dist kernel, gcc 15) on a Dell
+Precision 7530 with a BCM4352. That build used the Gentoo ebuild of the same
+source and the same three extra files, so it shows the set is valid, not that
+this tree builds it.
+
+Not checked: a build in this tree, a build against 7.3.8, and a run on a real
+card from this package. If a build stops, the log names the function that the
+kernel changed; the next file goes here as 027 and into `source=()` of the
+PKGBUILD (the `0*.patch` loops in both recipes pick it up on their own).
 
 License: the tarball is Broadcom proprietary, "redistributable, no modification
 permitted" according to its LICENSE.txt, while these patches are distributed by
-the distributions named above.  Check that before you redistribute a built
+the distributions named above. Check that before you redistribute a built
 package.
