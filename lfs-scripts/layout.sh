@@ -228,6 +228,9 @@ create_layout() {
 	_mode 1777 var/tmp
 	_link /run var/run
 	_link /run/lock var/lock
+	# LFS 12 has a merged /usr: /bin is a link to usr/bin, not a directory.
+	# The chapter 6 bash step links $LFS/bin/sh, so the link must be there.
+	_link usr/bin bin
 	# The book changes ownership to root:root before the chroot starts.
 	_owner root:root ""
 	_mode 0755 ""
@@ -245,7 +248,7 @@ check_layout() {
 	for d in $dirs; do
 		[ -d "$LFS/$d" ] || { printf 'missing: %s/%s\n' "$LFS" "$d"; missing=1; }
 	done
-	for l in var/run var/lock; do
+	for l in var/run var/lock bin; do
 		[ -L "$LFS/$l" ] || { printf 'missing link: %s/%s\n' "$LFS" "$l"; missing=1; }
 	done
 	if command -v stat >/dev/null 2>&1; then
