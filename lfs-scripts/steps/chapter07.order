@@ -20,10 +20,14 @@ libarchive
 sqlite
 expat
 pkgconf
+flit-core
 wheel
 setuptools
 pip
 libcap
+autoconf
+automake
+libtool
 fakeroot
 ninja
 meson

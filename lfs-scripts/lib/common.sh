@@ -179,6 +179,7 @@ _tarball() {
 		binutils-pass1|binutils-pass2) ls "$SOURCES"/binutils-*.tar.* 2>/dev/null | head -n1 ;;
 		gcc-pass1|gcc-pass2|libstdc++) ls "$SOURCES"/gcc-*.tar.* 2>/dev/null | head -n1 ;;
 		linux-headers) echo "$SOURCES/linux-$KERNEL.${KERNEL_EXT:-tar.xz}" ;;
+		flit-core) ls "$SOURCES"/flit_core-*.tar.* 2>/dev/null | head -n1 ;;
 		*)
 			# Compare the name without case, because some archives start with a
 			# capital (Python-3.15.2.tar.xz), and skip documentation archives:
