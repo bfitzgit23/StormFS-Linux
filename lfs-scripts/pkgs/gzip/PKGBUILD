@@ -21,7 +21,7 @@ makedepends=('binutils'
              'texinfo')
 checkdepends=('diffutils'
               'less')
-source=('https://ftp.gnu.org/gnu/gzip/gzip-1.15.tar.xz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/gzip/gzip-1.15.tar.xz')
 md5sums=('8b5711442bf246612d0c51de0bf79964')
  
 build(){

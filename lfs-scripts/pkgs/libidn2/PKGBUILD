@@ -22,7 +22,7 @@ makedepends=('bash'
              'grep'
              'make'
              'sed')
-source=('https://ftp.gnu.org/gnu/libidn/libidn2-2.3.8.tar.gz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/libidn/libidn2-2.3.8.tar.gz')
 md5sums=('a8e113e040d57a523684e141970eea7a')
 
 build() {

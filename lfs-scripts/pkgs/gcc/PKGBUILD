@@ -42,7 +42,7 @@ makedepends=('coreutils'
              'tar'
              'texinfo'
              'zstd')
-source=('https://ftp.gnu.org/gnu/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz')
 md5sums=('19b777fb19ea4982731392481306f0d3')
 
 # Multilib switch.  The default build is 64-bit only, as the LFS book

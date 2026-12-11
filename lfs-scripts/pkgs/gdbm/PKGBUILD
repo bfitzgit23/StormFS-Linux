@@ -20,7 +20,7 @@ makedepends=('binutils'
              'grep'
              'make'
              'sed')
-source=('https://ftp.gnu.org/gnu/gdbm/gdbm-1.26.tar.gz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/gdbm/gdbm-1.26.tar.gz')
 md5sums=('aaa600665bc89e2febb3c7bd90679115')
     
 build(){

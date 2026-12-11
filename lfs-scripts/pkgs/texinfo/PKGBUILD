@@ -21,7 +21,7 @@ makedepends=('bash'
              'make'
              'patch'
              'sed')
-source=('https://ftp.gnu.org/gnu/texinfo/texinfo-7.3.tar.xz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/texinfo/texinfo-7.3.tar.xz')
 md5sums=('915a09fcdfc2bf0f5ecf9e556d5698ff')
 
 build(){

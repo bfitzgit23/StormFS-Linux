@@ -14,7 +14,7 @@ depends=('libgpg-error'
 makedepends=('bash'                                                                                                                  'binutils'                                                                                                              'coreutils'                                                                                                             'gcc'                                                                                                                   'gettext'                                                                                                               'make'                                                                                                                  'texinfo')
 optdepends=('gtk-doc'
             'valgrind')
-source=('https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.20.0.tar.gz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/libtasn1/libtasn1-4.20.0.tar.gz')
 md5sums=('930f71d788cf37505a0327c1b84741be')
  
 build(){

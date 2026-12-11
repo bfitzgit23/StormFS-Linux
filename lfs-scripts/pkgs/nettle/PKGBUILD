@@ -20,7 +20,7 @@ makedepends=('bash'
              'grep'
              'make'
              'sed')
-source=('https://ftp.gnu.org/gnu/nettle/nettle-3.10.1.tar.gz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/nettle/nettle-3.10.1.tar.gz')
 md5sums=('c3dc1729cfa65fcabe2023dfbff60beb')
  
 build(){

@@ -35,7 +35,7 @@ checkdepends=('diffutils'
               'util-linux')
 optdepends=('expectpm'
             'io-tty')
-source=('https://ftp.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz'
+source=('https://mirror.csclub.uwaterloo.ca/gnu/coreutils/coreutils-9.12.tar.xz'
         'https://www.linuxfromscratch.org/patches/lfs/12.3/coreutils-9.12-i18n-1.patch')
 md5sums=('d7451ac748c319e6e1bc30e9ec63956c'
          'e776ce5c8e03e065dc07dc6f20ab65e9')

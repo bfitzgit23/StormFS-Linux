@@ -26,7 +26,7 @@ makedepends=('bash'
 optdepends=('ghostscript'
             'uchardet')
 backup=('etc/papersize')
-source=('https://ftp.gnu.org/gnu/groff/groff-1.25.0.tar.gz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/groff/groff-1.25.0.tar.gz')
 md5sums=('d75ab76a307f35ed24fb4845a8f0595a')
 _ps=A4
 echo "$LANG" | grep "US" > /dev/null 2>&1 && _ps=letter

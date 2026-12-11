@@ -18,7 +18,7 @@ makedepends=('coreutils'
              'make'
              'sed'
              'texinfo')
-source=('https://ftp.gnu.org/gnu/dejagnu/dejagnu-1.6.3.tar.gz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/dejagnu/dejagnu-1.6.3.tar.gz')
 md5sums=('68c5208c58236eba447d7d6d1326b821')
     
 build() {

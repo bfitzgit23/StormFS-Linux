@@ -8,7 +8,7 @@ Everything the build downloads is named in one file,
 ```text
 # md5  filename  url
 d772acfbd55a81644e9fe7b8189cd2a5  binutils-2.47.tar.xz  https://sourceware.org/pub/binutils/releases/binutils-2.47.tar.xz
-7677da43ef759c68e005f5d4c37986a6  glibc-2.44.tar.xz  https://ftp.gnu.org/gnu/glibc/glibc-2.44.tar.xz
+7677da43ef759c68e005f5d4c37986a6  glibc-2.44.tar.xz  https://mirror.csclub.uwaterloo.ca/gnu/glibc/glibc-2.44.tar.xz
 ```
 
 The fields are the checksum, the file name to save under, and the URL. The

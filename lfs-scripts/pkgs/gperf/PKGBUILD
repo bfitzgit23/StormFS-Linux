@@ -18,7 +18,7 @@ makedepends=('bash'
              'make')
 checkdepends=('diffutils'
               'expect')
-source=('https://ftp.gnu.org/gnu/gperf/gperf-3.3.tar.gz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/gperf/gperf-3.3.tar.gz')
 md5sums=('31753b021ea78a21f154bf9eecb8b079')
     
 build(){

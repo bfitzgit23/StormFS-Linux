@@ -19,7 +19,7 @@ pkgver=2.44
 arch=i386
 section=libs
 pkgdesc="32-bit GNU C library and dynamic loader in /usr/lib32 (multilib)"
-url="https://ftp.gnu.org/gnu/glibc/glibc-2.44.tar.xz"
+url="https://mirror.csclub.uwaterloo.ca/gnu/glibc/glibc-2.44.tar.xz"
 sha256=37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667
 # glibc itself is a base package from lfs-scripts and has no .deb, so a
 # Depends on it would make apt refuse the install.  It is a comment instead.

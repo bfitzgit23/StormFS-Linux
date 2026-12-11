@@ -26,7 +26,7 @@ makedepends=('binutils'
              'texinfo')
 checkdepends=('diffutils')
 optdepends=('libsigsegv')
-source=('https://ftp.gnu.org/gnu/gawk/gawk-5.4.2.tar.xz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/gawk/gawk-5.4.2.tar.xz')
 md5sums=('e060a8efe8b2215933d178b4f8e8eb94')
 
 prepare(){

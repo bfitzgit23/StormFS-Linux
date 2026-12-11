@@ -24,7 +24,7 @@ depends=('glibc')
 makedepends=('gcc' 'make' 'bison' 'gawk' 'sed' 'grep' 'python' 'texinfo'
              'gettext' 'perl' 'linux-api-headers')
 options=('!strip' 'staticlibs')
-source=("https://ftp.gnu.org/gnu/glibc/glibc-$pkgver.tar.xz")
+source=("https://mirror.csclub.uwaterloo.ca/gnu/glibc/glibc-$pkgver.tar.xz")
 sha256sums=('37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667')
 
 prepare() {

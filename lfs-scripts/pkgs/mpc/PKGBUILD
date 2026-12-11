@@ -22,7 +22,7 @@ makedepends=('bash'
              'make'
              'sed'
              'texinfo')
-source=('https://ftp.gnu.org/gnu/mpc/mpc-1.4.1.tar.xz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/mpc/mpc-1.4.1.tar.xz')
 md5sums=('40c5fba305125279ea46041160e81daf')
     
 build() {

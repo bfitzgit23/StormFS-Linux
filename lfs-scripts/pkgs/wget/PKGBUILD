@@ -29,7 +29,7 @@ depends=('glibc'
 makedepends=('gcc'
              'make'
              'pkgconf')
-source=('https://ftp.gnu.org/gnu/wget/wget-1.25.0.tar.gz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/wget/wget-1.25.0.tar.gz')
 md5sums=('c70ba58b36f944e8ba1d655ace552881')
 sha256sums=('766e48423e79359ea31e41db9e5c289675947a7fcf2efdcedb726ac9d0da3784')
 

@@ -28,7 +28,7 @@ makedepends=('bash'
 checkdepends=('expect'
               'shadow')
 optdepends=('xorg')
-source=('https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/bash/bash-5.3.tar.gz')
 md5sums=('977c8c0c5ae6309191e7768e28ebc951')
     
 build(){

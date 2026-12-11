@@ -35,7 +35,7 @@ makedepends=('bash'
 checkdepends=('file')
 backup=('etc/nsswitch.conf'
         'etc/locale.gen')
-source=("https://ftp.gnu.org/gnu/glibc/glibc-2.44.tar.xz"
+source=("https://mirror.csclub.uwaterloo.ca/gnu/glibc/glibc-2.44.tar.xz"
         "https://www.linuxfromscratch.org/patches/lfs/12.3/glibc-fhs-1.patch"
         'locale.gen.txt'
         'locale-gen')
