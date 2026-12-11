@@ -325,7 +325,13 @@ The chapter 7 list is also the install order of the temporary tools, so
 ## Re-running a stage
 
 * `sources` skips a file that is already present and correct.
-* `_unpack` skips an archive whose directory already exists in `$LFS/sources`.
+* Stage 1 removes `$LFS/sources/<dir>` and unpacks the archive again for every
+  step, so a re-run never builds in a used tree. This matters: the
+  linux-headers step's `find usr/include -type f ! -name '*.h' -delete` removes
+  `usr/include/Makefile`, and `make mrproper` in that tree then stops at
+  `usr/include/Makefile: No such file or directory`.
+* `_unpack` skips an archive whose directory already exists in `$LFS/sources`
+  (chapter 7 and the stages that use it).
 * `mkpkg` installs through pacman, so an installed package is not rebuilt.
 * Stages 1, 2 and 3 have no per-step record: a re-run starts at the first step
   again, and the skips above are what make it cheap. A half-built package is

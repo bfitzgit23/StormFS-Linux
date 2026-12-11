@@ -127,7 +127,12 @@ _toolchain() {
 				continue
 			fi
 			echo "==> $name"
-			_as_lfs "cd '$SOURCES' && { [ -d '$dir' ] || tar -xf '$tar'; }" ||
+			# Always a fresh tree.  A re-run must not reuse one: linux-headers
+			# leaves generated files in usr/include, and gcc moves mpfr, gmp and
+			# mpc inside its own tree.  `make mrproper` in such a tree stops at
+			# "usr/include/Makefile: No such file or directory".
+			[ -n "$dir" ] || die "$name: cannot read the top directory of $tar"
+			_as_lfs "cd '$SOURCES' && rm -rf '$dir' && tar -xf '$tar'" ||
 				die "$name: unpack as lfs failed"
 			# The output goes to the screen and to a log.  `set +e` around the
 			# pipeline lets the marker line be written, so a failure is seen
