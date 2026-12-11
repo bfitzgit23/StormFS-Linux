@@ -199,6 +199,26 @@ _user() {
 _base() {
 	need_root "stage 2"
 	[ -d "$SOURCES" ] || die "run '$0 sources' first"
+	# Repair first, then chown.  layout.sh is idempotent, and its link repair
+	# is what makes an existing target usable: a /lib or /sbin directory left
+	# by an older run makes /lib64/ld-linux-x86-64.so.2 point at nothing, and
+	# then every chapter 7 step stops with "failed to run /usr/bin/env: No such
+	# file or directory".  It moves what those directories hold into usr/ and
+	# makes the merged-/usr links.
+	echo "==> layout (repairing the target tree)"
+	sh "$LFS_ROOT/layout.sh" || die "layout repair failed"
+	# The chroot runs the target's own binaries, so its loader must be
+	# reachable.  The glibc step writes this link; make it again when a target
+	# has lost it, and stop with a clear line when it still does not resolve.
+	_ld=lib64/ld-linux-x86-64.so.2
+	if [ -e "$LFS/usr/lib/ld-linux-x86-64.so.2" ] && [ ! -e "$LFS/$_ld" ]; then
+		echo "==> repair: $_ld does not resolve, linking it again"
+		mkdir -p "$LFS/lib64"
+		ln -sfv ../lib/ld-linux-x86-64.so.2 "$LFS/$_ld" || true
+	fi
+	if [ -e "$LFS/usr/lib/ld-linux-x86-64.so.2" ] && [ ! -e "$LFS/$_ld" ]; then
+		die "$LFS/$_ld does not resolve, so the chroot cannot start; check $LFS/lib and $LFS/lib64"
+	fi
 	# The book's changingowner step, which the generated chapter07 order skips:
 	# chapters 5 and 6 wrote into /usr, /lib64, /bin and the like as lfs, and
 	# the chroot wants them owned by root.

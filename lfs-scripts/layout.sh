@@ -117,12 +117,40 @@ _owner() {
 
 _link() { # _link <target> <link, relative to $LFS>
 	if [ "$DRY" = 1 ]; then
+		[ -d "$LFS/$2" ] && [ ! -L "$LFS/$2" ] &&
+			printf '   [dry-run] repair: move what %s holds into %s, then make the link\n' \
+				"$LFS/$2" "$LFS/$1"
 		printf '   [dry-run] ln -sfn %s %s\n' "$1" "$LFS/$2"
 		return 0
 	fi
-	# An old target may still have a real directory where the book has a link.
+	# Repair: an old target may still have a real directory where the book has
+	# a link.  That is what stops the build: a /lib directory leaves
+	# /lib64/ld-linux-x86-64.so.2 -> ../lib/ld-linux-x86-64.so.2 pointing at
+	# nothing, so every chroot command fails with "No such file or directory".
+	# Move what the directory holds into the link target, drop the empty
+	# leftovers, and make the link.  Nothing is deleted: an entry that the
+	# target already has is dropped only when it is an empty directory.
 	if [ -d "$LFS/$2" ] && [ ! -L "$LFS/$2" ]; then
-		rmdir "$LFS/$2" 2>/dev/null || die "$LFS/$2 is a directory with files; move them away first"
+		printf '   repair: %s is a directory, not a link\n' "$LFS/$2"
+		mkdir -p "$LFS/$1" || die "cannot create the directory $LFS/$1"
+		for _e in "$LFS/$2"/* "$LFS/$2"/.[!.]* "$LFS/$2"/..?*; do
+			{ [ -e "$_e" ] || [ -L "$_e" ]; } || continue
+			_t=$LFS/$1/${_e##*/}
+			if [ -e "$_t" ] || [ -L "$_t" ]; then
+				if [ -d "$_e" ] && [ ! -L "$_e" ] && rmdir "$_e" 2>/dev/null; then
+					printf '   repair: dropped the empty %s (%s has its own)\n' \
+						"$_e" "$LFS/$1"
+				else
+					printf '   repair: kept %s (%s already exists)\n' "$_e" "$_t"
+				fi
+				continue
+			fi
+			printf '   repair: mv %s %s/\n' "$_e" "$LFS/$1"
+			mv -n "$_e" "$LFS/$1/" || die "cannot move $_e"
+		done
+		rmdir "$LFS/$2" ||
+			die "$LFS/$2 holds files that clash with $LFS/$1; move them away first"
+		printf '   repair: %s is gone, it becomes a link\n' "$LFS/$2"
 	fi
 	printf '   ln -sfn %s %s\n' "$1" "$LFS/$2"
 	ln -sfn "$1" "$LFS/$2" || die "cannot link $1 to $LFS/$2"

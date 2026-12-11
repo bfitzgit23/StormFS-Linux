@@ -211,8 +211,16 @@ _mountfs() {
 }
 
 _umountfs() {
+	# A stage that stopped before its last step, or a second run of the
+	# chapter 7 kernfs step, leaves mounts stacked on the same point.  One
+	# plain umount then leaves the rest behind, and the next run mounts on top
+	# of them.  -R unmounts what is nested (dev/pts, dev/shm) first; the loop
+	# takes the layers off the same path.
 	for m in run sys proc dev; do
-		mountpoint -q "$LFS/$m" && umount "$LFS/$m"
+		mountpoint -q "$LFS/$m" || continue
+		while mountpoint -q "$LFS/$m"; do
+			umount -R "$LFS/$m" 2>/dev/null || umount "$LFS/$m" || break
+		done
 	done
 	true
 }
