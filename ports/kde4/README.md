@@ -34,6 +34,43 @@ The `kde4` metapackage pulls in the complete list. KDE4-only packages use a
 `4` suffix where the same name is also used by the KF5/KF6 collection in
 `ports/plasma`.
 
+## pacman and apt
+
+`convert.py` writes this set for the other two packagers in the tree, so the
+same package does not get three recipes that drift apart:
+
+| Output | Used by |
+|---|---|
+| `blfs-scripts/pkgs/kde4-<name>/PKGBUILD` | `blfs.sh kde4`, makepkg and pacman |
+| `apt-scripts/pkgs/kde4-<name>/build.sh` | `apt.sh kde4`, dpkg-deb and apt |
+
+The spkgbuilds here are the source of truth. Change one, then run:
+
+```sh
+python3 ports/kde4/convert.py
+```
+
+The converter copies the `build()` body unchanged and sets the three variables
+it uses: `$SRC` (patch directory), `$PKG` (staging root) and `$JOBS`. It also
+resolves `$name`, `$_pkgname` and `$version` in `source=`, because makepkg does
+not define `$name` there and deb.sh reads the URL before the recipe runs.
+Patches and the session `.desktop` file are copied next to each generated file.
+
+The packages are named `kde4-<name>`, and the metapackage is `kde4-meta`. A
+dependency inside the set is renamed the same way; a dependency outside it
+(`zlib`, `mesa`, `dbus`) keeps its name.
+
+Both drivers have an optional `kde4` group, after `qt6`:
+
+```sh
+./blfs.sh qt6 && ./blfs.sh kde4
+./apt.sh  qt6 && ./apt.sh  kde4
+```
+
+Qt 4 installs under `/opt/qt4` and everything else under `/usr`, the same as
+the CRUX ports. `nice` — the tree has no other KDE 4 packages, so the group is
+optional and nothing before it depends on it.
+
 ## Applications
 
 These are single packages, not part of the `kde4` metapackage. They build on
