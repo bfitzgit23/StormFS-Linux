@@ -173,8 +173,14 @@ about GRUB. It does not touch the toolchain or the base build.
 
 ## chap9 (the `9` stage)
 
-Downloads nothing and builds two packages: `udev` and `lfs-bootscripts` from
-`steps/chapter09.order`, in the chroot with `mkpkg`, then runs `config`.
+Downloads nothing and builds the packages of `steps/chapter09.order`, `udev`
+and `lfs-bootscripts`, in the chroot with `mkpkg`, then runs `config`.
+
+A package that is already in the target's pacman database is skipped
+(`/var/lib/pacman/local/<name>-<version>`), so after a restore udev is not
+built again; chapter 8 installed it. `lfs-bootscripts` is the one that is
+usually missing, so it is built. `mkpkg` checks the database itself as well;
+the stage check only saves the round trip, and it prints what it skips.
 `_seed_target` copies `steps/`, `pkgs/` and `files/` into `/sources/lfs-scripts`
 first, because the archive from stage 4 leaves `sources/` out.
 

@@ -212,7 +212,9 @@ builds the kernel only when `/boot` has none, writes the system files, then
 asks before it runs GRUB. It skips the toolchain and the base build.
 
 Chapter 9 alone is the `9` stage ("chap9"): udev, the bootscripts and the
-files `config.sh` writes. The menu has the same entry.
+files `config.sh` writes. A package already in the target's pacman database
+is skipped, so a restore does not rebuild udev (chapter 8 has it); the
+bootscripts are still built. The menu has the same entry.
 
 `bootstrap.sh iso` runs `../blfs-scripts/iso/mkiso.sh` with `LFS` as the
 rootfs. Without a file name it writes `blfs-scripts/iso/stormfs-YYYYMMDD.iso`.

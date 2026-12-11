@@ -193,7 +193,9 @@ _chap9() {
 	_mountfs
 	_seed_target
 	echo "==> chapter 9: udev and the bootscripts"
-	_install_pkgs "$STEPS/chapter09.order"
+	# Chapter 8 installs udev, so a restore already has it; the bootscripts
+	# are the package that is usually missing.  Skip what the db knows.
+	_install_pkgs "$STEPS/chapter09.order" --skip-installed
 	_umountfs
 	_config
 }

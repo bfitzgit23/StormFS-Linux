@@ -220,12 +220,26 @@ _seed_target() {
 	install -m755 "$FILES/fetch" "$LFS/usr/bin/fetch"
 }
 
+# _pkg_installed <name> - is the package already in the target's pacman db?
+# pacman keeps one directory per installed package in /var/lib/pacman/local.
+_pkg_installed() {
+	ls -d "$LFS/var/lib/pacman/local/$1"-*/ >/dev/null 2>&1
+}
+
+# _install_pkgs <list> [--skip-installed]
+# The flag is for stages that finish a target which may already hold some of
+# the packages, such as chapter 9 after a restore.  Without it every package
+# in the list is built: stage 3 rebuilds what is already installed.
 _install_pkgs() {
 	list=$1
 	while read -r name; do
 		[ -n "$name" ] || continue
 		[ -f "$LFS/sources/lfs-scripts/pkgs/$name/PKGBUILD" ] || \
 			{ echo "skip $name (no PKGBUILD)"; continue; }
+		if [ "${2:-}" = --skip-installed ] && _pkg_installed "$name"; then
+			echo "skip $name (already installed in $LFS)"
+			continue
+		fi
 		echo "==> $name"
 		_chroot "mkpkg /sources/lfs-scripts/pkgs/$name"
 	done < "$list"
