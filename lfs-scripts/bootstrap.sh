@@ -100,6 +100,15 @@ _toolchain() {
 			echo "==> layout (the target has no FHS tree yet)"
 			sh "$LFS_ROOT/layout.sh" || die "layout failed"
 		fi
+		# An older glibc step ran install-tools/mkheaders, which leaves a
+		# partial include-fixed/limits.h.  With it in the include path the
+		# cross gcc reports MB_LEN_MAX 1, and m4 stops at "Assumed value of
+		# MB_LEN_MAX wrong".  gcc-pass1's own limits.h is the full one.
+		for _f in "$LFS"/tools/lib/gcc/*/*/include-fixed/limits.h; do
+			[ -f "$_f" ] || continue
+			echo "removing $_f (breaks MB_LEN_MAX; left by the old mkheaders step)"
+			rm -f "$_f"
+		done
 		_make_lfs_user
 	else
 		[ "$(id -un)" = lfs ] ||

@@ -27,4 +27,9 @@ sed '/RTLDLIST=/s@/usr@@g' -i $LFS/usr/bin/ldd
 echo 'int main(){}' | $LFS_TGT-gcc -xc -
 readelf -l a.out | grep ld-linux
 rm -v a.out
-$LFS/tools/libexec/gcc/$LFS_TGT/16.2.0/install-tools/mkheaders
+# LFS 10.0 to 11.3 ran `install-tools/mkheaders` here.  The book dropped it in
+# 12.0, and running it now is not harmless: it writes a self-contained
+# include-fixed/limits.h, which takes the place of gcc's limits.h and gives
+# MB_LEN_MAX 1.  m4 then stops with "Assumed value of MB_LEN_MAX wrong".
+# Remove the file instead, so the full limits.h that gcc-pass1 wrote is used.
+rm -f "$LFS"/tools/lib/gcc/$LFS_TGT/*/include-fixed/limits.h

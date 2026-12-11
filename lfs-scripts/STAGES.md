@@ -206,6 +206,30 @@ re-run stops at `mkdir: cannot create directory 'build': File exists`, which
 is what binutils-pass1 did after the first attempt. It prints each removal and
 touches no other directory.
 
+### The limits.h that m4 needs
+
+`gcc-pass1` ends with the book's `cat gcc/limitx.h gcc/glimits.h gcc/limity.h`
+line, which writes the full `include/limits.h` for the cross gcc. LFS 10.0 to
+11.3 also ran `install-tools/mkheaders` after glibc; the book dropped it in
+12.0, and it must not run: it writes a small `include-fixed/limits.h`, which is
+searched before the system header, so `MB_LEN_MAX` becomes 1 and the first
+chapter 6 package (m4) stops with
+
+```
+/mnt/lfs/usr/include/bits/stdlib.h:98:3: error: #error "Assumed value of MB_LEN_MAX wrong"
+```
+
+`glibc.sh` no longer calls `mkheaders` and removes
+`$LFS/tools/lib/gcc/$LFS_TGT/*/include-fixed/limits.h`, and stage 1 as root
+removes the same file at the start, so an existing target is repaired without
+building glibc again. The check with the cross gcc:
+
+```sh
+printf '#include <limits.h>\nMB_LEN_MAX\n' | $LFS/tools/bin/$LFS_TGT-gcc -E -xc -
+```
+
+must print 16, not 1.
+
 ## stages 2 and 3
 
 Both build PKGBUILDs through `mkpkg`, so they get the same treatment from
