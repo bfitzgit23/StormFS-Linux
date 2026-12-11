@@ -74,6 +74,9 @@ The bootloader entry opens a second menu, because the GRUB install has options:
 | efi | `boot --efi`: forces `x86_64-efi` into `/boot/efi` |
 | bios | `boot --bios --disk <dev>`: asks for the disk, then writes `i386-pc` |
 
+The menu also has `config` (the system files) and `restore` (unpack an archive
+into the target and carry on from there).
+
 `./lfs.sh boot --dry-run` and `./lfs.sh boot --efi` work without the menu: any
 args after the stage name go to `bootstrap.sh`.
 
@@ -149,15 +152,20 @@ sudo ./bootstrap.sh 3
 # 9. Kernel
 sudo ./bootstrap.sh kernel
 
-# 10. Bootloader: /etc/fstab, GRUB and grub.cfg.  EFI when $LFS/boot/efi is
-#     mounted, BIOS otherwise.  --dry-run prints the plan first.
+# 10. System files: /etc/hostname, hosts, shells, /etc/sysconfig/network and
+#     /etc/inittab (the last only when the LFS bootscripts are installed).
+sudo ./bootstrap.sh config --hostname stormfs
+
+# 11. Bootloader: /etc/fstab, GRUB and grub.cfg.  EFI when $LFS/boot/efi is
+#     mounted, BIOS otherwise.  --dry-run prints the plan first.  An existing
+#     /etc/fstab is kept unless --force-fstab is given.
 sudo ./bootstrap.sh boot --dry-run
 sudo ./bootstrap.sh boot
 
-# 11. Optional: hybrid BIOS/UEFI install ISO from the finished system
+# 12. Optional: hybrid BIOS/UEFI install ISO from the finished system
 sudo ./bootstrap.sh iso stormfs.iso
 
-# 12. When you are done with the partition
+# 13. When you are done with the partition
 sudo ./bootstrap.sh umount
 ```
 
@@ -173,8 +181,23 @@ sudo ./bootstrap.sh install      # or ./lfs.sh install from the menu
 ```
 
 It does not partition a disk: that stays manual, because the device and the
-layout depend on the machine. The bootloader is part of it, but it goes in
-with `--yes`, so check `grub.cfg` afterwards.
+layout depend on the machine. It writes the system files too, and it asks once
+before it installs GRUB, because that writes the boot sector and NVRAM. Answer
+`n` and it skips the bootloader; run `./bootstrap.sh boot` later.
+
+### Restoring an archive instead of building
+
+Stage 4 writes `lfs-rootfs.tar.xz`. To use it, unpack it into a mounted, empty
+target and carry on from there:
+
+```sh
+sudo ./bootstrap.sh restore lfs-rootfs.tar.xz
+```
+
+It refuses a target that holds anything other than `sources/` or
+`lost+found/`; `--force` unpacks anyway. `.tar.xz`, `.tar.gz`, `.tar.bz2`,
+`.tar.zst` and `.tar` are understood. After a restore, run `config`, `kernel`
+if the archive has no kernel, then `boot`.
 
 `bootstrap.sh iso` runs `../blfs-scripts/iso/mkiso.sh` with `LFS` as the
 rootfs. Without a file name it writes `blfs-scripts/iso/stormfs-YYYYMMDD.iso`.

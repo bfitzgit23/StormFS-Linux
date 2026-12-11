@@ -25,6 +25,8 @@ unpacked trees and already-installed packages are skipped (see
 | `3` | root | a finished base | chapter 8 again, rebuilt |
 | `4` | you | a finished base | `lfs-rootfs.tar.xz` |
 | `kernel` | root | sources, a vendored `.config` or the seed file | `/boot/vmlinuz-<version>` |
+| `config` | root | a built base | `/etc/inittab`, hostname, hosts, shells, network |
+| `restore` | root | a mounted, empty target and an archive | the unpacked base system |
 | `boot` | root | a built base, a kernel, a mounted ESP for EFI | `/etc/fstab`, `/boot/grub/grub.cfg`, the boot code |
 | `iso` | root | a finished system, `blfs-scripts/iso` | the ISO file |
 
@@ -160,8 +162,37 @@ kernel. In a bare base system it does not exist; build the initramfs later with
 ## install
 
 One command for a mounted, empty target: `layout` (only when `$LFS/usr/bin` is
-missing), `user`, `sources`, `1`, `2`, `kernel`, then `boot --yes`. It stops
-at the first stage that fails. It does not partition a disk.
+missing), `user`, `sources`, `1`, `2`, `kernel`, `config`, then a question
+before `boot --yes`. It stops at the first stage that fails. It does not
+partition a disk, and `n` at the question skips the bootloader.
+
+## config
+
+`config.sh`: the files LFS chapter 9 asks you to write by hand.
+
+* `/etc/hostname`, from `--hostname`, then the file already there, then this
+  host's own name.
+* `/etc/inittab` for the SysV init: runlevel 3 by default, the rc script per
+  runlevel, ctrl-alt-del, sulogin, six `agetty` lines. Written only when
+  `/etc/rc.d/init.d/rc` is in the target; without the bootscripts it would
+  start nothing.
+* `/etc/hosts` (localhost, the host name on 127.0.1.1, IPv6 loopback and
+  multicast entries), `/etc/shells`, and `/etc/sysconfig/network` with
+  `HOSTNAME=`, which the rc scripts read.
+* `/etc/resolv.conf`, copied from the host when the target has none, so DNS
+  works on the first boot.
+
+Existing files are kept unless `--force` is given. `--dry-run` prints every
+file it would write and needs no root.
+
+## restore
+
+`tar -xp` of a `lfs-rootfs.tar.xz` (stage 4) into `$LFS`, for reusing a base
+instead of building it again. The archive holds paths relative to `/`.
+It refuses a target that is not empty, apart from `sources/` and
+`lost+found/`; `--force` overrides. `.tar.xz`, `.tar.gz`, `.tar.bz2`,
+`.tar.zst` and `.tar` are handled. After a restore: `config`, `kernel` if the
+archive has none, `boot`.
 
 ## boot
 
@@ -174,7 +205,8 @@ chapter 10.
    `--bios` force one.
 3. Writes `/etc/fstab` from the UUIDs: root with the fstype it finds, the ESP
    as `vfat umask=0077 0 2` in EFI mode, and a `swap` line for every swap
-   partition on the disk. An existing fstab is copied aside first.
+   partition on the disk. An existing, non-empty fstab is kept; `--force-fstab`
+   replaces it and copies the old one aside.
 4. Writes `/etc/default/grub` when it is missing (`GRUB_DISTRIBUTOR="LFS"`,
    timeout 5, `quiet`, os-prober on).
 5. Mounts the target's `/dev`, `/proc` and `/sys`, plus efivarfs at

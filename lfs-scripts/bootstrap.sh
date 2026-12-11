@@ -18,6 +18,8 @@
 #   3  rebuild the base system            (chapter 8 packages, root)
 #   4  compress the finished base system
 #   k  build the Linux kernel             (root, inside the finished system)
+#   config [args]   /etc/inittab, hostname, hosts, shells, network (root)
+#   restore <file>  unpack a lfs-rootfs.tar.xz into an empty $LFS (root)
 #   boot [args]     /etc/fstab and GRUB: install and grub.cfg (root)
 #   iso [file.iso]  build the hybrid BIOS/UEFI install ISO (root)
 #
@@ -249,11 +251,44 @@ _iso() {
 	fi
 }
 
+# --------------------------------------------------------------- restore ----
+# Unpack a lfs-rootfs.tar.xz from stage 4 into the target.  The archive holds
+# paths relative to /, so it goes straight into $LFS.
+_restore() {
+	need_root "the restore stage"
+	file=${1:-}
+	[ -n "$file" ] || die "usage: $0 restore <file.tar.xz> [--force]"
+	[ -f "$file" ] || die "$file not found"
+	if command -v mountpoint >/dev/null 2>&1; then
+		mountpoint -q "$LFS" || die "$LFS is not mounted"
+	fi
+	if [ "${2:-}" != --force ]; then
+		_busy=$(ls -A "$LFS" 2>/dev/null | grep -v -e '^sources$' -e '^lost\+found$' | head -n 1)
+		[ -z "$_busy" ] || die "$LFS is not empty (found $_busy); pass --force to unpack anyway"
+	fi
+	case $file in
+		*.tar.xz)  tar -xJpf "$file" -C "$LFS" ;;
+		*.tar.gz|*.tgz) tar -xzpf "$file" -C "$LFS" ;;
+		*.tar.bz2) tar -xjpf "$file" -C "$LFS" ;;
+		*.tar.zst) tar --zstd -xpf "$file" -C "$LFS" ;;
+		*.tar)     tar -xpf "$file" -C "$LFS" ;;
+		*)         die "unknown archive type: $file" ;;
+	esac || die "unpack failed: $file"
+	echo "restored $file into $LFS"
+}
+
 # ---------------------------------------------------------- bootloader ------
 # /etc/fstab and GRUB.  boot.sh holds the steps and its own root check, so
 # "boot --help" and "boot --dry-run" still work without root.
 _boot() {
 	sh "$LFS_ROOT/boot.sh" "$@"
+}
+
+# ------------------------------------------------------------- system files -
+# /etc/inittab, hostname, hosts, shells and the network file: config.sh holds
+# the content.
+_config() {
+	sh "$LFS_ROOT/config.sh" "$@"
 }
 
 # --------------------------------------------------- automated install ------
@@ -274,11 +309,18 @@ _install() {
 	_toolchain
 	_base
 	_kernel
-	_boot --yes
+	_config
 	echo
-	echo "base install complete: kernel and bootloader are in place"
-	echo "next: /etc/inittab and the rest of docs/lfs-pacman chapter 9"
-	echo "      then the desktop: ../blfs-scripts/blfs.sh"
+	# GRUB writes the boot sector and NVRAM, so it asks even here.
+	printf 'install the bootloader and write /etc/fstab now? [y/N] '
+	read -r _ans || _ans=n
+	case $_ans in
+		y|Y|yes|YES) _boot --yes ;;
+		*) echo "bootloader skipped; run '$0 boot' when the target is ready" ;;
+	esac
+	echo
+	echo "base install complete"
+	echo "next: the desktop: ../blfs-scripts/blfs.sh"
 }
 
 case ${1:-} in
@@ -305,6 +347,8 @@ case ${1:-} in
 	4) _compress "$2" ;;
 	k|kernel) _kernel ;;
 	boot|bootloader) shift; _boot "$@" ;;
+	config) shift; _config "$@" ;;
+	restore) shift; _restore "$@" ;;
 	iso) shift; _iso "$@" ;;
 	*)
 		cat <<EOF
@@ -325,6 +369,8 @@ usage: $0 <stage>
   3         rebuild the base system            (root)
   4 [file]  compress the base system
   kernel    build Linux $KERNEL              (root)
+  config    /etc/inittab, hostname, hosts, shells and network (root)
+  restore   unpack a lfs-rootfs.tar.xz into an empty $LFS (root)
   boot      /etc/fstab and GRUB, then grub.cfg (root; see boot.sh --help)
   iso [f]   build the hybrid BIOS/UEFI ISO   (root; uses blfs-scripts/iso/mkiso.sh)
 

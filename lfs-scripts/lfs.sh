@@ -46,6 +46,8 @@ status_text() {
 	[ -n "$_k" ] && _kern=$(basename "$_k")
 	_grub=no
 	[ -f "$LFS/boot/grub/grub.cfg" ] && _grub=yes
+	_init=no
+	[ -f "$LFS/etc/inittab" ] && _init=yes
 
 	printf 'target: %s\n' "$LFS"
 	printf 'kernel: %s\n\n' "$KERNEL"
@@ -56,6 +58,7 @@ status_text() {
 	printf 'toolchain:  %s\n' "$_tool"
 	printf 'base:       %s\n' "$_base"
 	printf 'kernel:     %s\n' "$_kern"
+	printf 'inittab:    %s\n' "$_init"
 	printf 'bootloader: %s (grub.cfg)\n' "$_grub"
 }
 
@@ -105,6 +108,8 @@ menu() {
 			stage3    "rebuild the base system (root)" \
 			stage4    "compress the base system" \
 			kernel    "build the kernel (root)" \
+			config    "write /etc/inittab, hosts, shells (root)" \
+			restore   "unpack lfs-rootfs.tar.xz into the target (root)" \
 			boot      "write fstab and install GRUB (root)" \
 			iso       "build the installer ISO (root)" \
 			env       "change LFS and KERNEL" \
@@ -138,6 +143,13 @@ menu() {
 				run 4 "$out"
 				;;
 			kernel)  run kernel ;;
+			config)  run config ;;
+			restore)
+				f=$(tui_input "Archive to unpack into $LFS" "$PWD/lfs-rootfs.tar.xz")
+				if [ -n "$f" ] && tui_yesno "Unpack $f into $LFS? A non-empty target is refused."; then
+					run restore "$f"
+				fi
+				;;
 			boot)    boot_menu ;;
 
 			iso)

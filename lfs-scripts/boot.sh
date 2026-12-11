@@ -33,6 +33,7 @@ export LFS_SCRIPTS_DIR=$HERE
 
 DRY=0
 ASSUME_YES=0
+FORCE_FSTAB=0
 MODE=auto
 DISK=
 
@@ -57,6 +58,7 @@ usage: $0 [--disk DEV] [--bios|--efi] [--dry-run] [--yes]
   --efi       install x86_64-efi into \$LFS/boot/efi
   --dry-run   print the plan and write nothing
   --yes       skip the confirmation
+  --force-fstab  replace an existing /etc/fstab (default: keep it)
 
 Default mode: EFI when \$LFS/boot/efi is a mount point, BIOS otherwise.
 Environment: LFS (default $LFS).
@@ -70,6 +72,7 @@ while [ $# -gt 0 ]; do
 		--efi)  MODE=efi; shift ;;
 		--dry-run) DRY=1; shift ;;
 		--yes|-y) ASSUME_YES=1; shift ;;
+		--force-fstab) FORCE_FSTAB=1; shift ;;
 		--target) LFS=$2; export LFS; shift 2 ;;
 		-h|--help) usage; exit 0 ;;
 		*) usage; die "unknown argument: $1" ;;
@@ -191,15 +194,24 @@ if [ "$DRY" = 1 ]; then
 	say "would write $FSTAB:"
 	sed 's/^/   /' "$_fstab_new"
 	say "would write $GRUB_DEFAULT (if the file does not exist)"
+elif [ -s "$FSTAB" ] && [ "$FORCE_FSTAB" != 1 ]; then
+	# A hand-written fstab wins: it may describe more than this script knows.
+	say "keeping the existing $FSTAB (use --force-fstab to replace it)"
 else
 	[ -f "$FSTAB" ] && cp -p "$FSTAB" "$FSTAB.before-boot.$(date +%Y%m%d%H%M%S)"
 	install -m 0644 "$_fstab_new" "$FSTAB"
 	say "wrote $FSTAB"
+fi
+rm -f "$_fstab_new"
+
+# The grub defaults are separate from the fstab decision: grub-mkconfig needs
+# the file even when the fstab is the one you wrote by hand.
+if [ "$DRY" != 1 ]; then
 	mkdir -p "$LFS/etc/default"
 	[ -f "$GRUB_DEFAULT" ] || install -m 0644 "$_grub_new" "$GRUB_DEFAULT"
 	say "grub defaults: $GRUB_DEFAULT"
 fi
-rm -f "$_fstab_new" "$_grub_new"
+rm -f "$_grub_new"
 
 # ---------------------------------------------------------------- grub ------
 _mountfs
