@@ -119,7 +119,8 @@ need_layout() {
 }
 
 # The network helpers are one file for the three trees: retries, resume, Wi-Fi
-# power saving off and link recovery.  Without it fetch() falls back to curl.
+# power saving off and link recovery.  Without it fetch() falls back to wget,
+# then to curl.
 NET_LIB=${NET_LIB:-$BLFS_ROOT/../scripts/net.sh}
 if [ -f "$NET_LIB" ]; then
 	. "$NET_LIB"
@@ -244,13 +245,14 @@ fetch() { # fetch <url> <dest>
 		net_download "$u" "$d" || die "download failed after retries: $u"
 		return 0
 	fi
-	if have curl; then
+	if have wget; then
+		wget -c --tries=3 --waitretry=5 --connect-timeout=30 --read-timeout=60 \
+			-O "$d.part" "$u" && mv "$d.part" "$d"
+	elif have curl; then
 		curl -fL --retry 3 --connect-timeout 20 --continue-at - -o "$d.part" "$u" &&
 			mv "$d.part" "$d"
-	elif have wget; then
-		wget -c -O "$d.part" "$u" && mv "$d.part" "$d"
 	else
-		die "need curl or wget to download $u"
+		die "need wget or curl to download $u"
 	fi
 }
 

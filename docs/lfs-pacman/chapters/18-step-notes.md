@@ -80,7 +80,7 @@ eleven stages.
 
 ### sources
 
-- **Runs** `curl` for every line of `files/sources.list` (`md5 file url`), then
+- **Runs** `wget` for every line of `files/sources.list` (`md5 file url`), then
   `md5sum -c` on each file, then the kernel tarball when `KERNEL=` names a
   version the list does not have.
 - **Writes** `$LFS/sources/<name>.tar.*` for the 139 URLs of the list, the

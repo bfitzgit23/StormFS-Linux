@@ -70,17 +70,22 @@ need_user() { [ "$(id -u)" != 0 ] || die "$1 must not run as root"; }
 
 # ---------------------------------------------------------------- network ----
 # The network helpers are one file for the three trees: retries, resume, Wi-Fi
-# power saving off and link recovery.  Without it _dl falls back to plain curl.
+# power saving off and link recovery.  Without it _dl falls back to wget, then
+# to curl.
 NET_LIB=${NET_LIB:-$LFS_ROOT/../scripts/net.sh}
 if [ -f "$NET_LIB" ]; then
 	. "$NET_LIB"
 fi
 
-# _dl <dest> <url> - one download with the shared helper, curl alone when
-# ../scripts/net.sh is not next to this tree.
+# _dl <dest> <url> - one download with the shared helper, wget alone when
+# ../scripts/net.sh is not next to this tree.  wget is the downloader, as the
+# LFS book uses it; curl is the last resort.
 _dl() {
 	if command -v net_download >/dev/null 2>&1; then
 		net_download "$2" "$1"
+	elif command -v wget >/dev/null 2>&1; then
+		wget -c --tries=3 --waitretry=5 --connect-timeout=30 --read-timeout=60 \
+			-O "$1.part" "$2" && mv "$1.part" "$1"
 	else
 		curl -fL --retry 3 --connect-timeout 20 -o "$1" "$2"
 	fi

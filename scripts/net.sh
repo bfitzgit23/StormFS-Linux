@@ -8,7 +8,7 @@
 #   net_prepare              turns Wi-Fi power saving off, once per run
 #   net_wait <sec> [url]     waits until the link answers again
 #   net_recover              reloads the driver and unblocks the radio
-#   net_download u dest [n]  curl/wget with resume, retries and recovery
+#   net_download u dest [n]  wget with resume, retries and recovery
 #
 # Every function uses its own variable names (_net_i, _net_w, _net_p, _net_u,
 # _net_d, ...): a shared one was clobbered by net_recover() in the middle of
@@ -120,11 +120,12 @@ net_wait() { # net_wait <seconds> [url]
 	_net_url=${2:-https://cdn.kernel.org/}
 	_net_used=0
 	while [ "$_net_used" -lt "$_net_secs" ]; do
-		if _net_have curl; then
+		if _net_have wget; then
+			wget -q --spider --timeout=10 --tries=1 "$_net_url" 2>/dev/null &&
+				return 0
+		elif _net_have curl; then
 			curl -fsSL --max-time 10 -r 0-0 -o /dev/null "$_net_url" 2>/dev/null &&
 				return 0
-		elif _net_have wget; then
-			wget -q --spider --timeout=10 "$_net_url" 2>/dev/null && return 0
 		elif ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1; then
 			return 0
 		fi
@@ -136,9 +137,10 @@ net_wait() { # net_wait <seconds> [url]
 
 # net_download <url> <dest> [tries]
 #
-# --speed-limit 1024 --speed-time 60: a transfer below 1 KiB/s for a minute is
-# a stalled link, not a slow mirror, so curl aborts it and this loop retries
-# with a resume instead of hanging until the build looks frozen.
+# wget does the download, as the LFS book does it: --continue resumes, --tries
+# and --waitretry retry, and --read-timeout=60 makes a link that sends nothing
+# for a minute a failure, so this loop retries instead of hanging until the
+# build looks frozen.  curl is the fallback for a host without wget.
 net_download() {
 	_net_u=$1
 	_net_d=$2
@@ -152,21 +154,22 @@ net_download() {
 		# A server that ignores Range answers 416 to a resume, so drop the
 		# partial file after the second failure and start again.
 		[ "$_net_try" -ge 3 ] && rm -f "$_net_d.part"
-		if _net_have curl; then
+		if _net_have wget; then
+			if wget --continue --tries=3 --waitretry=5 \
+					--connect-timeout=30 --read-timeout=60 \
+					--output-document="$_net_d.part" "$_net_u"; then
+				mv "$_net_d.part" "$_net_d"
+				return 0
+			fi
+		elif _net_have curl; then
 			if curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 \
 					--speed-limit 1024 --speed-time 60 \
 					--continue-at - -o "$_net_d.part" "$_net_u"; then
 				mv "$_net_d.part" "$_net_d"
 				return 0
 			fi
-		elif _net_have wget; then
-			if wget -c --tries=3 --timeout=30 --waitretry=5 \
-					-O "$_net_d.part" "$_net_u"; then
-				mv "$_net_d.part" "$_net_d"
-				return 0
-			fi
 		else
-			printf 'net: need curl or wget to download %s\n' "$_net_u" >&2
+			printf 'net: need wget or curl to download %s\n' "$_net_u" >&2
 			return 1
 		fi
 		printf 'net: %s failed (try %s of %s); waiting for the link\n' \

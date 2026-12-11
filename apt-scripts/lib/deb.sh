@@ -32,13 +32,14 @@ deb_fetch() {
 	fi
 	[ -f "$_file" ] && return 0
 	deb_msg "fetch $(basename "$_file")"
-	if command -v curl >/dev/null 2>&1; then
+	if command -v wget >/dev/null 2>&1; then
+		wget -c --tries=3 --waitretry=5 --connect-timeout=30 --read-timeout=60 \
+			-O "$_file.part" "$_url" || deb_die "download failed: $_url"
+	elif command -v curl >/dev/null 2>&1; then
 		curl -fL --retry 3 --connect-timeout 20 -o "$_file.part" "$_url" ||
 			deb_die "download failed: $_url"
-	elif command -v wget >/dev/null 2>&1; then
-		wget -O "$_file.part" "$_url" || deb_die "download failed: $_url"
 	else
-		deb_die "need curl or wget in the target"
+		deb_die "need wget or curl in the target"
 	fi
 	mv "$_file.part" "$_file"
 	if [ "$_sum" != SKIP ]; then

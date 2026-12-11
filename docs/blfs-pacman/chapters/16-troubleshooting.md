@@ -224,10 +224,10 @@ read its output there.
 
 ## The Wi-Fi link drops during a long group
 
-`fetch()` in `lib/common.sh` uses `../scripts/net.sh`: ten tries per file,
-resume, one minute of waiting between tries, and 60 seconds below 1 KiB/s
-counts as a dropped link. Before the first download it turns Wi-Fi power saving
-off.
+`fetch()` in `lib/common.sh` uses `../scripts/net.sh`: `wget` does the download,
+as in the LFS book, with `--continue` and ten tries per file. One minute passes
+between tries, and 60 seconds without data counts as a dropped link. Before the
+first download it turns Wi-Fi power saving off.
 
 A Dell DW1560 is a BCM4352 (`14e4:43b1`). Only the proprietary `wl` driver
 drives it; `brcmfmac` has no support for that ID, so a target without

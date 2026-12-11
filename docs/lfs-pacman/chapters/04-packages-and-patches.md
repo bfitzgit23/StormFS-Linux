@@ -18,8 +18,8 @@ order matters: the driver reads the line positionally.
   for that file, and the driver then downloads it unchecked.
 * Field 2 is the name in `$LFS/sources`. A few files are renamed on the way,
   because the URL has no usable name of its own.
-* Field 3 must be a full URL. `curl` fetches it; the driver does not run
-  `wget`.
+* Field 3 must be a full URL. `wget` fetches it, as the LFS book does; `curl`
+  is used only when the host has no `wget`.
 
 Patches are in the same list. They are ordinary small files and get the same
 md5 check, so a damaged patch cannot be applied silently.
@@ -34,7 +34,7 @@ The driver:
 
 1. reads `sources.list`, skipping comments and empty lines,
 2. skips a file that already exists in `$LFS/sources`,
-3. downloads the rest with `curl -fL --retry 3 --connect-timeout 20`,
+3. downloads the rest with `wget --continue`, which resumes a partial file,
 4. checks each md5 with `md5sum -c`, and stops on a mismatch,
 5. downloads the kernel tarball as `linux-$KERNEL.tar.xz` last, because the
    kernel is not in `sources.list`.

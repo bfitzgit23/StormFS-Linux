@@ -6,9 +6,10 @@ Every package of this book is built by the tools of the host. A host tool that
 is older than the book expects, or one that is missing, makes stage 1 stop in
 the middle of a package with an error that names no package.
 
-The driver itself needs only a POSIX shell, `curl`, `tar`, `md5sum`, `chroot`,
-`mountpoint` and `nproc` next to the usual core utilities. The book needs
-more, and you can check it before you spend an hour on a build.
+The driver itself needs only a POSIX shell, `wget`, `tar`, `md5sum`, `chroot`,
+`mountpoint` and `nproc` next to the usual core utilities. `curl` works too,
+but it is only the fallback. The book needs more, and you can check it before
+you spend an hour on a build.
 
 ## Host tools
 
@@ -26,7 +27,7 @@ The LFS book lists these. Each must exist and be able to do its own job:
 | `perl`, `python3` | `autoconf`, `meson`, `pip` | `python3 --version` |
 | `tar` | unpack and later archive | `tar --version` |
 | `texinfo` (`makeinfo`) | `bash`, `gcc`, `binutils` docs | `makeinfo --version` |
-| `curl` | `./bootstrap.sh sources` | `curl --version` |
+| `wget` | `./bootstrap.sh sources` | `wget --version` |
 | `mountpoint`, `mount` | stage 2 mounts | `mountpoint --version` |
 | `chroot` | stages 2, 3 and the kernel | `chroot --version` |
 
@@ -37,7 +38,7 @@ written for `x86_64`.
 A short check for the ones that are easy to forget:
 
 ```sh
-$ for t in bison gawk m4 makeinfo python3 curl; do
+$ for t in bison gawk m4 makeinfo python3 wget; do
     command -v "$t" >/dev/null || echo "missing: $t"
   done
 ```

@@ -47,8 +47,9 @@ A full source set is several GB, and a laptop Wi-Fi link that drops for a few
 seconds used to end the run. `scripts/net.sh` now retries each file, resumes
 where it stopped, and waits for the link before the next try:
 
-* a transfer below 1 KiB/s for 60 seconds counts as stalled, so curl aborts it
-  and the next try resumes instead of hanging,
+* `wget` does the download, as the LFS book does it: `--continue` resumes a
+  partial file, and 60 seconds without data counts as a dead link, so the next
+  try starts instead of hanging,
 * after a failure it turns power saving off on every wireless interface, runs
   `rfkill unblock wifi`, and asks for the driver again when the interface is
   gone,
@@ -74,10 +75,10 @@ sudo rfkill unblock wifi
 The setting lasts until the next boot. In the built system the `broadcom-wl`
 package ships `wl`; add `/sbin/modprobe wl` to `/etc/rc.d/rc.modules`, and keep
 the blacklist lines of `/etc/modprobe.d/broadcom-wl.conf`, because they stop
-`bcma` from claiming the card first. The 2015 source in that package does not
-compile against the 7.x kernel without a patch, so a target built today has no
-`wl` until that patch exists; the link above (power saving off) only helps the
-host that runs the build.
+`bcma` from claiming the card first. That package now applies a 23-file patch
+set that reaches Linux 7.2, but nobody has compiled it for 7.3.8, so the build
+can still fail there. See chapter 16 of the BLFS book. Power saving off only
+helps the host that runs the build.
 
 ## The toolchain stage
 
