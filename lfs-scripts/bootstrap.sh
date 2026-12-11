@@ -126,6 +126,12 @@ _toolchain() {
 			if [ -n "${LFS_ONE:-}" ] && [ "$LFS_ONE" != "$name" ]; then
 				continue
 			fi
+			# Autoresume: a step that finished in an earlier run, with the
+			# same script, is not built again.
+			if [ -z "${LFS_ONE:-}" ] && _resume_on && _state_done 1 "$name" "$step"; then
+				echo "skip $name (done in an earlier run; AUTORESUME=0 builds it again)"
+				continue
+			fi
 			echo "==> $name"
 			# Always a fresh tree.  A re-run must not reuse one: linux-headers
 			# leaves generated files in usr/include, and gcc moves mpfr, gmp and
@@ -155,11 +161,18 @@ _toolchain() {
 			if [ "$_rc" != 0 ]; then
 				echo "--- last 20 lines of $name ---" >&2
 				tail -n 20 "$_log" >&2 || true
+				_state_failed 1 "$name" "${_rc:-unknown}"
+				if _keep_going; then
+					_fail_add "$name"
+					continue
+				fi
 				die "$name: the build step failed with status ${_rc:-unknown} (log: $_log); resume with: LFS_ONE=$name $0 1"
 			fi
+			_state_mark 1 "$name" "$step"
 		done < "$STEPS/$chap.order"
 	done
 	echo
+	_fail_report || die "stage 1 stopped with steps not finished (see above)"
 	echo "temporary toolchain complete"
 }
 
@@ -198,18 +211,42 @@ _base() {
 			''|chroot|changingowner|kernfs|creatingdirs|createfiles) continue ;;
 		esac
 		step=$STEPS/chapter07/$name.sh
-		echo "==> $name"
 		if [ ! -f "$step" ]; then
+			_pk=$(_pkgfile "$name")
+			if [ -z "${LFS_ONE:-}" ] && _resume_on && _state_done 7 "$name" "$_pk"; then
+				echo "skip $name (done in an earlier run; AUTORESUME=0 builds it again)"
+				continue
+			fi
+			echo "==> $name"
 			# No plain commands in the book: build it as a PKGBUILD.
 			# This works because pacman is installed earlier in chapter 7.
-			_chroot "mkpkg /sources/lfs-scripts/pkgs/$name"
+			if _chroot "mkpkg /sources/lfs-scripts/pkgs/$name"; then
+				_state_mark 7 "$name" "$_pk"
+			elif _keep_going; then
+				_state_failed 7 "$name" 1
+				_fail_add "$name"
+			else
+				die "$name: mkpkg failed"
+			fi
 			continue
 		fi
+		if [ -z "${LFS_ONE:-}" ] && _resume_on && _state_done 7 "$name" "$step"; then
+			echo "skip $name (done in an earlier run; AUTORESUME=0 builds it again)"
+			continue
+		fi
+		echo "==> $name"
 		tar=$(_tarball "$name")
 		[ -n "$tar" ] || { echo "skip $name (no source archive)"; continue; }
 		dir=$(_unpack "$tar")
 		_reset_step_dirs "$step" "$SOURCES/$dir"
-		_chroot "cd /sources/$dir && sh /sources/lfs-scripts/steps/chapter07/$name.sh"
+		if _chroot "cd /sources/$dir && sh /sources/lfs-scripts/steps/chapter07/$name.sh"; then
+			_state_mark 7 "$name" "$step"
+		elif _keep_going; then
+			_state_failed 7 "$name" 1
+			_fail_add "$name"
+		else
+			die "$name: the chapter 7 step failed; run '$0 2 $name' to build it again"
+		fi
 	done < "$STEPS/chapter07.order"
 
 	echo "==> chapter 8: basic system software"
@@ -221,6 +258,7 @@ _base() {
 
 	_umountfs
 	echo
+	_fail_report || die "stage 2 stopped with packages not finished (see above)"
 	echo "base system build complete"
 }
 
@@ -239,6 +277,7 @@ _chap9() {
 	_PKG_STAGE=9
 	_install_pkgs "$STEPS/chapter09.order" --skip-installed
 	_umountfs
+	_fail_report || die "chapter 9 stopped with packages not finished (see above)"
 	_config
 }
 
@@ -249,6 +288,7 @@ _rebuild() {
 	_PKG_STAGE=3
 	_install_pkgs "$STEPS/chapter08.order"
 	_umountfs
+	_fail_report || die "stage 3 stopped with packages not finished (see above)"
 	echo "rebuild complete"
 }
 
@@ -498,6 +538,9 @@ usage: $0 <stage>
   iso [f]   build the hybrid BIOS/UEFI ISO   (root; uses blfs-scripts/iso/mkiso.sh)
 
 Environment: LFS (default $LFS), KERNEL (default $KERNEL)
+             AUTORESUME=0  build finished steps again (default: skip them)
+             KEEP_GOING=1  go on to the next package after a failure
+             HANG_MIN=<min>, STEP_TIMEOUT=<min>  watch for a stuck step
 EOF
 		;;
 esac

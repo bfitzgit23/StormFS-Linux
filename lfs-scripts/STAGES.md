@@ -322,6 +322,40 @@ The chapter 7 list is also the install order of the temporary tools, so
 `glibc` appears twice in a full build: once in chapter 6 as a temporary copy in
 `$LFS/tools`, once in chapter 7 inside the chroot.
 
+## Autoresume
+
+Each finished step writes `$LFS/sources/state/<stage>/<name>`: the `cksum` of
+its step script (stages 1 and chapter 7) or of its `PKGBUILD` (stages 2, 3 and
+9). Before a step runs the driver compares that value:
+
+* equal: `skip <name> (done in an earlier run; AUTORESUME=0 builds it again)`.
+* different or missing: the step runs again. An edited script is built again,
+  so a marker never hides a change.
+* a failure writes `failed, status N, <date>` in the same file, so the next
+  run builds that step again.
+
+`LFS_ONE=<name>` ignores the markers: it builds the one step you asked for.
+`AUTORESUME=0` ignores all of them.
+
+Stage 3 has its own markers (`state/3/`), so a re-run of a finished rebuild
+skips those packages, and a stage-2 package does not hide a stage-3 rebuild.
+
+## Keep going
+
+`KEEP_GOING=1` makes stages 1, 2, 3, 7 and 9 go on to the next package after a
+failure. Each failure prints its log tail, is recorded in the state file, and
+is listed at the end of the stage:
+
+```
+these did not finish:
+  gcc-pass2
+run the stage again: finished steps are skipped
+```
+
+The stage exits non-zero even when it reached the end. Without `KEEP_GOING`
+the first failure stops the stage, as before. The mount points are still
+unmounted before that report.
+
 ## Re-running a stage
 
 * `sources` skips a file that is already present and correct.
@@ -333,9 +367,9 @@ The chapter 7 list is also the install order of the temporary tools, so
 * `_unpack` skips an archive whose directory already exists in `$LFS/sources`
   (chapter 7 and the stages that use it).
 * `mkpkg` installs through pacman, so an installed package is not rebuilt.
-* Stages 1, 2 and 3 have no per-step record: a re-run starts at the first step
-  again, and the skips above are what make it cheap. A half-built package is
-  not cleaned up by the driver; remove `$LFS/sources/<dir>` and rerun.
+* Stages 1, 2, 3 and 7 skip a step that finished with the same file (see
+  Autoresume). A half-built package is not cleaned up by the driver; remove
+  `$LFS/sources/<dir>` and rerun, or delete its state file to force it.
 
 ## Related
 

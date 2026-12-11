@@ -192,7 +192,15 @@ user, because chapters 5 and 6 install into the target as that user. `_base`
 chowns those paths back to `root:root` before the chroot.
 
 `bootstrap.sh 1 <pkg>`, `2 <pkg>` or `3 <pkg>` builds that one package and
-nothing else.", "allowMultiple A step that already ran leaves its `build` directory behind, and
+nothing else.
+
+Every finished step leaves a small marker in `$LFS/sources/state/<stage>/`
+with the checksum of its script or PKGBUILD. A stage that stops and runs again
+skips the steps that already finished (`AUTORESUME=0` builds them again), and
+a step whose file changed is built again. `KEEP_GOING=1` goes on to the next
+package after a failure and lists what did not finish at the end.
+
+A step that already ran leaves its `build` directory behind, and
 its `mkdir -v build` would fail on a re-run; the failed directory is removed
 first and the removal is printed.
 

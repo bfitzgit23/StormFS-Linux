@@ -261,6 +261,72 @@ _watch() {
 	done
 }
 
+# ------------------------------------------------------ resume and re-run ----
+# One small file per finished step under $LFS/sources/state/<stage>/<name>.  It
+# holds the cksum of the step script or of the PKGBUILD, so a file that changed
+# is built again: a marker never hides an edit.  A failure overwrites it with
+# the status, which _state_done reads as "not done".
+_state_dir() { printf '%s/state' "$SOURCES"; }
+
+_state_file() { printf '%s/%s/%s' "$(_state_dir)" "$1" "$2"; }
+
+# _state_done <stage> <name> <file> - did this exact version finish already?
+_state_done() {
+	[ -f "$(_state_file "$1" "$2")" ] || return 1
+	[ "$(cat "$(_state_file "$1" "$2")" 2>/dev/null)" = \
+	  "$(cksum < "$3" 2>/dev/null)" ]
+}
+
+# _state_mark <stage> <name> <file> - a step finished
+_state_mark() {
+	mkdir -p "$(_state_dir)/$1" 2>/dev/null || return 0
+	cksum < "$3" 2>/dev/null > "$(_state_file "$1" "$2")" || true
+}
+
+# _state_failed <stage> <name> <status> - a step did not finish
+_state_failed() {
+	mkdir -p "$(_state_dir)/$1" 2>/dev/null || return 0
+	printf 'failed, status %s, %s\n' "$3" "$(date '+%F %T' 2>/dev/null)" \
+		> "$(_state_file "$1" "$2")" 2>/dev/null || true
+}
+
+# _resume_on - skip finished steps?  AUTORESUME=0 builds them again.
+_resume_on() { [ "${AUTORESUME:-1}" != 0 ]; }
+
+# _keep_going - go on to the next package after a failure?
+_keep_going() {
+	case ${KEEP_GOING:-0} in
+		1|yes|YES|true) return 0 ;;
+	esac
+	return 1
+}
+
+# _fail_add <name> - remember a failure for the report at the end of the stage
+_fail_add() {
+	_fails=${_fails:-}${_fails:+
+}$1
+	echo "lfs-scripts: $1 failed; KEEP_GOING=1, so the stage goes on" >&2
+}
+
+# _fail_report - list the packages that failed, and fail when there are any
+_fail_report() {
+	[ -n "${_fails:-}" ] || return 0
+	echo >&2
+	echo "these did not finish:" >&2
+	printf '  %s\n' $_fails >&2
+	echo "run the stage again: finished steps are skipped" >&2
+	return 1
+}
+
+# _pkgfile <name> - the PKGBUILD the target builds, else the one in this tree
+_pkgfile() {
+	if [ -f "$SOURCES/lfs-scripts/pkgs/$1/PKGBUILD" ]; then
+		printf '%s\n' "$SOURCES/lfs-scripts/pkgs/$1/PKGBUILD"
+	else
+		printf '%s\n' "$PKGS/$1/PKGBUILD"
+	fi
+}
+
 # _reset_step_dirs <step-file> <build tree>
 # A step that ran before leaves its `build` directory behind, and its first
 # command is `mkdir -v build`, which then fails.  Remove the directories the
@@ -305,8 +371,13 @@ _run_pkg() {
 	if [ "$_prc" != 0 ]; then
 		echo "--- last 20 lines of $_pn ---" >&2
 		tail -n 20 "$_plog" >&2 || true
+		_state_failed "$_pstage" "$_pn" "${_prc:-unknown}"
+		if _keep_going; then
+			return 1
+		fi
 		die "$_pn: build failed with status ${_prc:-unknown} (log: $_plog); resume with: $0 $_pstage $_pn"
 	fi
+	_state_mark "$_pstage" "$_pn" "$(_pkgfile "$_pn")"
 }
 
 # _clean_leftovers - empty $LFS of what an aborted stage 1 left behind, so a
@@ -371,7 +442,18 @@ _install_pkgs() {
 			echo "skip $name (already installed in $LFS)"
 			continue
 		fi
+		# Autoresume: a package that finished in an earlier run of this
+		# stage, with the same PKGBUILD, is not built again.
+		if [ -z "${LFS_ONE:-}" ] && _resume_on &&
+		   _state_done "${_PKG_STAGE:-2}" "$name" "$(_pkgfile "$name")"; then
+			echo "skip $name (done in an earlier run; AUTORESUME=0 builds it again)"
+			continue
+		fi
 		echo "==> $name"
-		_run_pkg "$name" "${_PKG_STAGE:-2}"
+		if _keep_going; then
+			_run_pkg "$name" "${_PKG_STAGE:-2}" || _fail_add "$name"
+		else
+			_run_pkg "$name" "${_PKG_STAGE:-2}"
+		fi
 	done < "$list"
 }
