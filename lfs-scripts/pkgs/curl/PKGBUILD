@@ -1,7 +1,7 @@
 # Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
 
 pkgname="curl"
-pkgver="8.12.1"
+pkgver="8.23.0"
 pkgrel="1"
 pkgdesc="cURL is a URL retrieval utility and library"
 arch=('x86'
@@ -51,8 +51,8 @@ optdepends=('apache'
            'spnego'
            'stunnel'
            'valgrind')
-source=('https://curl.haxx.se/download/curl-8.12.1.tar.xz')
-md5sums=('7940975dd510399c4b27831165ab62e0')
+source=('https://curl.se/download/curl-8.23.0.tar.xz')
+md5sums=('f28835fef6d894c0559d5dbc0c071760')
  
 build(){
   cd "${pkgname}-${pkgver}"
