@@ -220,6 +220,87 @@ _seed_target() {
 	install -m755 "$FILES/fetch" "$LFS/usr/bin/fetch"
 }
 
+# _watch <name> <log> - says the step is alive while it builds.
+#
+# A package that writes nothing for HANG_MIN minutes (default 20) gets a
+# warning; STEP_TIMEOUT (minutes) makes timeout kill it and fail the stage.
+_watch() {
+	_wn=$1
+	_wl=$2
+	_wp=-1
+	_wi=0
+	while :; do
+		sleep "${WATCH_TICK:-60}" || return 0
+		_wc=$(wc -c < "$_wl" 2>/dev/null | tr -d ' ') || _wc=0
+		[ -n "$_wc" ] || _wc=0
+		if [ "$_wc" = "$_wp" ]; then
+			_wi=$((_wi + 1))
+			_secs=$((_wi * ${WATCH_TICK:-60}))
+			if [ "$_secs" -ge 60 ]; then
+				_ago="$((_secs / 60)) min"
+			else
+				_ago="$_secs s"
+			fi
+			printf '    %s: no new output for %s (log %s bytes)\n' \
+				"$_wn" "$_ago" "$_wc" >&2
+			if [ "$_wi" -ge "${HANG_MIN:-20}" ]; then
+				printf '    %s: WARNING, this looks stuck. Ctrl-C stops it; STEP_TIMEOUT=<minutes> does it for you\n' "$_wn" >&2
+			fi
+		else
+			_wi=0
+			_wp=$_wc
+		fi
+	done
+}
+
+# _reset_step_dirs <step-file> <build tree>
+# A step that ran before leaves its `build` directory behind, and its first
+# command is `mkdir -v build`, which then fails.  Remove the directories the
+# step creates with that line, so a re-run starts clean.  Only names that look
+# like a build directory are touched.
+_reset_step_dirs() {
+	_step=$1
+	_wd=$2
+	[ -f "$_step" ] && [ -d "$_wd" ] || return 0
+	for _d in $(sed -n 's/^mkdir -v \([A-Za-z0-9._-]*\).*/\1/p' "$_step" 2>/dev/null); do
+		case $_d in
+			build|build-*|_build|Build) ;;
+			*) continue ;;
+		esac
+		[ -e "$_wd/$_d" ] || continue
+		echo "    removing $_wd/$_d from an earlier attempt"
+		rm -rf "$_wd/$_d" || die "cannot remove $_wd/$_d"
+	done
+	return 0
+}
+
+# _run_pkg <name> <stage> - build and install one PKGBUILD in the chroot.
+#
+# The output goes to the screen and to /sources/logs/<name>.log inside the
+# target.  `set +e` around the pipeline lets the marker line carry the real
+# status, because tee exits 0 whatever happens; a non-zero status prints the
+# tail and names the command that resumes just this package.
+_run_pkg() {
+	_pn=$1
+	_pstage=${2:-2}
+	_plog=$LFS/sources/logs/$_pn.log
+	mkdir -p "$LFS/sources/logs"
+	# mkpkg cleans its own build tree, so only the log needs a fresh start.
+	: > "$_plog" 2>/dev/null || true
+	_watch "$_pn" "$_plog" &
+	_wpid=$!
+	_chroot "set +e; { mkpkg /sources/lfs-scripts/pkgs/$_pn; echo \"__EXIT__ \$?\"; } 2>&1 | tee /sources/logs/$_pn.log; set -e" || true
+	kill "$_wpid" 2>/dev/null || true
+	wait "$_wpid" 2>/dev/null || true
+	_wpid=
+	_prc=$(sed -n 's/^__EXIT__ //p' "$_plog" 2>/dev/null | tail -n 1)
+	if [ "$_prc" != 0 ]; then
+		echo "--- last 20 lines of $_pn ---" >&2
+		tail -n 20 "$_plog" >&2 || true
+		die "$_pn: build failed with status ${_prc:-unknown} (log: $_plog); resume with: $0 $_pstage $_pn"
+	fi
+}
+
 # _clean_leftovers - empty $LFS of what an aborted stage 1 left behind, so a
 # restore can unpack onto it.  It keeps sources/ (the downloads), lost+found/
 # and the mount points it must not touch, and it prints every path it removes.
@@ -273,6 +354,9 @@ _install_pkgs() {
 	list=$1
 	while read -r name; do
 		[ -n "$name" ] || continue
+		if [ -n "${LFS_ONE:-}" ] && [ "$LFS_ONE" != "$name" ]; then
+			continue
+		fi
 		[ -f "$LFS/sources/lfs-scripts/pkgs/$name/PKGBUILD" ] || \
 			{ echo "skip $name (no PKGBUILD)"; continue; }
 		if [ "${2:-}" = --skip-installed ] && _pkg_installed "$name"; then
@@ -280,6 +364,6 @@ _install_pkgs() {
 			continue
 		fi
 		echo "==> $name"
-		_chroot "mkpkg /sources/lfs-scripts/pkgs/$name"
+		_run_pkg "$name" "${_PKG_STAGE:-2}"
 	done < "$list"
 }

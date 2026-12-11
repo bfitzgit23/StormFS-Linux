@@ -88,40 +88,6 @@ LFS_SCRIPTS_DIR=$HERE
 export LFS_SCRIPTS_DIR
 . "$HERE/lib/common.sh"
 
-# _watch <name> <log> - says the step is alive while it builds.
-#
-# The step output goes through tee, so a long package shows progress; a
-# package that writes nothing for HANG_MIN minutes gets a warning, and
-# STEP_TIMEOUT (minutes) makes timeout kill it and fail the stage.
-_watch() {
-	_wn=$1
-	_wl=$2
-	_wp=-1
-	_wi=0
-	while :; do
-		sleep "${WATCH_TICK:-60}" || return 0
-		_wc=$(wc -c < "$_wl" 2>/dev/null | tr -d ' ') || _wc=0
-		[ -n "$_wc" ] || _wc=0
-		if [ "$_wc" = "$_wp" ]; then
-			_wi=$((_wi + 1))
-			_secs=$((_wi * ${WATCH_TICK:-60}))
-			if [ "$_secs" -ge 60 ]; then
-				_ago="$((_secs / 60)) min"
-			else
-				_ago="$_secs s"
-			fi
-			printf '    %s: no new output for %s (log %s bytes)\n' \
-				"$_wn" "$_ago" "$_wc" >&2
-			if [ "$_wi" -ge "${HANG_MIN:-20}" ]; then
-				printf '    %s: WARNING, this looks stuck. Ctrl-C stops it; STEP_TIMEOUT=<minutes> does it for you\n' "$_wn" >&2
-			fi
-		else
-			_wi=0
-			_wp=$_wc
-		fi
-	done
-}
-
 # ------------------------------------------------------------- toolchain ----
 # Chapters 5 and 6 run as the lfs user of chapter 4, never as root.  As root
 # the stage first creates that user and hands it the sources; as lfs it runs
@@ -158,6 +124,7 @@ _toolchain() {
 			# The output goes to the screen and to a log.  `set +e` around the
 			# pipeline lets the marker line be written, so a failure is seen
 			# even though tee is the last command and exits 0.
+			_reset_step_dirs "$step" "$SOURCES/$dir"
 			_log=$SOURCES/logs/$name.log
 			_to=
 			case ${STEP_TIMEOUT:-0} in
@@ -222,10 +189,12 @@ _base() {
 		tar=$(_tarball "$name")
 		[ -n "$tar" ] || { echo "skip $name (no source archive)"; continue; }
 		dir=$(_unpack "$tar")
+		_reset_step_dirs "$step" "$SOURCES/$dir"
 		_chroot "cd /sources/$dir && sh /sources/lfs-scripts/steps/chapter07/$name.sh"
 	done < "$STEPS/chapter07.order"
 
 	echo "==> chapter 8: basic system software"
+	_PKG_STAGE=2
 	_install_pkgs "$STEPS/chapter08.order"
 
 	echo "==> chapter 9: SysVinit and the LFS bootscripts"
@@ -248,6 +217,7 @@ _chap9() {
 	echo "==> chapter 9: udev and the bootscripts"
 	# Chapter 8 installs udev, so a restore already has it; the bootscripts
 	# are the package that is usually missing.  Skip what the db knows.
+	_PKG_STAGE=9
 	_install_pkgs "$STEPS/chapter09.order" --skip-installed
 	_umountfs
 	_config
@@ -257,6 +227,7 @@ _rebuild() {
 	need_root "stage 3"
 	_mountfs
 	echo "==> rebuilding chapter 8 with the system's own toolchain"
+	_PKG_STAGE=3
 	_install_pkgs "$STEPS/chapter08.order"
 	_umountfs
 	echo "rebuild complete"
@@ -462,8 +433,18 @@ case ${1:-} in
 		export LFS_ONE
 		_toolchain
 		;;
-	2) _base ;;
-	3) _rebuild ;;
+	2)
+		shift
+		LFS_ONE=${1:-}
+		export LFS_ONE
+		_base
+		;;
+	3)
+		shift
+		LFS_ONE=${1:-}
+		export LFS_ONE
+		_rebuild
+		;;
 	4) _compress "$2" ;;
 	k|kernel) _kernel ;;
 	boot|bootloader) shift; _boot "$@" ;;
@@ -488,8 +469,8 @@ usage: $0 <stage>
             finish chapter 9, the kernel and the files, then boot (root)
   9 | chap9  udev, the bootscripts and the system files (root)
   1 [pkg]   build the temporary toolchain, or one package (as lfs; root switches)
-  2         build the base system with pacman  (root)
-  3         rebuild the base system            (root)
+  2 [pkg]   build the base system with pacman, or one package (root)
+  3 [pkg]   rebuild the base system, or one package       (root)
   4 [file]  compress the base system
   kernel    build Linux $KERNEL              (root)
   config    /etc/inittab, hostname, hosts, shells and network (root)

@@ -191,6 +191,21 @@ background reports a log that stops growing after `HANG_MIN` minutes (default
 20) and warns at that point; `STEP_TIMEOUT=<minutes>` wraps the step in
 `timeout` and fails the stage when it runs that long.
 
+Before a step runs, `_reset_step_dirs` removes the directories its own
+`mkdir -v build` line creates (`build`, `build-*`, `_build`). Without that, a
+re-run stops at `mkdir: cannot create directory 'build': File exists`, which
+is what binutils-pass1 did after the first attempt. It prints each removal and
+touches no other directory.
+
+## stages 2 and 3
+
+Both build PKGBUILDs through `mkpkg`, so they get the same treatment from
+`_run_pkg`: the output on screen and in `$LFS/sources/logs/<package>.log`,
+the `__EXIT__` marker for the real status, the last 20 lines on failure, and
+`2 <pkg>` / `3 <pkg>` to build one package again. `mkpkg` deletes its own
+build tree (`/sources/<package>`), so only stages 1 and the plain chapter 7
+steps need `_reset_step_dirs`.
+
 ## chap9 (the `9` stage)
 
 Downloads nothing and builds the packages of `steps/chapter09.order`, `udev`

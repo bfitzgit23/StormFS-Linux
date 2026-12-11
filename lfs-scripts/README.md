@@ -180,12 +180,16 @@ fails, and it is for an unattended run: it asks nothing.
 sudo ./bootstrap.sh install      # or ./lfs.sh install from the menu
 ```
 
-Stage 1 shows each package as it builds: the output goes to the screen and to
-`$LFS/sources/logs/<package>.log`. A package that writes nothing for
-`HANG_MIN` minutes (default 20) gets a warning, and `STEP_TIMEOUT=<minutes>`
+Stages 1, 2 and 3 show each package as it builds: the output goes to the
+screen and to `$LFS/sources/logs/<package>.log`. A package that writes nothing
+for `HANG_MIN` minutes (default 20) gets a warning, and `STEP_TIMEOUT=<minutes>`
 makes `timeout` stop it. A failed package prints the last 20 lines of its log,
-names the status and says how to resume: `LFS_ONE=<package> ./bootstrap.sh 1`
-builds that package again and nothing else.
+names the status and says how to resume.
+
+`bootstrap.sh 1 <pkg>`, `2 <pkg>` or `3 <pkg>` builds that one package and
+nothing else. A step that already ran leaves its `build` directory behind, and
+its `mkdir -v build` would fail on a re-run; the failed directory is removed
+first and the removal is printed.
 
 It does not partition a disk: that stays manual, because the device and the
 layout depend on the machine. It writes the system files too, and it asks once
