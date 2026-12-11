@@ -28,6 +28,12 @@ md5sums=('956dc04e864001a9c22429f761f2c283')
     
 build() {
   cd "${pkgname}-${pkgver}"
+  # gcc 16 defaults to C23, where `void g(){}` declares a function with no
+  # parameters.  A gmp configure test calls g() with six arguments, so the
+  # compile fails with "too many arguments to function 'g'" and configure
+  # reports "could not find a working compiler".  gmp uses CFLAGS as given, so
+  # build it as C17.
+  export CFLAGS="${CFLAGS} -std=gnu17"
   # Enable shadow stack support
   LDFLAGS+=' -Wl,-z,shstk'     \
   ./configure --prefix=/usr    \

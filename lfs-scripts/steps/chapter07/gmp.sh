@@ -13,7 +13,12 @@ set -e
 # runs.
 cp -v configfsf.guess config.guess
 cp -v configfsf.sub   config.sub
-./configure --prefix=/usr               \
+# gcc 16 defaults to C23, where `void g(){}` declares a function with no
+# parameters.  One of gmp's configure tests calls g() with six arguments, so
+# the compile fails with "too many arguments to function 'g'" and configure
+# then reports "could not find a working compiler".  gmp uses a CFLAGS from the
+# environment as it is, without adding its own, so build it as C17.
+CFLAGS="-O2 -std=gnu17" ./configure --prefix=/usr               \
             --enable-cxx                \
             --disable-static            \
             --build=x86_64-pc-linux-gnu \
