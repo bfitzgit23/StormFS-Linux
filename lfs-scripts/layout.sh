@@ -141,8 +141,6 @@ etc
 etc/opt
 etc/sysconfig
 home
-lib
-lib/firmware
 lib64
 media
 media/floppy
@@ -152,7 +150,6 @@ opt
 proc
 run
 run/lock
-sbin
 srv
 sys
 usr
@@ -160,6 +157,7 @@ usr/bin
 usr/sbin
 usr/lib
 usr/lib64
+usr/lib/firmware
 usr/lib/locale
 usr/include
 usr/src
@@ -228,9 +226,15 @@ create_layout() {
 	_mode 1777 var/tmp
 	_link /run var/run
 	_link /run/lock var/lock
-	# LFS 12 has a merged /usr: /bin is a link to usr/bin, not a directory.
-	# The chapter 6 bash step links $LFS/bin/sh, so the link must be there.
+	# LFS 12 has a merged /usr: /bin, /lib and /sbin are links to usr/,
+	# not directories.  /lib must be the link: the glibc step writes
+	# lib64/ld-linux-x86-64.so.2 -> ../lib/ld-linux-x86-64.so.2, and that
+	# resolves to usr/lib.  With a real /lib the loader is unreachable and
+	# every chroot command fails with "failed to run /usr/bin/env: No such
+	# file or directory".
 	_link usr/bin bin
+	_link usr/lib lib
+	_link usr/sbin sbin
 	# The book changes ownership to root:root before the chroot starts.
 	_owner root:root ""
 	_mode 0755 ""
@@ -248,7 +252,7 @@ check_layout() {
 	for d in $dirs; do
 		[ -d "$LFS/$d" ] || { printf 'missing: %s/%s\n' "$LFS" "$d"; missing=1; }
 	done
-	for l in var/run var/lock bin; do
+	for l in var/run var/lock bin lib sbin; do
 		[ -L "$LFS/$l" ] || { printf 'missing link: %s/%s\n' "$LFS" "$l"; missing=1; }
 	done
 	if command -v stat >/dev/null 2>&1; then
