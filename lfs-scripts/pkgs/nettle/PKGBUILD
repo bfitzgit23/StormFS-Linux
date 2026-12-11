@@ -25,7 +25,10 @@ md5sums=('c3dc1729cfa65fcabe2023dfbff60beb')
  
 build(){
   cd "${pkgname}-${pkgver}"
-  ./configure --prefix=/usr --disable-static
+  # nettle installs into /usr/lib64 when /usr/lib64 is a real directory, and
+  # this tree keeps it as one for the loader.  Without --libdir the libraries
+  # miss /usr/lib and the chmod in package() fails.
+  ./configure --prefix=/usr --libdir=/usr/lib --disable-static
   make
 }
 
