@@ -119,7 +119,7 @@ https://ftpmirror.gnu.org/make/make-4.4.1.tar.gz
 https://ftpmirror.gnu.org/autoconf/autoconf-2.73.tar.xz
 https://ftpmirror.gnu.org/automake/automake-1.18.1.tar.xz
 https://cmake.org/files/v4/cmake-4.4.2.tar.gz
-https://ftp.gnu.org/gnu/gdb/gdb-15.2.tar.xz
+https://mirror.csclub.uwaterloo.ca/gnu/gdb/gdb-15.2.tar.xz
 https://github.com/strace/strace/releases/download/v7.1/strace-7.1.tar.xz
 https://sourceware.org/pub/valgrind/valgrind-3.24.0.tar.bz2
 https://github.com/cli/cli/archive/v2.95.0/github-cli-2.95.0.tar.gz

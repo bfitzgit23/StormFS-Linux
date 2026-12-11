@@ -95,7 +95,7 @@ https://www.kernel.org/pub/linux/utils/kernel/kmod/kmod-34.2.tar.xz
 https://github.com/linux-pam/linux-pam/releases/download/v1.7.2/Linux-PAM-1.7.2.tar.xz
 https://github.com/shadow-maint/shadow/releases/download/4.20.2/shadow-4.20.2.tar.xz
 https://downloads.sourceforge.net/libpng/libpng-1.6.58.tar.xz
-https://ftp.gnu.org/gnu/which/which-2.25.tar.gz
+https://mirror.csclub.uwaterloo.ca/gnu/which/which-2.25.tar.gz
 https://downloads.sourceforge.net/freetype/freetype-2.14.3.tar.xz
 https://downloads.sourceforge.net/freetype/freetype-doc-2.14.3.tar.xz
 https://github.com/libfuse/libfuse/releases/download/fuse-3.18.2/fuse-3.18.2.tar.gz
@@ -104,8 +104,8 @@ http://ftp.rpm.org/popt/releases/popt-1.x/popt-1.19.tar.gz
 https://mandoc.bsd.lv/snapshots/mandoc-1.14.6.tar.gz
 https://github.com/rhboot/efivar/archive/39/efivar-39.tar.gz
 https://github.com/rhboot/efibootmgr/archive/18/efibootmgr-18.tar.gz
-https://ftp.gnu.org/gnu/grub/grub-2.14.tar.xz
-https://ftp.gnu.org/gnu/unifont/unifont-17.0.05/unifont-17.0.05.pcf.gz
+https://mirror.csclub.uwaterloo.ca/gnu/grub/grub-2.14.tar.xz
+https://mirror.csclub.uwaterloo.ca/gnu/unifont/unifont-17.0.05/unifont-17.0.05.pcf.gz
 https://github.com/vim/vim/archive/v9.2.0954.tar.gz
 https://www.nano-editor.org/dist/v9/nano-9.1.tar.xz
 https://pypi.org/packages/source/M/MarkupSafe/markupsafe-3.0.3.tar.gz
