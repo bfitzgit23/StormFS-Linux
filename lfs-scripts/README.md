@@ -136,26 +136,32 @@ sudo ./bootstrap.sh 3
 # 9. Kernel
 sudo ./bootstrap.sh kernel
 
-# 10. Optional: hybrid BIOS/UEFI install ISO from the finished system
+# 10. Bootloader: /etc/fstab, GRUB and grub.cfg.  EFI when $LFS/boot/efi is
+#     mounted, BIOS otherwise.  --dry-run prints the plan first.
+sudo ./bootstrap.sh boot --dry-run
+sudo ./bootstrap.sh boot
+
+# 11. Optional: hybrid BIOS/UEFI install ISO from the finished system
 sudo ./bootstrap.sh iso stormfs.iso
 
-# 11. When you are done with the partition
+# 12. When you are done with the partition
 sudo ./bootstrap.sh umount
 ```
 
 ### One command for the base install
 
-`install` runs the steps from a mounted, empty target to a booted-ready kernel:
-layout, the `lfs` user, the sources, the toolchain as `lfs`, the base system and
-the kernel. It stops at the first stage that fails, and it is for an
-unattended run: it asks nothing.
+`install` runs the steps from a mounted, empty target to a machine that boots:
+layout, the `lfs` user, the sources, the toolchain as `lfs`, the base system,
+the kernel, then `/etc/fstab` and GRUB. It stops at the first stage that
+fails, and it is for an unattended run: it asks nothing.
 
 ```sh
 sudo ./bootstrap.sh install      # or ./lfs.sh install from the menu
 ```
 
-It does not partition a disk and does not write a bootloader or `/etc/fstab`;
-those stay manual, because the answers depend on the machine.
+It does not partition a disk: that stays manual, because the device and the
+layout depend on the machine. The bootloader is part of it, but it goes in
+with `--yes`, so check `grub.cfg` afterwards.
 
 `bootstrap.sh iso` runs `../blfs-scripts/iso/mkiso.sh` with `LFS` as the
 rootfs. Without a file name it writes `blfs-scripts/iso/stormfs-YYYYMMDD.iso`.

@@ -44,6 +44,8 @@ status_text() {
 	_kern="none"
 	_k=$(ls "$LFS"/boot/vmlinuz-* 2>/dev/null | head -n 1)
 	[ -n "$_k" ] && _kern=$(basename "$_k")
+	_grub=no
+	[ -f "$LFS/boot/grub/grub.cfg" ] && _grub=yes
 
 	printf 'target: %s\n' "$LFS"
 	printf 'kernel: %s\n\n' "$KERNEL"
@@ -54,6 +56,7 @@ status_text() {
 	printf 'toolchain:  %s\n' "$_tool"
 	printf 'base:       %s\n' "$_base"
 	printf 'kernel:     %s\n' "$_kern"
+	printf 'bootloader: %s (grub.cfg)\n' "$_grub"
 }
 
 show_status() { tui_msg "$(status_text)"; }
@@ -77,6 +80,7 @@ menu() {
 			stage3    "rebuild the base system (root)" \
 			stage4    "compress the base system" \
 			kernel    "build the kernel (root)" \
+			boot      "write fstab and install GRUB (root)" \
 			iso       "build the installer ISO (root)" \
 			env       "change LFS and KERNEL" \
 			quit      "leave") || return 0
@@ -109,6 +113,8 @@ menu() {
 				run 4 "$out"
 				;;
 			kernel)  run kernel ;;
+			boot)    run boot ;;
+
 			iso)
 				out=$(tui_input "ISO path (empty for the default)" "")
 				run iso "$out"

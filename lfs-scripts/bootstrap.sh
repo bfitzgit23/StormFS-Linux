@@ -18,6 +18,7 @@
 #   3  rebuild the base system            (chapter 8 packages, root)
 #   4  compress the finished base system
 #   k  build the Linux kernel             (root, inside the finished system)
+#   boot [args]     /etc/fstab and GRUB: install and grub.cfg (root)
 #   iso [file.iso]  build the hybrid BIOS/UEFI install ISO (root)
 #
 # The plumbing lives in lib/common.sh, the same split as apt-scripts/lib and
@@ -248,6 +249,13 @@ _iso() {
 	fi
 }
 
+# ---------------------------------------------------------- bootloader ------
+# /etc/fstab and GRUB.  boot.sh holds the steps; this keeps the stage name.
+_boot() {
+	need_root "the bootloader stage"
+	sh "$LFS_ROOT/boot.sh" "$@"
+}
+
 # --------------------------------------------------- automated install ------
 # Everything from a mounted, empty target to a bootable kernel: layout, the
 # lfs user, the sources, the toolchain, the base system and the kernel.  Each
@@ -266,9 +274,10 @@ _install() {
 	_toolchain
 	_base
 	_kernel
+	_boot --yes
 	echo
-	echo "base install complete"
-	echo "next: the bootloader and /etc/fstab (docs/lfs-pacman, chapters 9 and 10)"
+	echo "base install complete: kernel and bootloader are in place"
+	echo "next: /etc/inittab and the rest of docs/lfs-pacman chapter 9"
 	echo "      then the desktop: ../blfs-scripts/blfs.sh"
 }
 
@@ -295,6 +304,7 @@ case ${1:-} in
 	3) _rebuild ;;
 	4) _compress "$2" ;;
 	k|kernel) _kernel ;;
+	boot|bootloader) shift; _boot "$@" ;;
 	iso) shift; _iso "$@" ;;
 	*)
 		cat <<EOF
@@ -309,12 +319,13 @@ usage: $0 <stage>
   net       check the network, turn off Wi-Fi power saving
   sources   download and verify every package of the book
   user      create the lfs user and give it $LFS/sources and $LFS/tools (root)
-  install   automate the install: layout, user, sources, 1, 2 and kernel (root)
+  install   automate the install: layout, user, sources, 1, 2, kernel, boot (root)
   1         build the temporary toolchain      (as lfs; root switches to it)
   2         build the base system with pacman  (root)
   3         rebuild the base system            (root)
   4 [file]  compress the base system
   kernel    build Linux $KERNEL              (root)
+  boot      /etc/fstab and GRUB, then grub.cfg (root; see boot.sh --help)
   iso [f]   build the hybrid BIOS/UEFI ISO   (root; uses blfs-scripts/iso/mkiso.sh)
 
 Environment: LFS (default $LFS), KERNEL (default $KERNEL)

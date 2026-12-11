@@ -25,6 +25,7 @@ unpacked trees and already-installed packages are skipped (see
 | `3` | root | a finished base | chapter 8 again, rebuilt |
 | `4` | you | a finished base | `lfs-rootfs.tar.xz` |
 | `kernel` | root | sources, a vendored `.config` or the seed file | `/boot/vmlinuz-<version>` |
+| `boot` | root | a built base, a kernel, a mounted ESP for EFI | `/etc/fstab`, `/boot/grub/grub.cfg`, the boot code |
 | `iso` | root | a finished system, `blfs-scripts/iso` | the ISO file |
 
 `$LFS` defaults to `/mnt/lfs` and `$KERNEL` to `7.4-rc6`.
@@ -159,9 +160,34 @@ kernel. In a bare base system it does not exist; build the initramfs later with
 ## install
 
 One command for a mounted, empty target: `layout` (only when `$LFS/usr/bin` is
-missing), `user`, `sources`, `1`, `2`, `kernel`. It stops at the first stage
-that fails. It does not partition a disk and it does not write a bootloader or
-`/etc/fstab`.
+missing), `user`, `sources`, `1`, `2`, `kernel`, then `boot --yes`. It stops
+at the first stage that fails. It does not partition a disk.
+
+## boot
+
+`boot.sh`: the fstab of the new system and the GRUB install, which is LFS
+chapter 10.
+
+1. Finds the device mounted at `$LFS` and its UUID, and the disk that holds it
+   (`sda2` → `sda`, `nvme0n1p2` → `nvme0n1`). `--disk` overrides that.
+2. Mode: EFI when `$LFS/boot/efi` is a mount point, BIOS otherwise. `--efi` and
+   `--bios` force one.
+3. Writes `/etc/fstab` from the UUIDs: root with the fstype it finds, the ESP
+   as `vfat umask=0077 0 2` in EFI mode, and a `swap` line for every swap
+   partition on the disk. An existing fstab is copied aside first.
+4. Writes `/etc/default/grub` when it is missing (`GRUB_DISTRIBUTOR="LFS"`,
+   timeout 5, `quiet`, os-prober on).
+5. Mounts the target's `/dev`, `/proc` and `/sys`, plus efivarfs at
+   `$LFS/sys/firmware/efi/efivars` when the host booted with EFI, and runs
+   `grub-install` in the chroot: `x86_64-efi` into `/boot/efi` with
+   `--bootloader-id=LFS`, or `i386-pc` with the boot code on the disk.
+6. If the EFI install cannot write NVRAM (common in a chroot), it retries with
+   `--no-nvram --removable`, which puts `EFI/BOOT/BOOTX64.EFI` on the ESP.
+7. Runs `grub-mkconfig -o /boot/grub/grub.cfg`.
+
+`--dry-run` prints the fstab it would write and the two GRUB commands, and
+needs no root. `--yes` skips the confirmation. It stops when `grub-install` is
+not in the target, because GRUB is a chapter 8 package.
 
 ## iso
 
