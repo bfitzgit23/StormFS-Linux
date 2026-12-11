@@ -34,6 +34,28 @@ The `kde4` metapackage pulls in the complete list. KDE4-only packages use a
 `4` suffix where the same name is also used by the KF5/KF6 collection in
 `ports/plasma`.
 
+## Applications
+
+These are single packages, not part of the `kde4` metapackage. They build on
+the stack above (`kdelibs` and `kde-runtime` first) and can be installed one by
+one:
+
+| Port | Package |
+|---|---|
+| `kate` | advanced text editor |
+| `konsole` | terminal emulator |
+| `kcalc` | scientific calculator |
+| `kmix` | sound mixer |
+| `okular` | document viewer |
+| `gwenview` | image viewer |
+| `ark` | archive tool |
+
+The application recipes use the same Qt 4, CMake 4 and C++98 settings as
+`kde-baseapps` and are new: the stack below them is the part that has been
+built. A package that still reads a removed CMake policy needs its own small
+patch, the way `kde-baseapps-4.14.3-cmake-minimum.patch.manual` fixes the base
+applications.
+
 ## Toolchain compatibility
 
 Qt 4.8.7 and KDE 4.14.3 predate the current GCC and CMake toolchains. The
