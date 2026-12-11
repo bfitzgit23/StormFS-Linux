@@ -50,6 +50,22 @@ The `tools` directory is temporary. It is on the host side, it is not part of
 the finished system, and the archive of stage 4 leaves it out. The finished
 system has its compiler in `/usr`, built in chapter 8.
 
+On a partition that `disk.sh` just formatted, `$LFS` is empty. Create the FHS
+tree before any stage runs, as root:
+
+```sh
+sudo ./bootstrap.sh layout
+sudo ./bootstrap.sh layout --check
+```
+
+The stage runs `lfs-scripts/layout.sh`, which is chapter 7's "Creating the
+Directories" done on the host: `/usr`, `/etc`, `/var`, `/boot`, `/home`,
+`/opt`, `/srv`, `/media`, `/proc`, `/sys`, `/dev`, `/run`, `/usr/local`, the
+man and info trees, `/var/run -> /run`, `/root` at 0750, `/tmp` and `/var/tmp`
+at 1777. It is idempotent, and `--dry-run` prints the commands without
+running one. `blfs.sh` and `apt.sh` run the same script from their own
+`layout` command, so the target tree is never missing when a build starts.
+
 ## The target triple
 
 `LFS_TGT=x86_64-lfs-linux-gnu` is the triple the cross toolchain answers to.

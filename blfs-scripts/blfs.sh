@@ -67,6 +67,7 @@ usage: $0 [command] [args]
   (no command)     interactive menu
   status           state of every recorded step
   host [--install] check (and install) host build tools on any distribution
+  layout           create the target FHS layout at $LFS (needs sudo)
   check            verify the desktop prerequisites inside the target
   base [stage]     run the LFS base build: sources 1 2 3 kernel (default: 2)
   ports            regenerate PKGBUILDs from manifest/*.conf
@@ -142,6 +143,15 @@ build_group() {
 }
 
 # ---------------------------------------------------------------- stages -----
+# The FHS tree in the target.  Every later step writes into $LFS through a
+# chroot, so this is the first command after the partition is mounted.  It
+# needs root: it sets /root to 0750 and /tmp to 1777.
+cmd_layout() {
+	[ -n "$LFS_SCRIPTS" ] || die "lfs-scripts/ not found next to blfs-scripts/"
+	create_layout
+	ok "layout ready: $LFS"
+}
+
 cmd_ports() {
 	gen_manifest "$MANIFEST/x11.conf"
 	gen_manifest "$MANIFEST/xfce.conf"
@@ -230,6 +240,7 @@ cmd_installer() {
 cmd_all() {
 	iso_out=$1
 	run_step host deps_check --install || warn "host dependency install failed; continuing"
+	run_step layout create_layout || die "the target layout failed"
 	run_step ports cmd_ports
 	if [ ! -d "$LFS/usr/bin" ]; then
 		run_step base install_base
@@ -257,6 +268,7 @@ menu() {
 		choice=$(tui_menu "StormFS build menu - target: $LFS" \
 			status   "show finished / failed steps" \
 			host     "check host tools" \
+			layout   "create the target layout (root)" \
 			ports    "write PKGBUILDs from manifests" \
 			deps     "show the resolved build order" \
 			base     "run the LFS base build" \
@@ -276,6 +288,7 @@ menu() {
 		case $choice in
 			status)    state_summary ;;
 			host)      deps_report; deps_check ;;
+			layout)    cmd_layout ;;
 			ports)     cmd_ports ;;
 			deps)      cmd_deps "$(tui_input 'group (empty for the check)' '')" ;;
 			base)      cmd_base "$(tui_input 'LFS stage' 2)" ;;
@@ -305,6 +318,7 @@ case ${1:-} in
 	'')        menu ;;
 	status)    state_summary ;;
 	host)      shift; deps_report; deps_check "$@" ;;
+	layout)    cmd_layout ;;
 	check)     cmd_check ;;
 	base)      shift; cmd_base "$@" ;;
 	ports)     cmd_ports ;;

@@ -8,6 +8,7 @@
 #   disk <dev>  partition and format a disk, then mount it at $LFS.  This
 #               ERASES the disk; see disk.sh (root).
 #   umount      unmount $LFS/boot/efi and $LFS
+#   layout      create the FHS directory layout at $LFS (root)
 #   1  build the temporary toolchain      (chapters 5 and 6, regular user)
 #   2  build the base system with pacman  (chapters 7 and 8, root)
 #   3  rebuild the base system            (chapter 8 packages, root)
@@ -282,6 +283,7 @@ case ${1:-} in
 		;;
 	disk) shift; sh "$HERE/disk.sh" "$@" ;;
 	umount) sh "$HERE/disk.sh" umount ;;
+	layout) shift; sh "$HERE/layout.sh" "$@" ;;
 	sources) _download ;;
 	1) _toolchain ;;
 	2) _base ;;
@@ -298,6 +300,7 @@ usage: $0 <stage>
             partition and format a disk, then mount it at $LFS (ERASES it;
             GPT with a 512 MiB EFI partition by default, --bios for MBR)
   umount    unmount \$LFS/boot/efi and \$LFS
+  layout    create the FHS directory layout at $LFS (root)
   sources   download and verify every package of the book
   1         build the temporary toolchain      (regular user)
   2         build the base system with pacman  (root)

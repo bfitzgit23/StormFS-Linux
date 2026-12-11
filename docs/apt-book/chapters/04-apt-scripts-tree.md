@@ -25,6 +25,7 @@ same name in `apt-scripts/manifest/` overrides one table for this tree only.
 | `./apt.sh status` | every recorded step: `ok`, `fail`, `running` |
 | `./apt.sh host` | find missing host tools |
 | `./apt.sh host --install` | install them with the host package manager |
+| `./apt.sh layout` | create the FHS tree at `$LFS` (root; `lfs-scripts/layout.sh`) |
 | `./apt.sh check` | verify the desktop prerequisites in the target |
 | `./apt.sh base [stage]` | run one LFS base stage (default `2`) |
 | `./apt.sh ports` | write the deb ports from the tables |

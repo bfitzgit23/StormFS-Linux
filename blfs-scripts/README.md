@@ -25,6 +25,10 @@ inside the target chroot. Nothing needs systemd.
 # 1. host tools: works on apt, dnf, pacman, zypper, apk, xbps, emerge, ...
 sudo ./blfs-scripts/blfs.sh host --install
 
+# 1b. the target directory tree at $LFS (root).  blfs.sh does this on its own
+#     when the tree is missing; this is the explicit form
+sudo ./blfs-scripts/blfs.sh layout
+
 # 2. the LFS base (same stages as lfs-scripts).  For a multilib system:
 LFS_MULTILIB=1 sudo -E ./blfs-scripts/blfs.sh base 2
 
@@ -59,6 +63,7 @@ over ssh and in scripts.
 | `lib/tui.sh` | `dialog` / `whiptail` / plain-text menus and checklists |
 | `lib/deps.sh` | host tool checks and install commands for every distribution |
 | `lib/ports.sh` | turns a manifest table into PKGBUILDs |
+| `../lfs-scripts/layout.sh` | the FHS tree at `$LFS`; `blfs.sh layout` runs it, and so does the first build step when the tree is missing |
 | `manifest/blfs.conf` | build order and groups |
 | `manifest/x11.conf` | Xorg, the input stack and GTK3: version, URL, sha256, depends |
 | `manifest/xfce.conf` | XFCE core 4.20 and goodies: version, URL, sha256, depends |

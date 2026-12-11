@@ -64,6 +64,24 @@ Two rules for the whole appendix:
   Debian tools needed for the apt tree are `app-arch/dpkg` and
   `sys-apps/fakeroot` there.
 
+### `./blfs.sh layout`
+
+- Script: `cmd_layout` in `blfs.sh`, then `create_layout` in `lib/common.sh`,
+  which runs `../lfs-scripts/layout.sh --target $LFS`.
+- Does: makes the FHS tree of LFS chapter 7 in the target: `/usr`, `/etc`,
+  `/var`, `/boot`, `/home`, `/opt`, `/srv`, `/media`, `/proc`, `/sys`, `/dev`,
+  `/run`, `/usr/local`, the man trees, `/var/run -> /run` and
+  `/var/lock -> /run/lock`. `/root` is 0750, `/tmp` and `/var/tmp` are 1777.
+- Writes: directories, two symlinks and the modes under `$LFS`. The script
+  creates `$LFS` itself when the mount point is empty, and a second run only
+  fills the gaps.
+- Check: `sudo ./blfs.sh layout` ends with `ok layout ready: /mnt/lfs`; add
+  `--check` to `lfs-scripts/layout.sh` to list what is missing.
+- Failure signs: `must run as root (use sudo)` means it ran without `sudo`;
+  `refusing to use ...` means `LFS` names a system path. Every later build
+  command calls this step itself when the tree is missing, so an empty
+  partition no longer fails with a bare chroot error.
+
 ### `./blfs.sh check`
 
 - Script: `cmd_check` in `blfs.sh`.

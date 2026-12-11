@@ -96,11 +96,35 @@ have() { command -v "$1" >/dev/null 2>&1; }
 is_root() { [ "$(id -u)" = 0 ]; }
 need_root() { is_root || die "$1 must run as root (use sudo)"; }
 
+# The base directory layout.  ../lfs-scripts/layout.sh creates $LFS and the
+# FHS tree of LFS chapter 7 (it needs root).  A freshly formatted partition is
+# empty, so need_target calls need_layout first: the first command on a clean
+# mount makes the tree, then says what to build in it.
+LAYOUT_SCRIPT=${LAYOUT_SCRIPT:-$BLFS_ROOT/../lfs-scripts/layout.sh}
+
+create_layout() {
+	[ -f "$LAYOUT_SCRIPT" ] ||
+		die "no $LAYOUT_SCRIPT (lfs-scripts/ must sit next to blfs-scripts/)"
+	need_root "creating the target layout ($LFS)"
+	sh "$LAYOUT_SCRIPT" --target "$LFS" || die "the target layout failed: $LFS"
+}
+
+has_layout() {
+	[ -d "$LFS/etc" ] && [ -d "$LFS/usr/share" ] && [ -d "$LFS/var/log" ]
+}
+
+need_layout() {
+	has_layout && return 0
+	create_layout
+}
+
 # The target must exist and the caller must be root: every build step writes
 # into $LFS through a chroot.  One clear message beats a failed mount.
 need_target() {
-	[ -d "$LFS/usr" ] || die "no built system at $LFS (set LFS=... or run './blfs.sh base' first)"
 	need_root "$1 (target $LFS)"
+	need_layout
+	[ -x "$LFS/usr/bin/env" ] ||
+		die "the layout is ready at $LFS; run './blfs.sh base' to build the base system (or set LFS=...)"
 	return 0
 }
 need_user() { is_root && die "$1 must not run as root"; return 0; }

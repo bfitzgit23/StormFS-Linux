@@ -32,6 +32,7 @@ another version to override.
 | `bootstrap.sh` | driver: host, disk, umount, sources, toolchain, base system, rebuild, archive, kernel, ISO |
 | `deps.sh` | the host tools the base needs; names come from `../scripts/host-deps.sh` |
 | `disk.sh` | partitions and formats a disk, then mounts it at `$LFS` (ERASES the disk) |
+| `layout.sh` | creates the FHS directory tree at `$LFS` (root; idempotent) |
 | `steps/chapter05`, `steps/chapter06` | the book's commands for the temporary toolchain |
 | `steps/chapter07` | the book's commands for the chroot and the temporary tools |
 | `steps/*.order` | the order the book installs the packages in |
@@ -56,6 +57,10 @@ port recipes were replaced by the book's PKGBUILDs.
 #    first.  GPT with a 512 MiB EFI partition; add --bios for an MBR layout.
 sudo ./bootstrap.sh disk /dev/sdX --dry-run
 sudo ./bootstrap.sh disk /dev/sdX
+
+# 2b. The FHS directory tree at $LFS (root).  A freshly formatted partition is
+#     empty; this is the mkdir tree of LFS chapter 7, done on the host.
+sudo ./bootstrap.sh layout
 
 # 3. Set the target and download every source
 #    (the disk stage already mounted it)

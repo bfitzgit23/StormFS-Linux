@@ -67,6 +67,28 @@ esac
 [ -d "$LFS" ] && LFS=$(cd "$LFS" && pwd)
 export LFS
 
+# The base directory layout.  ../lfs-scripts/layout.sh creates $LFS and the
+# FHS tree of LFS chapter 7 (it needs root).  A freshly formatted partition is
+# empty, so need_target calls need_layout first: the first command on a clean
+# mount makes the tree, then says what to build in it.
+LAYOUT_SCRIPT=${LAYOUT_SCRIPT:-$APT_ROOT/../lfs-scripts/layout.sh}
+
+create_layout() {
+	[ -f "$LAYOUT_SCRIPT" ] ||
+		die "no $LAYOUT_SCRIPT (lfs-scripts/ must sit next to apt-scripts/)"
+	need_root "creating the target layout ($LFS)"
+	sh "$LAYOUT_SCRIPT" --target "$LFS" || die "the target layout failed: $LFS"
+}
+
+has_layout() {
+	[ -d "$LFS/etc" ] && [ -d "$LFS/usr/share" ] && [ -d "$LFS/var/log" ]
+}
+
+need_layout() {
+	has_layout && return 0
+	create_layout
+}
+
 # The local apt repository, as seen from inside the target.
 APT_REPO=${APT_REPO:-/srv/apt/repo}
 export APT_REPO
@@ -96,8 +118,10 @@ is_root() { [ "$(id -u)" = 0 ]; }
 need_root() { is_root || die "$1 must run as root (use sudo)"; }
 
 need_target() {
-	[ -d "$LFS/usr" ] || die "no built system at $LFS (set LFS=... or run './apt.sh base' first)"
 	need_root "$1 (target $LFS)"
+	need_layout
+	[ -x "$LFS/usr/bin/env" ] ||
+		die "the layout is ready at $LFS; run './apt.sh base' to build the base system (or set LFS=...)"
 	return 0
 }
 

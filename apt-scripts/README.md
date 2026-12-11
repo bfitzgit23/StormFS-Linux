@@ -23,6 +23,10 @@ sudo ./apt-scripts/apt.sh host --install
 #     (GPT: 512 MiB EFI plus ext4 root); --dry-run first
 sudo ./lfs-scripts/bootstrap.sh disk /dev/sdX
 
+# 1c. the target directory tree at $LFS (root).  apt.sh does this on its own
+#     when the tree is missing; this is the explicit form
+sudo ./apt-scripts/apt.sh layout
+
 # 2. the LFS base (pacman, as the LFS book builds it).  For multilib:
 LFS_MULTILIB=1 sudo -E ./apt-scripts/apt.sh base 2
 
@@ -56,6 +60,7 @@ Without arguments, `apt.sh` opens a menu (`dialog`, `whiptail`, or plain text).
 | `lib/deps.sh` | host tools for this tree; the package names live in `../scripts/host-deps.sh` |
 | `lib/ports.sh` | turns a manifest row into `work/ports/<name>/build.sh` |
 | `lib/deb.sh` | the in-target helper: fetch, build, `dpkg-deb`, index, `apt-get` |
+| `../lfs-scripts/layout.sh` | the FHS tree at `$LFS`; `apt.sh layout` runs it, and so does the first build step when the tree is missing |
 | `manifest/blfs.conf` | group order for this tree |
 | `pkgs/<name>/build.sh` | the 30 hand-written recipes (dpkg, apt, dbus, the fonts, the drivers, the extras, qtbase, calamares, ...) |
 

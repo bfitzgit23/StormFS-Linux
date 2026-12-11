@@ -24,8 +24,8 @@ directory.
 
 ## Driver stages
 
-`lfs-scripts/bootstrap.sh <stage>` is the only command you need. There are ten
-stages.
+`lfs-scripts/bootstrap.sh <stage>` is the only command you need. There are
+eleven stages.
 
 ### host
 
@@ -52,6 +52,21 @@ stages.
   mounted, it reads the device path back from you before it writes, and
   `--dry-run` prints every command without running one. `--bios` gives the MBR
   layout, `--esp-size` changes the EFI partition, `--yes` skips the question.
+
+### layout
+
+- **Runs** `lfs-scripts/layout.sh`: `install -d` for the FHS tree of chapter 7
+  (`/usr`, `/etc`, `/var`, `/boot`, `/home`, `/opt`, `/srv`, `/media`, `/proc`,
+  `/sys`, `/dev`, `/run`, `/usr/local`, the man and info trees), `ln -sfn /run
+  var/run` and `/run/lock var/lock`, `/root` at 0750, `/tmp` and `/var/tmp` at
+  1777, then `chown root:root` and `chmod 0755` on `$LFS`.
+- **Writes** the directories, the two links and the modes under `$LFS`. It
+  creates `$LFS` itself when the mount point is empty. It is idempotent.
+- **Check** `sudo ./bootstrap.sh layout --check` prints nothing and exits 0.
+- **Note** it needs root, and it refuses `/`, `/usr`, `/etc`, `/var`, `/home`
+  and paths below them. `--dry-run` prints the commands and touches nothing.
+  `blfs.sh` and `apt.sh` run the same script from their `layout` command, and
+  from the first build step when the tree is missing.
 
 ### umount
 
