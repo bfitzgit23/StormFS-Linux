@@ -20,10 +20,13 @@ replaced with the development values.
 
 ## Kernel
 
-The kernel is **7.3.8**, not 7.4.0. There is no 7.4 release yet: the newest
-tarball in `https://www.kernel.org/pub/linux/kernel/v7.x/` is
-`linux-7.3.8.tar.xz`, and `linux-7.4.0.tar.xz` returns 404. Set `KERNEL=` to
-another version to override.
+The default kernel is **7.4-rc6**. There is no 7.4.0 tarball yet: mainline is
+7.4-rc6 and the newest stable release is 7.3.8. Release candidates come from
+`https://git.kernel.org/torvalds/t/` as `.tar.gz` (the `v7.x/testing/` path on
+kernel.org no longer exists), releases come from
+`https://www.kernel.org/pub/linux/kernel/v7.x/` as `.tar.xz`. Set `KERNEL=` to
+another version: `KERNEL=7.3.8` for stable, and `KERNEL=7.4.0` once 7.4 is
+tagged.
 
 ## Layout
 

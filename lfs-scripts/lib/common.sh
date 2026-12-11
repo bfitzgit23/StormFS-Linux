@@ -105,9 +105,13 @@ _download() {
 				die "md5 mismatch: $file"
 		fi
 	done
-	if [ ! -f "$SOURCES/linux-$KERNEL.tar.xz" ]; then
-		echo "  linux-$KERNEL.tar.xz"
-		_dl "$SOURCES/linux-$KERNEL.tar.xz" "$KERNEL_URL" || \
+	# Release candidates arrive as .tar.gz from git.kernel.org, releases as
+	# .tar.xz from the mirror.  bootstrap.sh sets KERNEL_EXT; keep a default for
+	# the scripts that source this file on their own.
+	KERNEL_EXT=${KERNEL_EXT:-tar.xz}
+	if [ ! -f "$SOURCES/linux-$KERNEL.$KERNEL_EXT" ]; then
+		echo "  linux-$KERNEL.$KERNEL_EXT"
+		_dl "$SOURCES/linux-$KERNEL.$KERNEL_EXT" "$KERNEL_URL" || \
 			die "download failed: $KERNEL_URL"
 	fi
 }
@@ -117,7 +121,7 @@ _tarball() {
 	case $1 in
 		binutils-pass1|binutils-pass2) ls "$SOURCES"/binutils-*.tar.* 2>/dev/null | head -n1 ;;
 		gcc-pass1|gcc-pass2|libstdc++) ls "$SOURCES"/gcc-*.tar.* 2>/dev/null | head -n1 ;;
-		linux-headers) echo "$SOURCES/linux-$KERNEL.tar.xz" ;;
+		linux-headers) echo "$SOURCES/linux-$KERNEL.${KERNEL_EXT:-tar.xz}" ;;
 		*) ls "$SOURCES/$1"-*.tar.* 2>/dev/null | head -n1 ;;
 	esac
 }

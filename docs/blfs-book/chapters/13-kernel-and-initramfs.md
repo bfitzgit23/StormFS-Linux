@@ -8,13 +8,17 @@ The kernel comes from the LFS base, not from BLFS:
 sudo ./blfs.sh base kernel
 ```
 
-`KERNEL=7.3.8` is the default. Two forms are accepted:
+`KERNEL=7.4-rc6` is the default, because no 7.4.0 tarball exists yet: 7.4-rc6
+is mainline and 7.3.8 is the newest stable release.
 
 | You write | URL used | Why |
 |---|---|---|
+| `KERNEL=7.4-rc6` | `git.kernel.org/torvalds/t/linux-7.4-rc6.tar.gz` | mainline release candidate; kernel.org has no `v7.x/testing/` path any more |
 | `KERNEL=7.3.8` | `v7.x/linux-7.3.8.tar.xz` | a normal stable release |
-| `KERNEL=7.4.0` | `v7.x/linux-7.4.tar.xz` | kernel.org never names the first release `7.4.0` |
-| `KERNEL=7.4-rc6` | `v7.x/testing/linux-7.4-rc6.tar.xz` | mainline release candidate |
+| `KERNEL=7.4.0` | `v7.x/linux-7.4.tar.xz` | works on the day 7.4 is tagged; kernel.org never names the first release `7.4.0` |
+
+The file extension follows the URL, so a release candidate is downloaded and
+unpacked as `.tar.gz`.
 
 The kernel builds inside the target with the target's headers, so its modules
 match the libraries the rest of the system links against.

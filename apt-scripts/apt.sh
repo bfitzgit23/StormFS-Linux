@@ -229,7 +229,7 @@ cmd_installer() {
 cmd_base() {
 	stage=${1:-2}
 	[ -n "$LFS_SCRIPTS" ] || die "lfs-scripts/ not found next to apt-scripts/"
-	LFS="$LFS" KERNEL="${KERNEL:-7.3.8}" sh "$LFS_SCRIPTS/bootstrap.sh" "$stage"
+	LFS="$LFS" KERNEL="${KERNEL:-7.4-rc6}" sh "$LFS_SCRIPTS/bootstrap.sh" "$stage"
 }
 
 cmd_iso() {

@@ -78,7 +78,7 @@ stage names:
 | `1` | user | temporary toolchain (chapters 5 and 6) |
 | `2` | root | chroot, temporary tools, chapter 8 and chapter 9 packages |
 | `3` | root | rebuild chapter 8 with the system's own toolchain |
-| `kernel` | root | build Linux 7.3.8 and install it in `/boot` |
+| `kernel` | root | build Linux 7.4-rc6 and install it in `/boot` |
 
 ```sh
 $ ./blfs-scripts/blfs.sh base sources
@@ -88,7 +88,7 @@ $ ./blfs-scripts/blfs.sh base 1
 # ./blfs-scripts/blfs.sh base kernel
 ```
 
-`KERNEL=7.4-rc6` selects another kernel. The version rules are in
+`KERNEL=` selects another kernel; the default is `7.4-rc6`. The version rules are in
 `../lfs-scripts/README.md`.
 
 For a system that must also run 32-bit code:
@@ -134,7 +134,7 @@ for you.
 | `LFS` | `/mnt/lfs` | the target root filesystem |
 | `MULTILIB` | `0` | build the 32-bit runtime when `1` |
 | `FORCE` | `0` | rebuild steps that are already `ok` |
-| `KERNEL` | `7.3.8` | kernel for the base stage |
+| `KERNEL` | `7.4-rc6` | kernel for the base stage |
 | `TUI` | auto | force `dialog`, `whiptail` or `plain` |
 
 ```sh

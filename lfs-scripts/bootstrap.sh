@@ -49,18 +49,26 @@ export LFS
 # and downloads the same tarball.  Release candidates live in v7.x/testing:
 # KERNEL=7.4-rc6 builds the current mainline snapshot.
 #
-# At the time of writing 7.4.0 does not exist: 7.4-rc6 is mainline and 7.3.8 is
-# the newest stable, so 7.3.8 stays the default until 7.4 is released.
-KERNEL=${KERNEL:-7.3.8}
+# There is no 7.4.0 tarball yet: mainline is 7.4-rc6 and 7.3.8 is the newest
+# stable.  The default is therefore 7.4-rc6, the 7.4 code as it stands today.
+# KERNEL=7.3.8 builds the stable release, and KERNEL=7.4.0 starts working on
+# the day 7.4 is tagged.
+#
+# Release candidates are not on the kernel.org mirror.  git.kernel.org serves
+# them as a snapshot tar.gz, so KERNEL_EXT follows the URL.  The other
+# releases come from the mirror as tar.xz.
+KERNEL=${KERNEL:-7.4-rc6}
 case $KERNEL in
 	[0-9]*.[0-9]*.0) KERNEL=${KERNEL%.0} ;;
 esac
 case $KERNEL in
 	*-rc*)
-		KERNEL_URL="https://www.kernel.org/pub/linux/kernel/v${KERNEL%%.*}.x/testing/linux-$KERNEL.tar.xz"
+		KERNEL_URL="https://git.kernel.org/torvalds/t/linux-$KERNEL.tar.gz"
+		KERNEL_EXT=tar.gz
 		;;
 	*)
 		KERNEL_URL="https://www.kernel.org/pub/linux/kernel/v${KERNEL%%.*}.x/linux-$KERNEL.tar.xz"
+		KERNEL_EXT=tar.xz
 		;;
 esac
 
@@ -163,9 +171,9 @@ _compress() {
 
 _kernel() {
 	need_root "kernel stage"
-	[ -f "$SOURCES/linux-$KERNEL.tar.xz" ] || _download
+	[ -f "$SOURCES/linux-$KERNEL.$KERNEL_EXT" ] || _download
 	dir=linux-$KERNEL
-	[ -d "$LFS/sources/$dir" ] || tar -xf "$SOURCES/$dir.tar.xz" -C "$LFS/sources"
+	[ -d "$LFS/sources/$dir" ] || tar -xf "$SOURCES/$dir.$KERNEL_EXT" -C "$LFS/sources"
 	_mountfs
 	_chroot "cd /sources/$dir && make defconfig && make && make modules_install && \
 		cp -v arch/x86/boot/bzImage /boot/vmlinuz-$KERNEL && \

@@ -67,7 +67,7 @@ table cannot express.
 | `LFS` | `/mnt/lfs` | the target root filesystem |
 | `MULTILIB` | `0` | `1` builds the 32-bit group |
 | `FORCE` | `0` | `1` rebuilds steps that are already `ok` |
-| `KERNEL` | `7.3.8` | the kernel version the base stage builds |
+| `KERNEL` | `7.4-rc6` | the kernel version the base stage builds |
 | `TUI` | `auto` | `dialog`, `whiptail` or `plain` |
 | `NO_COLOR` | unset | set to disable colour output |
 
