@@ -136,11 +136,16 @@ The 32-bit C library itself is not part of the LFS book: `blfs-scripts` adds
 
 ## wget in the base
 
-The book leaves `wget` to BLFS, but stage 2 runs `makepkg` inside the target and
-`/etc/makepkg.conf` points `DLAGENTS` at `/usr/bin/wget`, because curl fails on
-some links. So `wget` is built in chapter 8, right after `curl`. Every download
-of this tree uses wget first: the driver on the host, `mkpkg` in the target, and
-the ISO scripts.
+The book leaves `wget` to BLFS, but stage 2 runs `makepkg` inside the target, so
+the base system needs a downloader of its own. `wget` is built in chapter 8,
+right after `curl`. Until then, `/etc/makepkg.conf` points `DLAGENTS` at
+`/usr/bin/fetch`: `files/fetch` runs `wget` when the target has it and `curl`
+before that, so a chapter 7 download does not fail on a missing binary.
+
+The same file sets `SRCDEST=/sources`, so `makepkg` uses the tarballs that
+`./bootstrap.sh sources` already put there instead of downloading them again.
+Every download of this tree uses wget first: the driver on the host, `mkpkg` in
+the target, and the ISO scripts.
 
 Not verified: the `wget` recipe was never built. It follows the book's
 `configure` line, and its hashes were computed from the file at `ftp.gnu.org`.

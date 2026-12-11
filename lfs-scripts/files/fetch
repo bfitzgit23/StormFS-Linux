@@ -1,0 +1,29 @@
+#!/bin/sh
+# fetch - one download for makepkg's DLAGENTS.
+#
+# usage: fetch <url> <output>
+#
+# Chapter 7 writes /etc/makepkg.conf, and the target has no wget until
+# chapter 8.  A DLAGENTS line that names /usr/bin/wget directly therefore fails
+# every download of the early packages with "command not found".  curl is in
+# the target from chapter 7, just before pacman, so this helper uses wget when
+# it exists and curl when it does not, the same order as the rest of the tree.
+#
+# The options are the ones of the host downloads: resume a partial file, retry
+# three times, and fail after a minute without data, so makepkg retries
+# instead of hanging.
+
+url=$1
+out=$2
+[ -n "$url" ] && [ -n "$out" ] || { echo "usage: fetch <url> <output>" >&2; exit 1; }
+
+if command -v wget >/dev/null 2>&1; then
+	exec wget -q -c --tries=3 --waitretry=5 --connect-timeout=30 \
+		--read-timeout=60 --output-document="$out" "$url"
+fi
+if command -v curl >/dev/null 2>&1; then
+	exec curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 \
+		--speed-limit 1024 --speed-time 60 -o "$out" "$url"
+fi
+echo "fetch: need wget or curl in the target" >&2
+exit 1

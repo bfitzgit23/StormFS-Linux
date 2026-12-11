@@ -117,14 +117,19 @@ that built a package stays with the system.
 
 ## makepkg.conf
 
-`files/makepkg.conf` is the book's copy. Four settings do most of the work:
+`files/makepkg.conf` is the book's copy. Five settings do most of the work:
 
 ```ini
 CARCH="x86_64"
 CHOST="x86_64-pc-linux-gnu"
 INTEGRITY_CHECK=(sha256)
 PKGEXT='.pkg.tar.xz'
+SRCDEST=/sources
 ```
+
+The first four are the book's. `SRCDEST` is the one addition: the driver has
+already downloaded every tarball into `/sources`, so `makepkg` reads it there
+instead of downloading it again into the build tree.
 
 `CFLAGS` carries the hardening flags the book uses: `-O2 -pipe -fno-plt`,
 `-D_FORTIFY_SOURCE=3`, `-fstack-clash-protection`, `-fcf-protection` and

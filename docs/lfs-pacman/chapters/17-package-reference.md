@@ -10,7 +10,7 @@ where the version numbers come from and which book covers what comes next.
 | `bootstrap.sh` | 1 | the driver: sources, stages 1 to 4, kernel, ISO |
 | `steps/` | 5 order files, 5 + 17 + 40 scripts | the book's commands for chapters 5, 6 and 7 |
 | `pkgs/` | 121 directories | one PKGBUILD per package of chapters 5 to 9 |
-| `files/` | 4 | `mkpkg`, `makepkg.conf`, `pacman.conf`, `sources.list` |
+| `files/` | 5 | `fetch`, `mkpkg`, `makepkg.conf`, `pacman.conf`, `sources.list` |
 
 The order files hold the build order, one name per line:
 

@@ -154,11 +154,14 @@ _umountfs() {
 }
 
 # Copy the driver's helpers and the SysVinit/pacman files into the new system.
+# fetch is makepkg's DLAGENTS agent: it must be there before chapter 7 writes
+# /etc/makepkg.conf, and it calls curl until chapter 8 builds wget.
 _seed_target() {
 	mkdir -p "$LFS/sources/lfs-scripts"
 	cp -a "$LFS_ROOT/steps" "$LFS_ROOT/pkgs" "$LFS_ROOT/files" \
 		"$LFS/sources/lfs-scripts/"
 	install -m755 "$FILES/mkpkg" "$LFS/usr/bin/mkpkg"
+	install -m755 "$FILES/fetch" "$LFS/usr/bin/fetch"
 }
 
 _install_pkgs() {

@@ -87,6 +87,9 @@ eleven stages.
   kernel among them.
 - **Check** `ls "$LFS"/sources | wc -l` and `ls "$LFS"/sources/linux-7.3.8.tar.xz`.
   A `md5 mismatch` line names the file that must be downloaded again.
+- **Note** `/etc/makepkg.conf` sets `SRCDEST=/sources`, so the package builds
+  read these files and do not download them again. `DLAGENTS` calls
+  `/usr/bin/fetch`, which runs `wget` after chapter 8 and `curl` before it.
 
 ### 1 - the temporary toolchain
 

@@ -42,6 +42,15 @@ The driver:
 A second run after a network drop resumes where it stopped: the files already
 present are skipped, so only the missing ones are fetched.
 
+The package builds reuse these files. `/etc/makepkg.conf` sets
+`SRCDEST=/sources`, so `makepkg` finds a tarball that the driver downloaded
+and does not fetch it a second time. The same file sets the download agent to
+`/usr/bin/fetch`, a small wrapper that runs `wget` when the target has it and
+`curl` before that: chapter 7 writes the file, and `wget` is built in chapter 8.
+If `makepkg` ever has to download a source that `/sources` does not have, it
+runs as the `pacman` user and cannot write there; run `./bootstrap.sh sources`
+as root instead.
+
 The whole set is about 1.5 GB, and unpacked trees take another 3 GB or so
 during the build, which is why [Chapter 3](03-preparing-the-host.md) asks for
 5 GB free in `$LFS/sources`.

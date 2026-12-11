@@ -123,13 +123,14 @@ cat > /etc/makepkg.conf << "EOF"
 #
 #-- The download utilities that makepkg should use to acquire sources
 #  Format: 'protocol::agent'
-# wget, not curl: it is the downloader of the LFS book, and curl fails on
-# some links.  -c resumes a partial file; the timeouts make a dead link fail
-# and makepkg's own retry start again.
-DLAGENTS=('file::/usr/bin/wget -q -c -O %o %u'
-          'ftp::/usr/bin/wget -q -c --passive-ftp --tries=3 --waitretry=5 -O %o %u'
-          'http::/usr/bin/wget -q -c --tries=3 --timeout=30 --waitretry=5 -O %o %u'
-          'https::/usr/bin/wget -q -c --tries=3 --timeout=30 --waitretry=5 -O %o %u'
+# /usr/bin/fetch, not wget: chapter 7 writes this file, and the target has no
+# wget until chapter 8.  fetch runs wget when it exists and curl before that,
+# so the early packages download too.  -c resumes a partial file, and the
+# timeouts make a dead link fail so makepkg's own retry can start again.
+DLAGENTS=('file::/usr/bin/fetch %u %o'
+          'ftp::/usr/bin/fetch %u %o'
+          'http::/usr/bin/fetch %u %o'
+          'https::/usr/bin/fetch %u %o'
           'rsync::/usr/bin/rsync --no-motd -z %u %o'
           'scp::/usr/bin/scp -C %u %o')
 
@@ -241,7 +242,11 @@ LIB_DIRS=('lib:usr/lib' 'lib32:usr/lib32')
 #-- Destination: specify a fixed directory where all packages will be placed
 #PKGDEST=/home/packages
 #-- Source cache: specify a fixed directory where source files will be cached
-#SRCDEST=/home/sources
+# The driver downloaded every tarball of the book into /sources, so makepkg
+# finds it there and does not download it again.  A source /sources does not
+# have makes makepkg try to download it as the pacman user, which cannot write
+# /sources: run "./bootstrap.sh sources" as root instead.
+SRCDEST=/sources
 #-- Source packages: specify a fixed directory where all src packages will be placed
 #SRCPKGDEST=/home/srcpackages
 #-- Log files: specify a fixed directory where all log files will be placed
