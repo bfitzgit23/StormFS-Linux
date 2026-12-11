@@ -50,6 +50,10 @@ where it stopped, and waits for the link before the next try:
 * `wget` does the download, as the LFS book does it: `--continue` resumes a
   partial file, and 60 seconds without data counts as a dead link, so the next
   try starts instead of hanging,
+* each attempt has a 600-second wall clock (`timeout`), because a mirror can
+  accept the connection and then stall in the TLS handshake, where the read
+  timeout never fires. `NET_ATTEMPT_LIMIT` changes it, and `--continue` keeps
+  the bytes of the attempt that was stopped,
 * after a failure it turns power saving off on every wireless interface, runs
   `rfkill unblock wifi`, and asks for the driver again when the interface is
   gone,

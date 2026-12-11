@@ -23,7 +23,7 @@ makedepends=('bash'
 checkdepends=('perl'
               'procps-ng')
 optdepends=('guile')
-source=('https://ftpmirror.gnu.org/make/make-4.4.1.tar.gz')
+source=('https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz')
 md5sums=('c8469a3713cbbe04d955d4ae4be23eeb')
 
 build(){

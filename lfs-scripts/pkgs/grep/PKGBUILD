@@ -25,7 +25,7 @@ makedepends=('bash'
 checkdepends=('gawk')
 optdepends=('pcre'
             'libsigsegv')
-source=('https://ftpmirror.gnu.org/grep/grep-3.12.tar.xz')
+source=('https://ftp.gnu.org/gnu/grep/grep-3.12.tar.xz')
 md5sums=('5d9301ed9d209c4a88c8d3a6fd08b9ac')
 
 prepare(){

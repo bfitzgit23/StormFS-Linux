@@ -22,7 +22,7 @@ makedepends=('bash'
              'sed'
              'texinfo')
 checkdepends=('perl')
-source=('https://ftpmirror.gnu.org/diffutils/diffutils-3.12.tar.xz')
+source=('https://ftp.gnu.org/gnu/diffutils/diffutils-3.12.tar.xz')
 md5sums=('d1b18b20868fb561f77861cd90b05de4')
     
 build(){

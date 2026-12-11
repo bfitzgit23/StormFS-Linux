@@ -141,6 +141,11 @@ net_wait() { # net_wait <seconds> [url]
 # and --waitretry retry, and --read-timeout=60 makes a link that sends nothing
 # for a minute a failure, so this loop retries instead of hanging until the
 # build looks frozen.  curl is the fallback for a host without wget.
+#
+# Each attempt also runs under `timeout` for NET_ATTEMPT_LIMIT seconds
+# (default 600).  A mirror that accepts the connection and then stalls in the
+# TLS handshake never reaches --read-timeout, and that hang looks like a
+# frozen build.  --continue keeps the bytes of a killed attempt.
 net_download() {
 	_net_u=$1
 	_net_d=$2
@@ -155,16 +160,28 @@ net_download() {
 		# partial file after the second failure and start again.
 		[ "$_net_try" -ge 3 ] && rm -f "$_net_d.part"
 		if _net_have wget; then
-			if wget --continue --tries=3 --waitretry=5 \
-					--connect-timeout=30 --read-timeout=60 \
-					--output-document="$_net_d.part" "$_net_u"; then
+			set -- wget --continue --tries=3 --waitretry=5 \
+				--connect-timeout=30 --dns-timeout=10 --read-timeout=60 \
+				--output-document="$_net_d.part" "$_net_u"
+			# A mirror that accepts the connection and then sends nothing does
+			# not always trip --read-timeout: wget waits inside the TLS
+			# handshake.  So a whole attempt gets a wall clock, and the next
+			# one resumes from the partial file.
+			if _net_have timeout; then
+				set -- timeout "${NET_ATTEMPT_LIMIT:-600}" "$@"
+			fi
+			if "$@"; then
 				mv "$_net_d.part" "$_net_d"
 				return 0
 			fi
 		elif _net_have curl; then
-			if curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 \
-					--speed-limit 1024 --speed-time 60 \
-					--continue-at - -o "$_net_d.part" "$_net_u"; then
+			set -- curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 \
+				--speed-limit 1024 --speed-time 60 \
+				--continue-at - -o "$_net_d.part" "$_net_u"
+			if _net_have timeout; then
+				set -- timeout "${NET_ATTEMPT_LIMIT:-600}" "$@"
+			fi
+			if "$@"; then
 				mv "$_net_d.part" "$_net_d"
 				return 0
 			fi

@@ -23,7 +23,7 @@ makedepends=('binutils'
 checkdepends=('dejagnu'
               'diffutils'
               'expect')
-source=('https://ftpmirror.gnu.org/findutils/findutils-4.11.0.tar.xz')
+source=('https://ftp.gnu.org/gnu/findutils/findutils-4.11.0.tar.xz')
 md5sums=('512c6875ed84034dca240c4bc9380b96')
  
 build(){

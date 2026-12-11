@@ -25,7 +25,7 @@ checkdepends=('automake'
               'gcc'
               'libtool')
 optdepends=('emacs')
-source=('https://ftpmirror.gnu.org/autoconf/autoconf-2.73.tar.xz')
+source=('https://ftp.gnu.org/gnu/autoconf/autoconf-2.73.tar.xz')
 md5sums=('9cbad9a116ef845bafeed8e7bc771bf4')
     
 build(){

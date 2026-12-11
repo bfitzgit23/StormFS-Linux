@@ -184,7 +184,7 @@ the only places where this tree does not copy the book text:
 
 Every PKGBUILD now passes `bash -n`, and every step script passes `sh -n`.
 
-Three source URLs in the book no longer serve the file. They are repointed to
+Four source URLs in the book no longer serve the file. They are repointed to
 hosts that do, and every download was checked:
 
 * `pacman-7.0.0.tar.xz`: `sources.archlinux.org` returns 404, so it now comes
@@ -194,6 +194,10 @@ hosts that do, and every download was checked:
   `oasis-open.org` has the same md5 that the book lists.
 * `lfs-bootscripts-20250827.tar.xz`: the `12.3-rc0` path does not exist; the
   file is served from `downloads/development/`.
+* the 31 GNU files: `ftpmirror.gnu.org` redirects to a mirror that accepts the
+  connection and then stalls (autoconf and bash hung at `mirror.techrich.hk`),
+  so they are fetched from `ftp.gnu.org/gnu/` instead. All 31 URLs answer 200,
+  and autoconf and bash still match the md5 of `sources.list`.
 
 ## What is not verified
 

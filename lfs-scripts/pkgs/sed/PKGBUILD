@@ -24,7 +24,7 @@ makedepends=('bash'
              'texinfo')
 checkdepends=('diffutils'
               'gawk')
-source=('https://ftpmirror.gnu.org/sed/sed-4.10.tar.xz')
+source=('https://ftp.gnu.org/gnu/sed/sed-4.10.tar.xz')
 md5sums=('c70dc5372db95c816442ffedf77a0d0f')
     
 build(){

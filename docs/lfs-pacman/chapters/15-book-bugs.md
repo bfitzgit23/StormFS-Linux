@@ -88,10 +88,10 @@ Affected packages: `asciidoc`, `fakeroot`, `udev`, `gettext`.
 A `case` statement without `esac` is a syntax error that bash reports at the
 end of the function. `libffi` is the only package with this one.
 
-## Three URLs that moved
+## The URLs that moved
 
 A checksum in `files/sources.list` is only useful if the URL still serves the
-file. Three do not, and this tree repoints them to hosts that do. In every
+file. Four do not, and this tree repoints them to hosts that do. In every
 case the file at the new URL is identical to the one the book describes.
 
 | File | The book's URL | The tree's URL | Proof |
@@ -99,6 +99,7 @@ case the file at the new URL is identical to the one the book describes.
 | `pacman-7.0.0.tar.xz` | `sources.archlinux.org` (404) | the GitLab release asset of the same version | md5 `e17ef35f24ad3b3dd3f8ee963554ba37` |
 | `docbook-xml-4.5.zip` | `docbook.org` (404) | `oasis-open.org` | the md5 the book lists |
 | `lfs-bootscripts-20250827.tar.xz` | the `12.3-rc0` path | `downloads/development/` | the md5 the book lists |
+| the 31 GNU files | `ftpmirror.gnu.org` redirects to a mirror that stalls after the connection (autoconf and bash hung at `mirror.techrich.hk`) | `ftp.gnu.org/gnu/`, the same paths | two files downloaded and md5-checked; all 31 URLs answer 200 |
 
 `bootstrap.sh sources` checks the md5 after the download, so a repointed URL
 that served a different file would stop the run with `md5 mismatch` instead of

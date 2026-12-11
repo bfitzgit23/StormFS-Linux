@@ -27,7 +27,7 @@ makedepends=('diffutils'
 checkdepends=('autoconf'
               'automake'
               'findutils')
-source=('https://ftpmirror.gnu.org/libtool/libtool-2.6.2.tar.xz')
+source=('https://ftp.gnu.org/gnu/libtool/libtool-2.6.2.tar.xz')
 md5sums=('87743862e6cabfb9e76651bc64e31e5c')
 
 build(){

@@ -14,8 +14,9 @@
 # explicit one; wget and curl cannot read either form, so cp does it.
 #
 # The options are the ones of the host downloads: resume a partial file, retry
-# three times, and fail after a minute without data, so makepkg retries
-# instead of hanging.
+# three times, and fail after a minute without data.  A whole attempt also gets
+# a wall clock (FETCH_LIMIT, default 600 s), because a mirror that accepts the
+# connection and then stalls in the TLS handshake never times out.
 
 url=$1
 out=$2
@@ -32,12 +33,19 @@ if [ -n "$src" ]; then
 fi
 
 if command -v wget >/dev/null 2>&1; then
-	exec wget -q -c --tries=3 --waitretry=5 --connect-timeout=30 \
-		--read-timeout=60 --output-document="$out" "$url"
-fi
-if command -v curl >/dev/null 2>&1; then
-	exec curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 \
+	set -- wget -q -c --tries=3 --waitretry=5 --connect-timeout=30 \
+		--dns-timeout=10 --read-timeout=60 --output-document="$out" "$url"
+elif command -v curl >/dev/null 2>&1; then
+	set -- curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 \
 		--speed-limit 1024 --speed-time 60 -o "$out" "$url"
+else
+	echo "fetch: need wget or curl in the target" >&2
+	exit 1
 fi
-echo "fetch: need wget or curl in the target" >&2
-exit 1
+
+# A mirror that connects and then stalls in the TLS handshake never reaches
+# --read-timeout, so the attempt gets a wall clock.  -c keeps the bytes.
+if command -v timeout >/dev/null 2>&1; then
+	set -- timeout "${FETCH_LIMIT:-600}" "$@"
+fi
+exec "$@"

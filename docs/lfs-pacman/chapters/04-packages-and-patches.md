@@ -8,7 +8,7 @@ Everything the build downloads is named in one file,
 ```text
 # md5  filename  url
 d772acfbd55a81644e9fe7b8189cd2a5  binutils-2.47.tar.xz  https://sourceware.org/pub/binutils/releases/binutils-2.47.tar.xz
-7677da43ef759c68e005f5d4c37986a6  glibc-2.44.tar.xz  https://ftpmirror.gnu.org/glibc/glibc-2.44.tar.xz
+7677da43ef759c68e005f5d4c37986a6  glibc-2.44.tar.xz  https://ftp.gnu.org/gnu/glibc/glibc-2.44.tar.xz
 ```
 
 The fields are the checksum, the file name to save under, and the URL. The
@@ -35,6 +35,8 @@ The driver:
 1. reads `sources.list`, skipping comments and empty lines,
 2. skips a file that already exists in `$LFS/sources`,
 3. downloads the rest with `wget --continue`, which resumes a partial file,
+   under a 600-second wall clock per attempt, so a mirror that connects and
+   then stalls cannot hang the run (see `NET_ATTEMPT_LIMIT`),
 4. checks each md5 with `md5sum -c`, and stops on a mismatch,
 5. downloads the kernel tarball as `linux-$KERNEL.tar.xz` last, because the
    kernel is not in `sources.list`.
