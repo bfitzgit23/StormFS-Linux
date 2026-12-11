@@ -56,6 +56,7 @@ tui_menu() {
 		dialog)   dialog --title "$TITLE" --menu "$prompt" 24 76 16 "$@" 3>&1 1>&2 2>&3 ;;
 		whiptail) whiptail --title "$TITLE" --menu "$prompt" 24 76 16 "$@" 3>&1 1>&2 2>&3 ;;
 		*)
+			printf '\n%s\n' "$prompt" >&2
 			tags=""
 			i=1
 			while [ $# -ge 2 ]; do

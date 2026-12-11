@@ -250,9 +250,9 @@ _iso() {
 }
 
 # ---------------------------------------------------------- bootloader ------
-# /etc/fstab and GRUB.  boot.sh holds the steps; this keeps the stage name.
+# /etc/fstab and GRUB.  boot.sh holds the steps and its own root check, so
+# "boot --help" and "boot --dry-run" still work without root.
 _boot() {
-	need_root "the bootloader stage"
 	sh "$LFS_ROOT/boot.sh" "$@"
 }
 

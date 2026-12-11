@@ -61,6 +61,31 @@ status_text() {
 
 show_status() { tui_msg "$(status_text)"; }
 
+# ----------------------------------------------------------- bootloader -----
+# The boot stage has options, so it gets a second menu: detect the firmware
+# type, look at the plan first, or force EFI/BIOS.
+boot_menu() {
+	while :; do
+		choice=$(tui_menu "Bootloader: /etc/fstab and GRUB" \
+			auto "detect EFI or BIOS, then install" \
+			dry  "print the plan, write nothing" \
+			efi  "force the x86_64-efi install" \
+			bios "force i386-pc, then ask for the disk" \
+			back "return to the main menu") || return 0
+		case $choice in
+			auto) run boot ;;
+			dry)  run boot --dry-run ;;
+			efi)  run boot --efi ;;
+			bios)
+				dev=$(tui_input "Disk for the i386-pc boot code" "/dev/sda")
+				[ -n "$dev" ] && run boot --bios --disk "$dev"
+				;;
+			back|*) return 0 ;;
+		esac
+		printf '\n'
+	done
+}
+
 # ------------------------------------------------------------------ menu ----
 menu() {
 	while :; do
@@ -113,7 +138,7 @@ menu() {
 				run 4 "$out"
 				;;
 			kernel)  run kernel ;;
-			boot)    run boot ;;
+			boot)    boot_menu ;;
 
 			iso)
 				out=$(tui_input "ISO path (empty for the default)" "")

@@ -60,9 +60,22 @@ when neither is installed) for every stage, plus a status screen.
 ```
 
 The status screen shows the target, the kernel, whether the disk is mounted,
-the layout, the number of downloaded sources, the toolchain, the base system
-and the installed kernel. Set `TUI=plain` to force the numbered list, which is
-what an ssh session with no `dialog` gets anyway.
+the layout, the number of downloaded sources, the lfs user, the toolchain, the
+base system, the installed kernel and whether `grub.cfg` exists. Set
+`TUI=plain` to force the numbered list, which is what an ssh session with no
+`dialog` gets anyway.
+
+The bootloader entry opens a second menu, because the GRUB install has options:
+
+| Entry | What it runs |
+|---|---|
+| auto | `boot`: EFI when `$LFS/boot/efi` is mounted, BIOS otherwise |
+| dry | `boot --dry-run`: prints the fstab and the commands, writes nothing |
+| efi | `boot --efi`: forces `x86_64-efi` into `/boot/efi` |
+| bios | `boot --bios --disk <dev>`: asks for the disk, then writes `i386-pc` |
+
+`./lfs.sh boot --dry-run` and `./lfs.sh boot --efi` work without the menu: any
+args after the stage name go to `bootstrap.sh`.
 
 Stage-by-stage notes — what each stage needs, writes and skips — are in
 [STAGES.md](STAGES.md).
