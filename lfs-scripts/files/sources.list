@@ -27,7 +27,7 @@ a8fc3e79336cd6e738ab44f9bc96a5aa  efivar-39.tar.gz  https://github.com/rhboot/ef
 072992c8388b958dc006c6cfb74a0100  elfutils-0.197.tar.bz2  https://sourceware.org/ftp/elfutils/0.197/elfutils-0.197.tar.bz2
 90d463c3335cb0450fd31a8ecad50d1c  expat-2.11.0.tar.xz  https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz
 00fce8de158422f5ccd2666512329bd2  expect5.45.4.tar.gz  https://prdownloads.sourceforge.net/expect/expect5.45.4.tar.gz
-9e803523bea331398eb06b795fc55472  fakeroot-upstream-1.37.1.tar.bz2  https://salsa.debian.org/clint/fakeroot/-/archive/upstream/1.37.1/fakeroot-upstream-1.37.1.tar.bz2
+16eb67774fb9cfd6493ed52b512f645b  fakeroot-upstream-1.37.1.tar.bz2  https://salsa.debian.org/clint/fakeroot/-/archive/upstream%2F1.37.1/fakeroot-upstream-1.37.1.tar.bz2
 423686e97f731d8c24e9cd1a22b03dec  file-5.48.tar.gz  https://astron.com/pub/file/file-5.48.tar.gz
 512c6875ed84034dca240c4bc9380b96  findutils-4.11.0.tar.xz  https://mirror.csclub.uwaterloo.ca/gnu/findutils/findutils-4.11.0.tar.xz
 916480e4253283675fd4bb90f245377b  flex-2.7.12.tar.gz  https://github.com/westes/flex/releases/download/v2.7.12/flex-2.7.12.tar.gz

@@ -19,16 +19,16 @@ makedepends=('autoconf'
              'm4'
              'make'
              'patch')
-source=('https://salsa.debian.org/clint/fakeroot/-/archive/upstream/1.37.1/fakeroot-upstream-1.37.1.tar.bz2')
-md5sums=('9e803523bea331398eb06b795fc55472')
+source=('https://salsa.debian.org/clint/fakeroot/-/archive/upstream%2F1.37.1/fakeroot-upstream-1.37.1.tar.bz2')
+md5sums=('16eb67774fb9cfd6493ed52b512f645b')
 
 prepare(){
-  "cd ${pkgname}-upstream-${pkgver}"
+  cd "${pkgname}-upstream-${pkgver}"
   autoreconf -fiv
 }
 
 build(){
-  "cd ${pkgname}-upstream-${pkgver}"
+  cd "${pkgname}-upstream-${pkgver}"
   ./configure --prefix=/usr     \
               --libdir=/usr/lib \
               --disable-static  \
