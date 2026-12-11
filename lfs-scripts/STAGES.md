@@ -1,0 +1,180 @@
+# Stage notes
+
+What each stage of `bootstrap.sh` does, what it needs, and what it leaves
+behind. `lfs.sh` runs the same stages from a menu.
+
+Every stage can run on its own. The stages are not recorded in a state file,
+so a re-run repeats the work; what makes a second run cheap is that downloads,
+unpacked trees and already-installed packages are skipped (see
+[Re-running a stage](#re-running-a-stage)).
+
+## At a glance
+
+| Stage | Runs as | Needs | Writes |
+|---|---|---|---|
+| `host` | you | nothing | nothing (`--install` installs host tools) |
+| `disk <dev>` | root | an empty disk | partitions, filesystems, mounts at `$LFS` |
+| `umount` | root | a mounted target | nothing |
+| `layout` | root | a mounted target | the FHS tree in `$LFS` |
+| `net` | you | nothing | nothing |
+| `sources` | you | network, `$LFS` | `$LFS/sources` |
+| `1` | you | sources | `$LFS/tools` |
+| `2` | root | sources, layout | the base system in `$LFS` |
+| `3` | root | a finished base | chapter 8 again, rebuilt |
+| `4` | you | a finished base | `lfs-rootfs.tar.xz` |
+| `kernel` | root | sources, a vendored `.config` or the seed file | `/boot/vmlinuz-<version>` |
+| `iso` | root | a finished system, `blfs-scripts/iso` | the ISO file |
+
+`$LFS` defaults to `/mnt/lfs` and `$KERNEL` to `7.4-rc6`.
+
+## host
+
+`. deps.sh; deps_report; deps_check "$@"`. Lists the host tools the book needs
+(`gcc`, `make`, `bison`, `gawk`, `texinfo`, `patch`, `xz`, …), shows what is
+missing and stops if it is needed before stage 1. `--install` installs them
+with the host package manager, and is the only stage that changes the host.
+
+## disk, umount, layout
+
+`disk.sh <device>` writes a GPT with a 512 MiB EFI partition and one root
+partition, formats them, and mounts them at `$LFS`. `--bios` gives an MBR
+layout instead, `--dry-run` prints the commands, `--yes` skips the prompt.
+It erases the device. `umount` unmounts `$LFS/boot/efi` and `$LFS`.
+
+`layout.sh` creates the directory tree of LFS chapter 7 on the host: `/usr`,
+`/etc`, `/var`, `/run`, `/tools`, the symlinks and the permissions (`/root`
+0750, `/tmp` 1777). It is idempotent and needs root because of those modes.
+
+## net
+
+`net_prepare` turns Wi-Fi power saving off, which is what makes a Broadcom `wl`
+link stall mid-download, and waits for a link. `net_summary` prints the
+address, route and DNS. Both come from `../scripts/net.sh`, the same file the
+other two trees use.
+
+## sources
+
+Reads `files/sources.list`, three columns: `md5  file  url`. It fills
+`$LFS/sources` and checks each md5 before moving on. A file that already exists
+is skipped, so a re-run only fetches what is missing. It then fetches the
+kernel tarball for `$KERNEL` (a `.tar.gz` from git.kernel.org for a release
+candidate, a `.tar.xz` from kernel.org for a release).
+
+A checksum failure stops the stage with `md5 mismatch: <file>` and names the
+file. Replace the checksum only after you have looked at the file, and note
+where the new one came from: `fakeroot` is a GitLab-generated archive, so its
+bytes changed once already and the URL now names a tag, not a branch.
+
+## 1 — temporary toolchain
+
+Runs as a regular user and writes to `$LFS/tools`. For every name in
+`steps/chapter05.order` and `steps/chapter06.order` it unpacks the tarball and
+runs `steps/<chapter>/<name>.sh` inside the unpacked tree, with `$LFS_TGT`
+set to `x86_64-lfs-linux-gnu`. The two passes of binutils and gcc are separate
+order entries (`binutils-pass1`, `binutils-pass2`, `gcc-pass1`, `gcc-pass2`),
+so the script names, not the package names, decide which pass runs.
+
+A name whose tarball has no archive in `$LFS/sources` is skipped with a message
+instead of stopping the stage.
+
+## 2 — base system
+
+Runs as root. In order:
+
+1. `_mountfs` binds `/dev`, mounts `proc`, `sysfs` and a `tmpfs` on `$LFS/run`.
+2. `_seed_target` copies `steps/`, `pkgs/` and `files/` to
+   `$LFS/sources/lfs-scripts`, and installs `mkpkg` and `fetch` into
+   `$LFS/usr/bin`. Everything after this reads the copy inside the target.
+3. Chapter 7 filesystem steps (`changingowner`, `kernfs`, `creatingdirs`,
+   `createfiles`) run on the host, in `$LFS/sources`, because the chroot does
+   not exist yet.
+4. The rest of `steps/chapter07.order` runs in the chroot. A name with no
+   `steps/chapter07/<name>.sh` is built from `pkgs/<name>/PKGBUILD` with
+   `mkpkg`; this is how pacman itself gets installed.
+5. `steps/chapter08.order` and then `steps/chapter09.order` run entirely through
+   `mkpkg`: each package is built as the `pacman` user, packed, added to the
+   local repository and installed with pacman.
+6. `_umountfs`.
+
+`mkpkg` is the only build path from chapter 8 on. A PKGBUILD that fails leaves
+the stage stopped at that package, and the log names the package.
+
+## 3 — rebuild
+
+Runs `steps/chapter08.order` again in the chroot, now with the system's own
+toolchain. Optional, and the slowest stage. It is the check that the base can
+rebuild itself; nothing in the tree needs it to boot.
+
+## 4 — compress
+
+`tar -cvJpf <out>` of `$LFS` minus `sources`, `tools`, `tmp`, `dev`, `sys`,
+`proc` and `run`. Default output is `./lfs-rootfs.tar.xz`; `XZ_DEFAULTS=-T0`
+uses every core. The archive is for keeping or moving the base, not for
+booting.
+
+## kernel
+
+Downloads and unpacks the kernel, mounts the target and runs, in the chroot:
+
+```sh
+cp /sources/lfs-scripts/files/kernel-config-x86_64 .config   # only when .config is absent
+make olddefconfig
+make
+make modules_install
+cp arch/x86/boot/bzImage /boot/vmlinuz-<version>
+cp System.map /boot/System.map-<version>
+cp .config /boot/config-<version>
+```
+
+If `/sources/<tree>/.config` already exists, the stage keeps it and only runs
+`olddefconfig`, so a `make menuconfig` you did by hand survives. If the seed
+file is missing (kernel stage before stage 2), it falls back to
+`make defconfig`.
+
+When `$LFS/usr/lib/stormfs/initramfs.sh` exists, the stage runs it after the
+kernel. In a bare base system it does not exist; build the initramfs later with
+`blfs.sh initramfs`.
+
+## iso
+
+Calls `../blfs-scripts/iso/mkiso.sh --rootfs "$LFS" --output <file>`. It needs
+`xorriso`, `mksquashfs`, `grub-mkimage` and `mtools` on the host, and root.
+
+## Step order files
+
+`steps/*.order` are plain lists, one name per line, consumed with a `while read`
+loop. **Nothing in them is a comment**: a line that starts with `#` would be
+treated as a package name. Add or reorder names there, not in the driver.
+
+| File | Entries | Drives |
+|---|---|---|
+| `chapter05.order` | 5 | the cross toolchain: binutils-pass1, gcc-pass1, linux-headers, glibc, libstdc++ |
+| `chapter06.order` | 17 | the temporary tools: m4, ncurses, bash, coreutils, diffutils, file, findutils, gawk, grep, gzip, make, patch, sed, tar, xz, binutils-pass2, gcc-pass2 |
+| `chapter07.order` | 36 | the chroot and its tools, ending with pacman and pacman-contrib |
+| `chapter08.order` | 121 | the base system, from rootfs and man-pages to pacman |
+| `chapter09.order` | 2 | udev and lfs-bootscripts |
+
+A name in `chapter05`, `chapter06` or `chapter07` maps to
+`steps/<chapter>/<name>.sh` and runs the book's commands. A name in
+`chapter08` or `chapter09` maps to `pkgs/<name>/PKGBUILD`.
+
+The chapter 7 list is also the install order of the temporary tools, so
+`glibc` appears twice in a full build: once in chapter 6 as a temporary copy in
+`$LFS/tools`, once in chapter 7 inside the chroot.
+
+## Re-running a stage
+
+* `sources` skips a file that is already present and correct.
+* `_unpack` skips an archive whose directory already exists in `$LFS/sources`.
+* `mkpkg` installs through pacman, so an installed package is not rebuilt.
+* Stages 1, 2 and 3 have no per-step record: a re-run starts at the first step
+  again, and the skips above are what make it cheap. A half-built package is
+  not cleaned up by the driver; remove `$LFS/sources/<dir>` and rerun.
+
+## Related
+
+* `README.md` — what the tree is, the kernel seed config, the menu, and what is
+  not verified.
+* `../docs/lfs-pacman/` — the chapter-by-chapter book this tree follows.
+* `../blfs-scripts/README.md` — the next layer, which builds the desktop on top
+  of this base.

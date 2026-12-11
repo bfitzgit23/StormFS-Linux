@@ -64,6 +64,9 @@ the layout, the number of downloaded sources, the toolchain, the base system
 and the installed kernel. Set `TUI=plain` to force the numbered list, which is
 what an ssh session with no `dialog` gets anyway.
 
+Stage-by-stage notes — what each stage needs, writes and skips — are in
+[STAGES.md](STAGES.md).
+
 ## Layout
 
 | Path | Contents |
