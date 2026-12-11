@@ -2,7 +2,9 @@
 # Generated from the LFS book: chapter06/gcc-pass2.xml
 set -e
 
-patch -Np1 -i ../
+# The book has a patch line here, but it names no file in this tree and the
+# gcc 16.2.0 source builds without one; an empty `patch -Np1 -i ../` only
+# stops the step.
 # Take the archives that are in the sources directory, whatever the version
 # and extension (mpc ships .tar.xz now).
 for _p in mpfr gmp mpc; do

@@ -37,6 +37,9 @@ e060a8efe8b2215933d178b4f8e8eb94  gawk-5.4.2.tar.xz  https://mirror.csclub.uwate
 aaa600665bc89e2febb3c7bd90679115  gdbm-1.26.tar.gz  https://mirror.csclub.uwaterloo.ca/gnu/gdbm/gdbm-1.26.tar.gz
 dc8b2911535929cec1e263706b0a13a1  gettext-1.0.tar.xz  https://mirror.csclub.uwaterloo.ca/gnu/gettext/gettext-1.0.tar.xz
 7677da43ef759c68e005f5d4c37986a6  glibc-2.44.tar.xz  https://mirror.csclub.uwaterloo.ca/gnu/glibc/glibc-2.44.tar.xz
+# Upstream names this patch without a version; steps/chapter05/glibc.sh wants
+# glibc-2.44-fhs-1.patch next to the source, so it is saved under that name.
+9a5997c3452909b1769918c759eff8a2  glibc-2.44-fhs-1.patch  https://www.linuxfromscratch.org/patches/downloads/glibc/glibc-fhs-1.patch
 956dc04e864001a9c22429f761f2c283  gmp-6.3.0.tar.xz  https://mirror.csclub.uwaterloo.ca/gnu/gmp/gmp-6.3.0.tar.xz
 59ec68633deefcd38a5012f39a9d9311  gnupg-2.4.7.tar.bz2  https://www.gnupg.org/ftp/gcrypt/gnupg/gnupg-2.4.7.tar.bz2
 31753b021ea78a21f154bf9eecb8b079  gperf-3.3.tar.gz  https://mirror.csclub.uwaterloo.ca/gnu/gperf/gperf-3.3.tar.gz
