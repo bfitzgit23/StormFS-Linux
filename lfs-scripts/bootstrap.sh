@@ -88,6 +88,40 @@ LFS_SCRIPTS_DIR=$HERE
 export LFS_SCRIPTS_DIR
 . "$HERE/lib/common.sh"
 
+# _watch <name> <log> - says the step is alive while it builds.
+#
+# The step output goes through tee, so a long package shows progress; a
+# package that writes nothing for HANG_MIN minutes gets a warning, and
+# STEP_TIMEOUT (minutes) makes timeout kill it and fail the stage.
+_watch() {
+	_wn=$1
+	_wl=$2
+	_wp=-1
+	_wi=0
+	while :; do
+		sleep "${WATCH_TICK:-60}" || return 0
+		_wc=$(wc -c < "$_wl" 2>/dev/null | tr -d ' ') || _wc=0
+		[ -n "$_wc" ] || _wc=0
+		if [ "$_wc" = "$_wp" ]; then
+			_wi=$((_wi + 1))
+			_secs=$((_wi * ${WATCH_TICK:-60}))
+			if [ "$_secs" -ge 60 ]; then
+				_ago="$((_secs / 60)) min"
+			else
+				_ago="$_secs s"
+			fi
+			printf '    %s: no new output for %s (log %s bytes)\n' \
+				"$_wn" "$_ago" "$_wc" >&2
+			if [ "$_wi" -ge "${HANG_MIN:-20}" ]; then
+				printf '    %s: WARNING, this looks stuck. Ctrl-C stops it; STEP_TIMEOUT=<minutes> does it for you\n' "$_wn" >&2
+			fi
+		else
+			_wi=0
+			_wp=$_wc
+		fi
+	done
+}
+
 # ------------------------------------------------------------- toolchain ----
 # Chapters 5 and 6 run as the lfs user of chapter 4, never as root.  As root
 # the stage first creates that user and hands it the sources; as lfs it runs
@@ -105,6 +139,8 @@ _toolchain() {
 		chown -R lfs:lfs "$SOURCES" || die "cannot give $SOURCES to lfs"
 	fi
 	[ -d "$LFS/tools" ] || mkdir -p "$LFS/tools"
+	# A stage that dies mid-package must not leave the watcher behind.
+	trap 'kill "${_wpid:-0}" 2>/dev/null' EXIT INT TERM
 	for chap in chapter05 chapter06; do
 		while read -r name; do
 			[ -n "$name" ] || continue
@@ -113,16 +149,33 @@ _toolchain() {
 			tar=$(_tarball "$name")
 			[ -n "$tar" ] || { echo "skip $name (no source archive)"; continue; }
 			dir=$(_tar_root "$tar")
+			if [ -n "${LFS_ONE:-}" ] && [ "$LFS_ONE" != "$name" ]; then
+				continue
+			fi
 			echo "==> $name"
 			_as_lfs "cd '$SOURCES' && { [ -d '$dir' ] || tar -xf '$tar'; }" ||
 				die "$name: unpack as lfs failed"
-			# Keep the output: a failure in the middle of a package scrolls
-			# past, and the last lines say why.
+			# The output goes to the screen and to a log.  `set +e` around the
+			# pipeline lets the marker line be written, so a failure is seen
+			# even though tee is the last command and exits 0.
 			_log=$SOURCES/logs/$name.log
-			if ! _as_lfs "mkdir -p '$SOURCES/logs' && cd '$SOURCES/$dir' && sh '$step' > '$_log' 2>&1"; then
+			_to=
+			case ${STEP_TIMEOUT:-0} in
+				0|'') ;;
+				*) command -v timeout >/dev/null 2>&1 &&
+					_to="timeout -k 30 $((STEP_TIMEOUT * 60))" ;;
+			esac
+			_watch "$name" "$_log" &
+			_wpid=$!
+			_as_lfs "mkdir -p '$SOURCES/logs' && cd '$SOURCES/$dir' && set +e && { $_to sh '$step' 2>&1; echo \"__EXIT__ \$?\"; } | tee '$_log'; set -e" || true
+			kill "$_wpid" 2>/dev/null || true
+			wait "$_wpid" 2>/dev/null || true
+			_wpid=
+			_rc=$(sed -n 's/^__EXIT__ //p' "$_log" 2>/dev/null | tail -n 1)
+			if [ "$_rc" != 0 ]; then
 				echo "--- last 20 lines of $name ---" >&2
 				tail -n 20 "$_log" >&2 || true
-				die "$name: the build step failed (log: $_log)"
+				die "$name: the build step failed with status ${_rc:-unknown} (log: $_log); resume with: LFS_ONE=$name $0 1"
 			fi
 		done < "$STEPS/$chap.order"
 	done
@@ -403,7 +456,12 @@ case ${1:-} in
 	sources) _download ;;
 	user) _user ;;
 	install|all) _install ;;
-	1) _toolchain ;;
+	1)
+		shift
+		LFS_ONE=${1:-}
+		export LFS_ONE
+		_toolchain
+		;;
 	2) _base ;;
 	3) _rebuild ;;
 	4) _compress "$2" ;;
@@ -429,7 +487,7 @@ usage: $0 <stage>
   install [--archive f]  layout, user, sources, 1, 2, kernel, boot; or restore f,
             finish chapter 9, the kernel and the files, then boot (root)
   9 | chap9  udev, the bootscripts and the system files (root)
-  1         build the temporary toolchain      (as lfs; root switches to it)
+  1 [pkg]   build the temporary toolchain, or one package (as lfs; root switches)
   2         build the base system with pacman  (root)
   3         rebuild the base system            (root)
   4 [file]  compress the base system

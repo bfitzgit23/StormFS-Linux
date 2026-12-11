@@ -172,6 +172,25 @@ partition a disk, and `n` at the question skips the bootloader.
 `kernel` only when `/boot` has no `vmlinuz-*`, `config`, then the same question
 about GRUB. It does not touch the toolchain or the base build.
 
+## stage 1 (`1`), and one package of it
+
+For every name in `steps/chapter05.order` and `chapter06.order`: unpack as
+`lfs`, then run the step as `lfs` with
+
+```sh
+set +e; { sh step 2>&1; echo "__EXIT__ $?"; } | tee $LFS/sources/logs/<name>.log; set -e
+```
+
+So the build is on screen and in the log. `tee` exits 0 whatever the step
+says, so the marker line carries the real status; `set +e` around the pipeline
+is what lets the marker be written at all. A status other than 0 prints the
+last 20 lines and stops the stage with the resume command.
+
+`LFS_ONE=<package> ./bootstrap.sh 1` runs that one step. A `_watch` in the
+background reports a log that stops growing after `HANG_MIN` minutes (default
+20) and warns at that point; `STEP_TIMEOUT=<minutes>` wraps the step in
+`timeout` and fails the stage when it runs that long.
+
 ## chap9 (the `9` stage)
 
 Downloads nothing and builds the packages of `steps/chapter09.order`, `udev`

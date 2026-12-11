@@ -180,6 +180,13 @@ fails, and it is for an unattended run: it asks nothing.
 sudo ./bootstrap.sh install      # or ./lfs.sh install from the menu
 ```
 
+Stage 1 shows each package as it builds: the output goes to the screen and to
+`$LFS/sources/logs/<package>.log`. A package that writes nothing for
+`HANG_MIN` minutes (default 20) gets a warning, and `STEP_TIMEOUT=<minutes>`
+makes `timeout` stop it. A failed package prints the last 20 lines of its log,
+names the status and says how to resume: `LFS_ONE=<package> ./bootstrap.sh 1`
+builds that package again and nothing else.
+
 It does not partition a disk: that stays manual, because the device and the
 layout depend on the machine. It writes the system files too, and it asks once
 before it installs GRUB, because that writes the boot sector and NVRAM. Answer
