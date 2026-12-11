@@ -155,8 +155,12 @@ menu() {
 			config)  run config ;;
 			restore)
 				f=$(tui_input "Archive to unpack into $LFS" "$PWD/lfs-rootfs.tar.xz")
-				if [ -n "$f" ] && tui_yesno "Unpack $f into $LFS? A non-empty target is refused."; then
-					run restore "$f"
+				if [ -n "$f" ]; then
+					if tui_yesno "Remove the leftovers of an aborted build first (tools/, usr/, an empty boot/)? sources/ and a boot/ with a kernel stay."; then
+						run restore "$f" --clean
+					elif tui_yesno "Unpack over what is there instead? Nothing is removed."; then
+						run restore "$f" --force
+					fi
 				fi
 				;;
 			boot)    boot_menu ;;

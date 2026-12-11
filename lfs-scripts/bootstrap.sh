@@ -280,15 +280,32 @@ _iso() {
 # paths relative to /, so it goes straight into $LFS.
 _restore() {
 	need_root "the restore stage"
-	file=${1:-}
-	[ -n "$file" ] || die "usage: $0 restore <file.tar.xz> [--force]"
+	file=
+	_force=0
+	_clean=0
+	for _a in "$@"; do
+		case $_a in
+			--force) _force=1 ;;
+			--clean) _clean=1 ;;
+			-*) die "unknown flag: $_a" ;;
+			*) [ -n "$file" ] && die "one archive at a time"
+			   file=$_a ;;
+		esac
+	done
+	[ -n "$file" ] || die "usage: $0 restore <file.tar.xz> [--clean] [--force]"
 	[ -f "$file" ] || die "$file not found"
 	if command -v mountpoint >/dev/null 2>&1; then
 		mountpoint -q "$LFS" || die "$LFS is not mounted"
 	fi
-	if [ "${2:-}" != --force ]; then
-		_busy=$(ls -A "$LFS" 2>/dev/null | grep -v -e '^sources$' -e '^lost\+found$' | head -n 1)
-		[ -z "$_busy" ] || die "$LFS is not empty (found $_busy); pass --force to unpack anyway"
+	_busy=$(ls -A "$LFS" 2>/dev/null | grep -v -e '^sources$' -e '^lost\+found$' -e '^dev$' -e '^proc$' -e '^sys$' -e '^run$' -e '^tmp$' | head -n 1)
+	if [ -n "$_busy" ]; then
+		if [ "$_force" = 1 ]; then
+			echo "unpacking over the existing entries (--force)"
+		elif [ "$_clean" = 1 ]; then
+			_clean_leftovers || die "$LFS holds something this stage does not remove; look at it, then use --force"
+		else
+			die "$LFS is not empty (found $_busy); pass --clean to remove the leftovers of an aborted build, or --force"
+		fi
 	fi
 	case $file in
 		*.tar.xz)  tar -xJpf "$file" -C "$LFS" ;;
@@ -341,7 +358,9 @@ _install() {
 	if [ -n "$_archive" ]; then
 		# From a stage-4 archive: no toolchain and no base build.  Chapter 9
 		# and the kernel are the parts the archive may not have.
-		_restore "$_archive"
+		# A disk where stage 1 was aborted holds tools/, boot/ and not much
+		# else; --clean removes exactly those and says what it removed.
+		_restore "$_archive" --clean
 		_chap9
 		[ -n "$(ls "$LFS"/boot/vmlinuz-* 2>/dev/null | head -n 1)" ] || _kernel
 	else

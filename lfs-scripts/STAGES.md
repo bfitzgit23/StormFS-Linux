@@ -167,7 +167,8 @@ missing), `user`, `sources`, `1`, `2`, `kernel`, `config`, then a question
 before `boot --yes`. It stops at the first stage that fails. It does not
 partition a disk, and `n` at the question skips the bootloader.
 
-`install --archive FILE` starts from that archive instead: `restore`, `chap9`,
+`install --archive FILE` starts from that archive instead: `restore --clean`,
+`chap9`,
 `kernel` only when `/boot` has no `vmlinuz-*`, `config`, then the same question
 about GRUB. It does not touch the toolchain or the base build.
 
@@ -210,8 +211,17 @@ file it would write and needs no root.
 
 `tar -xp` of a `lfs-rootfs.tar.xz` (stage 4) into `$LFS`, for reusing a base
 instead of building it again. The archive holds paths relative to `/`.
-It refuses a target that is not empty, apart from `sources/` and
-`lost+found/`; `--force` overrides. `.tar.xz`, `.tar.gz`, `.tar.bz2`,
+
+A target that is not empty stops the stage, apart from `sources/`,
+`lost+found/` and the mount points. Two flags say how to go on:
+
+* `--clean` removes what an aborted build left: `tools/` (the temporary
+toolchain), `usr/`, `etc/`, `var/`, `lib*/`, `bin/`, `sbin/`, `opt/`, `home/`,
+`root/`, `mnt/`, `srv/`, `media/` and an empty `boot/`. Each removal is
+printed, and the count at the end. `sources/`, `lost+found/`, the mount points
+and a `boot/` that holds a `vmlinuz-*` stay. An entry it does not know stops
+it, so nothing is guessed about. `install --archive` uses `--clean`.
+* `--force` unpacks over the existing entries and removes nothing. `.tar.xz`, `.tar.gz`, `.tar.bz2`,
 `.tar.zst` and `.tar` are handled. After a restore: `config`, `kernel` if the
 archive has none, `boot`.
 

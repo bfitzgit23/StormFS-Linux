@@ -195,9 +195,13 @@ target and carry on from there:
 sudo ./bootstrap.sh restore lfs-rootfs.tar.xz
 ```
 
-It refuses a target that holds anything other than `sources/` or
-`lost+found/`; `--force` unpacks anyway. `.tar.xz`, `.tar.gz`, `.tar.bz2`,
-`.tar.zst` and `.tar` are understood. After a restore, run `config`, `kernel`
+It refuses a target that holds anything other than `sources/`, `lost+found/`
+and the mount points, unless you pass a way forward: `--clean` removes the
+leftovers of an aborted build (`tools/`, `usr/`, `etc/`, an empty `boot/` and
+the like) and prints every path it removes; `--force` unpacks over them.
+`sources/`, `lost+found/`, the mount points and a `boot/` that holds a kernel
+are never removed. `.tar.xz`, `.tar.gz`, `.tar.bz2`, `.tar.zst` and `.tar` are
+understood. After a restore, run `config`, `kernel`
 if the archive has no kernel, then `boot`.
 
 `install` can do that for you, and it is the short path when you already have
@@ -207,7 +211,10 @@ an archive:
 sudo ./bootstrap.sh install --archive lfs-rootfs.tar.xz
 ```
 
-That restores the archive, finishes chapter 9 (`udev` and the bootscripts),
+That restores the archive with `--clean`, so a disk where stage 1 was aborted
+(the Dell holds `tools/`, an empty `boot/` and `sources/` right now) works
+without you emptying it by hand, finishes chapter 9 (`udev` and the
+bootscripts),
 builds the kernel only when `/boot` has none, writes the system files, then
 asks before it runs GRUB. It skips the toolchain and the base build.
 

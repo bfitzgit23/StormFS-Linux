@@ -220,6 +220,45 @@ _seed_target() {
 	install -m755 "$FILES/fetch" "$LFS/usr/bin/fetch"
 }
 
+# _clean_leftovers - empty $LFS of what an aborted stage 1 left behind, so a
+# restore can unpack onto it.  It keeps sources/ (the downloads), lost+found/
+# and the mount points it must not touch, and it prints every path it removes.
+# An entry it does not know stops the restore: the caller has to look at it.
+_clean_leftovers() {
+	_n=0
+	for _e in $(ls -A "$LFS" 2>/dev/null); do
+		case $_e in
+			sources|lost+found|dev|proc|sys|run|tmp) continue ;;
+			tools)
+				echo "removing $LFS/tools (temporary toolchain from stage 1)"
+				rm -rf "$LFS/tools" || return 1
+				_n=$((_n + 1))
+				;;
+			boot)
+				# A kernel on the old disk is the one thing not to throw away.
+				if ls "$LFS"/boot/vmlinuz-* >/dev/null 2>&1; then
+					echo "keeping $LFS/boot (it holds a kernel)"
+				else
+					echo "removing $LFS/boot (empty leftover of an aborted build)"
+					rm -rf "$LFS/boot" || return 1
+					_n=$((_n + 1))
+				fi
+				;;
+			usr|etc|var|lib|lib64|bin|sbin|opt|home|root|mnt|srv|media)
+				echo "removing $LFS/$_e (leftover of an aborted build)"
+				rm -rf "$LFS/$_e" || return 1
+				_n=$((_n + 1))
+				;;
+			*)
+				echo "refusing: unexpected entry $LFS/$_e" >&2
+				return 1
+				;;
+		esac
+	done
+	echo "cleaned $_n entr(y/ies) from $LFS"
+	return 0
+}
+
 # _pkg_installed <name> - is the package already in the target's pacman db?
 # pacman keeps one directory per installed package in /var/lib/pacman/local.
 _pkg_installed() {
