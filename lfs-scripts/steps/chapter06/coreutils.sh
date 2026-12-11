@@ -9,7 +9,8 @@ set -e
             --enable-no-install-program=kill,uptime
 make
 make DESTDIR=$LFS install
-cp -v src/su /tools/bin
+# coreutils 9.12 removed the su program (see NEWS: "su: this program has
+# been removed"), so there is no src/su to copy into /tools.
 mv -v $LFS/usr/bin/chroot              $LFS/usr/sbin
 mkdir -pv $LFS/usr/share/man/man8
 mv -v $LFS/usr/share/man/man1/chroot.1 $LFS/usr/share/man/man8/chroot.8
