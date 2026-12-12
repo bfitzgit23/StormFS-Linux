@@ -22,7 +22,9 @@ md5sums=('5fdf67d2dbb1a155593ef68a32197df6')
 
 build(){
   cd "${pkgname}-${pkgver}"
-  ./configure --prefix=/usr
+  # makepkg sets CFLAGS, and configure only adds -fPIC when CFLAGS is unset.
+  # Without -fPIC the objects cannot go into libz.so.1.4.
+  CFLAGS="$CFLAGS -fPIC" ./configure --prefix=/usr
   make
 }
 
