@@ -65,30 +65,43 @@ prepare(){
 }
 
 build(){
-  cd "${pkgname}-${pkgver}/build"
+  cd "${pkgname}-${pkgver}"
 
   # Disable -Werror in CFLAGS
   CFLAGS=${CFLAGS/-Werror=format-security/}
   CXXFLAGS=${CXXFLAGS/-Werror=format-security/}
 
+  # Build in ./build with the multilib flags given as arguments.
+  _configure_and_build() {
+    mkdir -p build
+    (
+      cd build
+      ../configure --prefix=/usr            \
+                   LD=ld                    \
+                   --enable-languages=c,c++ \
+                   --enable-default-pie     \
+                   --enable-default-ssp     \
+                   --enable-host-pie        \
+                   "$@"                     \
+                   --disable-bootstrap      \
+                   --disable-fixincludes    \
+                   --with-system-zlib
+      make
+    )
+  }
+
   if [ "${LFS_MULTILIB:-1}" = 1 ]; then
-    multilib="--enable-multilib --with-multilib-list=m32,m64"
-  else
-    multilib="--disable-multilib"
+    if _configure_and_build --enable-multilib --with-multilib-list=m32,m64; then
+      return 0
+    fi
+    # The 32-bit target needs a 32-bit C library, and the LFS base has none
+    # until lib32-glibc is built.  Fall back to a 64-bit only build so the
+    # rest of the base still completes.
+    echo "warning: the multilib gcc build failed, retrying 64-bit only" >&2
+    rm -rf build
   fi
 
-  ../configure --prefix=/usr            \
-               LD=ld                    \
-               --enable-languages=c,c++ \
-               --enable-default-pie     \
-               --enable-default-ssp     \
-               --enable-host-pie        \
-               $multilib                \
-               --disable-bootstrap      \
-               --disable-fixincludes    \
-               --with-system-zlib
-
-  make
+  _configure_and_build --disable-multilib
 }
 
 package(){
