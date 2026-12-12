@@ -21,15 +21,17 @@ makedepends=('bash'
              'make'
              'patch'
              'sed')
+# The gcc15 patch also fixes what GCC 15 and later reject in C23 mode.
+# It replaces the book's gcc14 patch; it applies to the plain 5.45.4 tree.
 source=('https://prdownloads.sourceforge.net/expect/expect5.45.4.tar.gz'
-        'https://www.linuxfromscratch.org/patches/lfs/12.3/expect-5.45.4-gcc14-1.patch')
+        'expect-5.45.4-gcc15-1.patch')
 md5sums=('00fce8de158422f5ccd2666512329bd2'
-         '0b8b5ac411d011263ad40b0664c669f0')
+         '0ca4d6bb8d572fbcdb13cb36cd34833e')
 
 prepare(){
   cd "${pkgname}${pkgver}"
-  # Allow the package with gcc-14.1 or later
-  patch -Np1 -i "../${pkgname}-${pkgver}-gcc14-1.patch"
+  # GCC 15 and later build in C23 mode, which rejects the old K&R prototypes
+  patch -Np1 -i "../${pkgname}-${pkgver}-gcc15-1.patch"
 }
 
 build() {
