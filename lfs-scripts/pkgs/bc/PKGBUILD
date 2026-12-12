@@ -25,7 +25,11 @@ md5sums=('ad4db5a0eb4fdbb3f6813be4b6b3da74')
 
 build(){
   cd "${pkgname}-${pkgver}"
-  CC=gcc ./configure --prefix=/usr -G -O3 -r
+  # bc builds BC_PARSE_EXPR_ENTRY(false, ...) into UINTMAX_C(false).  In C17
+  # false is a macro and expands to 0; in C23 it is a keyword, so the token
+  # becomes falseUL and the compiler stops with "'falseUL' undeclared".
+  # gcc 16 defaults to C23, so ask for C17.
+  CFLAGS="$CFLAGS -std=gnu17" CC=gcc ./configure --prefix=/usr -G -O3 -r
   make
 }
 
