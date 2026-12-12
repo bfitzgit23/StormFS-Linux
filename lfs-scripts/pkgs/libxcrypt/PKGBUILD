@@ -30,6 +30,7 @@ md5sums=('25e888919ddcd153a07daa95224fa436')
     
 build() {
   cd "${pkgname}-${pkgver}"
+  sed -i '/strtox/d' lib/crypt-portability.c
   ./configure --prefix=/usr                \
               --enable-hashes=strong,glibc \
               --enable-obsolete-api=no     \
