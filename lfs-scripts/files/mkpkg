@@ -44,6 +44,11 @@ chown -R root:pacman "$build"
 chmod 2775 "$build"
 chmod 664 "$build/PKGBUILD"
 
+# makepkg 7 checks that SRCDEST is writable, even when every source is
+# already there, and it runs as the pacman user.  /sources is shared with
+# the host; the sticky bit keeps the pacman user from removing root's files.
+chmod a+wt /sources
+
 echo "mkpkg: building $name"
 su pacman -s /bin/sh -c "cd $build && makepkg -L --nodeps --holdver -f $*" || exit $?
 
