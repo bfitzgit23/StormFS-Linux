@@ -30,7 +30,9 @@ md5sums=('25e888919ddcd153a07daa95224fa436')
     
 build() {
   cd "${pkgname}-${pkgver}"
-  ./configure --prefix=/usr                \
+  # GCC 16 gives new warnings, and libxcrypt turns warnings into errors.
+  # Keep the warnings, but let the build continue.
+  CFLAGS="${CFLAGS} -Wno-error" ./configure --prefix=/usr \
               --enable-hashes=strong,glibc \
               --enable-obsolete-api=no     \
               --disable-static             \
