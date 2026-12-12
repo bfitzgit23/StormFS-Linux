@@ -42,8 +42,9 @@ package(){
   cd ${pkgname}-${pkgver}
   make DESTDIR="${pkgdir}" install
 
-  # Not strictly necessary, but remove static archives
-  rm -v  "${pkgdir}"/usr/lib/{libncursesw.so."${pkgver}",libncurses++w.a}
+  # Not strictly necessary, but remove static archives.  --with-cxx-shared
+  # leaves out libncurses++w.a, so use -f and do not fail on a missing file.
+  rm -fv "${pkgdir}"/usr/lib/{libncursesw.so."${pkgver}",libncurses++w.a}
 
   # Edit curses.h so that the wide curses library is used
   sed -e 's/^#if.*XOPEN.*$/#if 1/' -i "${pkgdir}/usr/include/curses.h"
