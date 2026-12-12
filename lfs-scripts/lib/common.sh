@@ -252,6 +252,16 @@ _seed_target() {
 		"$LFS/sources/lfs-scripts/"
 	install -m755 "$FILES/mkpkg" "$LFS/usr/bin/mkpkg"
 	install -m755 "$FILES/fetch" "$LFS/usr/bin/fetch"
+	# makepkg in the chroot downloads a source or a patch that the driver did
+	# not fetch, and without /etc/resolv.conf it stops on DNS.  Copy the host
+	# file as a plain file: a symlink to /run/systemd/... points at nothing
+	# inside the target.
+	if [ -f /etc/resolv.conf ]; then
+		rm -f "$LFS/etc/resolv.conf"
+		cp -f /etc/resolv.conf "$LFS/etc/resolv.conf"
+		chown root:root "$LFS/etc/resolv.conf"
+		chmod 644 "$LFS/etc/resolv.conf"
+	fi
 }
 
 # _watch <name> <log> - says the step is alive while it builds.
