@@ -40,7 +40,10 @@ build() {
 # build environment
 
   cd ${pkgname}-${pkgver}
-  ./configure --prefix=/usr    \
+  # gcc 16 defaults to C23, where "bool_t f()" means "no arguments".  The
+  # source has K&R prototypes such as "extern bool_t xdr_opaque_auth();",
+  # so build as C17.
+  CFLAGS="$CFLAGS -std=gnu17" ./configure --prefix=/usr    \
               --sysconf=/etc   \
               --disable-static --disable-gssapi
 
