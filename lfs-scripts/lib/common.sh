@@ -262,6 +262,17 @@ _seed_target() {
 		chown root:root "$LFS/etc/resolv.conf"
 		chmod 644 "$LFS/etc/resolv.conf"
 	fi
+	# curl is built --with-ca-path=/etc/ssl/certs, and ca-certificates comes
+	# late in chapter 8.  bzip2, coreutils, kbd and others need their patches
+	# before that, so give the chroot the host's certificates (real files, the
+	# hash links included) while the target has none.  -L follows the host's
+	# symlinks; the target keeps plain files.
+	if [ -z "$(ls -A "$LFS/etc/ssl/certs" 2>/dev/null)" ] &&
+		[ -d /etc/ssl/certs ]; then
+		mkdir -p "$LFS/etc/ssl/certs"
+		cp -aL /etc/ssl/certs/. "$LFS/etc/ssl/certs/" 2>/dev/null || true
+		chown -R root:root "$LFS/etc/ssl/certs"
+	fi
 }
 
 # _watch <name> <log> - says the step is alive while it builds.
