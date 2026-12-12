@@ -27,7 +27,14 @@ optdepends=('libseccomp')
 source=('https://astron.com/pub/file/file-5.48.tar.gz')
 md5sums=('423686e97f731d8c24e9cd1a22b03dec')
 
+# The file binary that is already in the target has the Landlock sandbox, so
+# makepkg looks at this tarball, sees gzip, and only decompresses it.  Keep
+# makepkg from unpacking it and do that in build() until this package
+# installs a binary without the sandbox.
+noextract=('file-5.48.tar.gz')
+
 build() {
+  tar -xf "${pkgname}-${pkgver}.tar.gz"
   cd "${pkgname}-${pkgver}"
   # file 5.48 puts a Landlock sandbox around every run, and the sandbox
   # denies exec.  Without libseccomp, "file -S" does not turn the sandbox
