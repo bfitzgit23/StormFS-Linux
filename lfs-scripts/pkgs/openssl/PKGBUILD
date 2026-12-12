@@ -24,7 +24,7 @@ build(){
   cd ${pkgname}-${pkgver}
   ./config --prefix=/usr         \
            --openssldir=/etc/ssl \
-           --libdir=/lib         \
+           --libdir=/usr/lib     \
            shared                \
            zlib-dynamic
   make

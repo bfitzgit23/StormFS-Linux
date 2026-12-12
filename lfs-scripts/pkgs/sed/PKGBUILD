@@ -29,7 +29,9 @@ md5sums=('c70dc5372db95c816442ffedf77a0d0f')
     
 build(){
   cd "${pkgname}-${pkgver}"
-  ./configure --prefix=/usr  --bindir=/bin
+  # No --bindir=/bin: /bin is a symlink to usr/bin, and pacman replaces
+  # that link with a real directory when a package owns a file below /bin.
+  ./configure --prefix=/usr
   make
   make html
 }
