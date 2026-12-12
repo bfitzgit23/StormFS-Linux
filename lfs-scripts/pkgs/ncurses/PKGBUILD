@@ -58,6 +58,7 @@ package(){
   ln -sfv libncurses.so "${pkgdir}/usr/lib/libcurses.so"
 
   # install documentation
-  mkdir -v       "${pkgdir}/usr/share/doc/ncurses-${pkgver}"
+  # -p: /usr/share/doc does not exist yet in the package tree.
+  mkdir -pv      "${pkgdir}/usr/share/doc/ncurses-${pkgver}"
   cp -v -R doc/* "${pkgdir}/usr/share/doc/ncurses-${pkgver}"
 }
