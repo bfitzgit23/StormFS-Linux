@@ -33,6 +33,7 @@ fakeroot
 ninja
 meson
 curl
+libxcrypt
 shadow
 pacman
 pacman-contrib
