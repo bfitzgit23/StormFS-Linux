@@ -35,7 +35,11 @@ prepare(){
 
 build(){
   cd "${pkgname}-${pkgver}"
+  # /usr/lib64 is a real directory here, so meson puts libraries in
+  # /usr/lib64 and the new pacman cannot find libalpm.  Keep libraries in
+  # /usr/lib, which the dynamic linker searches.
   meson --prefix=/usr \
+        --libdir=lib \
         --buildtype=plain \
         -Dscriptlet-shell=/usr/bin/bash \
         -Dldconfig=/usr/bin/ldconfig \
