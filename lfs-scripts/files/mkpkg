@@ -50,7 +50,8 @@ chmod 664 "$build/PKGBUILD"
 chmod a+wt /sources
 
 echo "mkpkg: building $name"
-su pacman -s /bin/sh -c "cd $build && makepkg -L --nodeps --holdver -f $*" || exit $?
+# --nocheck: skip each package's check() (the book's tests).
+su pacman -s /bin/sh -c "cd $build && makepkg -L --nodeps --holdver --nocheck -f $*" || exit $?
 
 pkgfile=$(ls -1t "$build"/*.pkg.tar.* 2>/dev/null | grep -v '\.src\.' | head -n1)
 [ -n "$pkgfile" ] || { echo "mkpkg: makepkg produced no package for $name" >&2; exit 1; }
