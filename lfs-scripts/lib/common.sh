@@ -472,12 +472,27 @@ _pkg_installed() {
 	ls -d "$LFS/var/lib/pacman/local/$1"-*/ >/dev/null 2>&1
 }
 
+# The merged /usr layout keeps /bin, /lib and /sbin as links.  A package that
+# owns a file below one of them makes pacman replace the link with a real
+# directory, and a later build then stops with
+# "env: '/bin/sh': No such file or directory".
+_layout_links_ok() {
+	for _layout_l in bin lib sbin; do
+		[ -L "$LFS/$_layout_l" ] || return 1
+	done
+	return 0
+}
+
 # _install_pkgs <list> [--skip-installed]
 # The flag is for stages that finish a target which may already hold some of
 # the packages, such as chapter 9 after a restore.  Without it every package
 # in the list is built: stage 3 rebuilds what is already installed.
 _install_pkgs() {
 	list=$1
+	if ! _layout_links_ok; then
+		echo "layout repair: /bin, /lib or /sbin is not a link"
+		sh "$LFS_ROOT/layout.sh" || return 1
+	fi
 	while read -r name; do
 		[ -n "$name" ] || continue
 		if [ -n "${LFS_ONE:-}" ] && [ "$LFS_ONE" != "$name" ]; then
