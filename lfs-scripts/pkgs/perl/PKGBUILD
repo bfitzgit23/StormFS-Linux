@@ -28,6 +28,11 @@ checkdepends=('iana-etc'
               'procps-ng')
 source=('https://www.cpan.org/src/5.0/perl-5.44.0.tar.xz')
 md5sums=('55761cf1543af326492fd194647796d1')
+
+# Perl keeps its modules in a directory named after the major and minor
+# version only (5.44, not 5.44.0), and its @INC uses the paths given to
+# Configure.  A different number leaves modules that perl never loads.
+_perlver=${pkgver%.*}
     
 build(){
   cd ${pkgname}-${pkgver}
@@ -43,12 +48,12 @@ build(){
   sh Configure -des                                          \
                -D prefix=/usr                                \
                -D vendorprefix=/usr                          \
-               -D privlib=/usr/lib/perl5/5.40/core_perl      \
-               -D archlib=/usr/lib/perl5/5.40/core_perl      \
-               -D sitelib=/usr/lib/perl5/5.40/site_perl      \
-               -D sitearch=/usr/lib/perl5/5.40/site_perl     \
-               -D vendorlib=/usr/lib/perl5/5.40/vendor_perl  \
-               -D vendorarch=/usr/lib/perl5/5.40/vendor_perl \
+               -D privlib=/usr/lib/perl5/${_perlver}/core_perl      \
+               -D archlib=/usr/lib/perl5/${_perlver}/core_perl      \
+               -D sitelib=/usr/lib/perl5/${_perlver}/site_perl      \
+               -D sitearch=/usr/lib/perl5/${_perlver}/site_perl     \
+               -D vendorlib=/usr/lib/perl5/${_perlver}/vendor_perl  \
+               -D vendorarch=/usr/lib/perl5/${_perlver}/vendor_perl \
                -D man1dir=/usr/share/man/man1                \
                -D man3dir=/usr/share/man/man3                \
                -D pager="/usr/bin/less -isR"                 \
