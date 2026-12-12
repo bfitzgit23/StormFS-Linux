@@ -93,7 +93,9 @@ check(){
   do
     cat $file >> tests-summary
   done
-  _FAILCOUNT=`grep -c "^FAIL" tests-summary`
+  # grep -c exits 1 when it finds nothing, and makepkg's check() runs with
+  # set -e, so an empty result would abort a passing testsuite.
+  _FAILCOUNT=`grep -c "^FAIL" tests-summary || true`
 
   # Known test failures:
   # io/tst-lchmod
