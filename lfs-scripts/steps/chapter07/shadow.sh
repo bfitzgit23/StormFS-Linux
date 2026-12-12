@@ -13,6 +13,7 @@ sed -e 's:#ENCRYPT_METHOD DES:ENCRYPT_METHOD YESCRYPT:' \
 touch /usr/bin/passwd
 ./configure --sysconfdir=/etc   \
             --disable-static    \
+            --disable-logind    \
             --with-{b,yes}crypt \
             --without-libbsd    \
             --with-group-name-max-length=32
