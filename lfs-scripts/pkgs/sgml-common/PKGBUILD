@@ -6,7 +6,6 @@ pkgrel="1"
 pkgdesc="The SGML Common package contains install-catalog. This is useful for creating and maintaining centralized SGML catalogs."
 arch=('any')
 url="https:///sourceware.org/"
-install=sgml-common.install
 depends=('rootfs')
 makedepends=('autoconf'
              'automake'

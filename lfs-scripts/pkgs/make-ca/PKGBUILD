@@ -9,7 +9,6 @@ url="https://github.com/djlucas/make-ca/"
 license=('MIT'
          'GPLv3')
 groups=('core')
-install="make-ca.install"
 depends=('bash'
          'coreutils'
          'diffutils'

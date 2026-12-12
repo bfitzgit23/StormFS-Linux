@@ -16,7 +16,6 @@ license=('BSD2C'
          'MIT'
          'PD'
          'OFL')
-install='udev.install'
 groups=('core')
 depends=('acl'
          'glibc'

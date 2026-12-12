@@ -7,7 +7,6 @@ pkgdesc="The DocBook XSL Stylesheets (No Namespace) package contains XSL stylesh
 arch=('any')
 url="https://github.com/docbook/"
 license=(custom)
-install=docbook-xsl-nons.install
 groups=('core')
 depends=('docbook-xml'
          'libxml2'
