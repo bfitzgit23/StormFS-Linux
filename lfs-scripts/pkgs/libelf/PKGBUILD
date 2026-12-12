@@ -25,8 +25,9 @@ checkdepends=('iproute2')
 source=('https://sourceware.org/ftp/elfutils/0.197/elfutils-0.197.tar.bz2')
 md5sums=('072992c8388b958dc006c6cfb74a0100')
  
+# The tarball unpacks into elfutils-<version>, not libelf-<version>.
 build(){
-  cd ${_pkgname}-${pkgver}
+  cd elfutils-${pkgver}
   ./configure --prefix=/usr                \
               --disable-debuginfod         \
               --enable-libdebuginfod=dummy
@@ -34,12 +35,12 @@ build(){
 }
 
 check(){
-  cd ${_pkgname}-${pkgver}
+  cd elfutils-${pkgver}
   make check
 }
 
 package(){
-  cd ${_pkgname}-${pkgver}
+  cd elfutils-${pkgver}
   # Install only libelf
   make DESTDIR=${pkgdir} -C libelf install
   install -vm644 config/libelf.pc ${pkgdir}/usr/lib/pkgconfig

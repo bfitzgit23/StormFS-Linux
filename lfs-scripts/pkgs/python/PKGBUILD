@@ -40,8 +40,10 @@ source=('https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz'
 md5sums=('fa9fdb83b421033bd86f43662d311f69'
          '0e00ffa02d844bc89ea83c00af42ec91')
     
+# The tarball unpacks into Python-<version>; the package name is lower case,
+# so it is not the directory name.
 build(){
-  cd ${_pkgname}-${pkgver}
+  cd Python-${pkgver}
   ./configure --prefix=/usr        \
               --enable-shared      \
               --with-system-expat  \
@@ -51,12 +53,12 @@ build(){
 }
 
 check(){
-  cd ${_pkgname}-${pkgver}
+  cd Python-${pkgver}
   make test TESTOPTS="--timeout 120"
 }
 
 package(){
-  cd ${_pkgname}-${pkgver}
+  cd Python-${pkgver}
   make DESTDIR=${pkgdir} install
 
   # Install the Python documentation

@@ -12,18 +12,20 @@ groups=('core')
 source=('https://cpan.metacpan.org/authors/id/T/TO/TODDR/XML-Parser-2.57.tar.gz')
 md5sums=('7b146ba2a8e86d9b87ef568b2355ecc4')
 
+# The tarball unpacks into XML-Parser-<version>; the package name is lower
+# case, so it is not the directory name.
 build(){
-  cd ${_pkgname}-${pkgver}
+  cd XML-Parser-${pkgver}
   perl Makefile.PL
   make
 }
 
 check(){
-  cd ${_pkgname}-${pkgver}
+  cd XML-Parser-${pkgver}
   make test
 }
 
 package(){
-  cd ${_pkgname}-${pkgver}
+  cd XML-Parser-${pkgver}
   make DESTDIR=${pkgdir} install
 }
