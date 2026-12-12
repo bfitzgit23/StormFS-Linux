@@ -50,8 +50,12 @@ chmod 664 "$build/PKGBUILD"
 chmod a+wt /sources
 
 echo "mkpkg: building $name"
+# gcc's tarball holds UTF-8 file names.  With the C locale bsdtar stops with
+# "Pathname can't be converted from UTF-8 to current locale", so use C.UTF-8
+# (built into glibc 2.35 and later).
+export LC_ALL=C.UTF-8
 # --nocheck: skip each package's check() (the book's tests).
-su pacman -s /bin/sh -c "cd $build && makepkg -L --nodeps --holdver --nocheck -f $*" || exit $?
+su pacman -s /bin/sh -c "cd $build && export LC_ALL=C.UTF-8 && makepkg -L --nodeps --holdver --nocheck -f $*" || exit $?
 
 pkgfile=$(ls -1t "$build"/*.pkg.tar.* 2>/dev/null | grep -v '\.src\.' | head -n1)
 [ -n "$pkgfile" ] || { echo "mkpkg: makepkg produced no package for $name" >&2; exit 1; }
