@@ -18,27 +18,9 @@ md5sums=('a37dc94fd895f4d34f100f1091db8148')
 
 package() {
   cd "${pkgname}-${pkgver}"
-  make get
-  make
-  make DESTDIR="${pkgdir}" install
-  install -vdm755 "${pkgdir}/usr/libexec/iana-etc"
-  install -vm644 protocols.gawk "${pkgdir}/usr/libexec/iana-etc"
-  install -vm644 services.gawk "${pkgdir}/usr/libexec/iana-etc"
-  install -vm644 get.pl "${pkgdir}/usr/libexec/iana-etc"
-  install -vdm755 "${pkgdir}/usr/sbin"
-  cat > "${pkgdir}/usr/sbin/iana-update" << "EOF"
-#!/bin/bash
-
-TEMPDIR=`mktemp -d`
-cd ${TEMPDIR}
-perl /usr/libexec/iana-etc/get.pl protocol-numbers
-perl /usr/libexec/iana-etc/get.pl service-names-port-numbers
-awk -f /usr/libexec/iana-etc/protocols.gawk -F"[<>]" protocol-numbers.xml > protocols
-awk -f /usr/libexec/iana-etc/services.gawk -F"[<>]" service-names-port-numbers.xml > services
-mv /etc/protocols{,.old}
-mv /etc/services{,.old}
-install -vm644 protocols /etc
-install -vm644 services /etc
-EOF
-  chmod 755 "${pkgdir}/usr/sbin/iana-update"
+  # This release ships only the four generated files: no Makefile, no
+  # gawk helpers and no get.pl, so there is nothing to build.  Install the
+  # two files the book copies into /etc.
+  install -vdm755 "${pkgdir}/etc"
+  install -vm644 services protocols "${pkgdir}/etc"
 }
