@@ -112,6 +112,10 @@ Server = file:///srv/pacman/repos/Main
 
 [Extra]
 Server = file:///srv/pacman/repos/Extra
+
+# mkpkg builds the packages of this book into this repository.
+[lfs]
+Server = file:///srv/pacman/repos/lfs
 EOF
 cat > /etc/makepkg.conf << "EOF"
 #!/hint/bash

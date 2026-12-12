@@ -29,7 +29,12 @@ md5sums=('423686e97f731d8c24e9cd1a22b03dec')
 
 build() {
   cd "${pkgname}-${pkgver}"
-  ./configure --prefix=/usr
+  # file 5.48 puts a Landlock sandbox around every run, and the sandbox
+  # denies exec.  Without libseccomp, "file -S" does not turn the sandbox
+  # off, so "file -z" cannot run gzip and makepkg sees a .tar.gz as plain
+  # gzip.  Build without Landlock.
+  ./configure --prefix=/usr \
+              --disable-landlock
   make
 }
 
