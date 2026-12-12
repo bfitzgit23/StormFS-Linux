@@ -22,9 +22,9 @@ makedepends=('bash'
              'patch'
              'sed')
 source=('https://prdownloads.sourceforge.net/expect/expect5.45.4.tar.gz'
-        'https://www.linuxfromscratch.org/patches/lfs/12.3/expect-5.45.4-gcc14-1.patch)
+        'https://www.linuxfromscratch.org/patches/lfs/12.3/expect-5.45.4-gcc14-1.patch')
 md5sums=('00fce8de158422f5ccd2666512329bd2'
-         '0b8b5ac411d011263ad40b0664c669f0)
+         '0b8b5ac411d011263ad40b0664c669f0')
 
 prepare(){
   cd "${pkgname}${pkgver}"
