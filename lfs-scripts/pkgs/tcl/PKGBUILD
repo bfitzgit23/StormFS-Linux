@@ -26,8 +26,9 @@ md5sums=('acfe0c9f7d0c626ecf026e834a888da6'
     
 noextract=("${pkgname}${pkgver}-html.tar.gz")
 
-_tdbc="1.1.10"
-_itcl="4.3.2"
+# tcl 8.6.18 bundles these versions; the config files do not exist otherwise.
+_tdbc="1.1.13"
+_itcl="4.3.7"
 _ver="8.6"
 
 build() {
