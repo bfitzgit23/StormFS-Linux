@@ -37,6 +37,7 @@ libxcrypt
 shadow
 pacman
 pacman-contrib
+file
 tcl
 expect
 dejagnu

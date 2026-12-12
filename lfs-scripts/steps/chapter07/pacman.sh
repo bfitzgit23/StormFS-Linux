@@ -293,8 +293,11 @@ SRCEXT='.src.tar.xz'
 PACMAN_AUTH=()
 EOF
 install -o pacman -d /home/pacman
-install -o root -g pacman -vdm2775 /srv/pacman/{repos,source,logs}/{Main,Extra}
+install -o root -g pacman -vdm2775 /srv/pacman/{repos,source,logs}/{Main,Extra,lfs}
 repo-add /srv/pacman/repos/Main/Main.db.tar.gz
 repo-add /srv/pacman/repos/Extra/Extra.db.tar.gz
+# mkpkg adds its packages here; pacman -Syu needs the database to exist even
+# when the repository is still empty.
+repo-add /srv/pacman/repos/lfs/lfs.db.tar.xz
 pacman -Tv
 pacman -Syu
