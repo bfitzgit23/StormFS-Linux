@@ -24,7 +24,7 @@ source=('https://github.com/libffi/libffi/releases/download/v3.8.2/libffi-3.8.2.
 md5sums=('dc4caa3794ac519cd8b15aee40fd74b0')
 
 build(){
-cd "${pkgdir}-${pkgver}"
+  cd "${pkgname}-${pkgver}"
 
   # Determine arch
   case $(uname -m) in
