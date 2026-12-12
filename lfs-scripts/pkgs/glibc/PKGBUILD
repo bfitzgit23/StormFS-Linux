@@ -14,7 +14,6 @@ options=('!emptydirs'
 license=('GPLv2'
          'LGPLv2.1'
          'PD')
-install='glibc.install'
 depends=('rootfs')
 makedepends=('bash'
              'binutils'
@@ -35,14 +34,13 @@ makedepends=('bash'
 checkdepends=('file')
 backup=('etc/nsswitch.conf'
         'etc/locale.gen')
+# The upstream patch name has no version, but prepare() and the driver's
+# sources.list both use glibc-2.44-fhs-1.patch; name it here so makepkg finds
+# the file that is already in /sources.
 source=("https://mirror.csclub.uwaterloo.ca/gnu/glibc/glibc-2.44.tar.xz"
-        "https://www.linuxfromscratch.org/patches/lfs/12.3/glibc-fhs-1.patch"
-        'locale.gen.txt'
-        'locale-gen')
+        "glibc-2.44-fhs-1.patch::https://www.linuxfromscratch.org/patches/downloads/glibc/glibc-fhs-1.patch")
 md5sums=('7677da43ef759c68e005f5d4c37986a6'
-         '9a5997c3452909b1769918c759eff8a2'
-         ''
-         '')
+         '9a5997c3452909b1769918c759eff8a2')
 
 prepare(){
   cd "${srcdir}/${pkgname}-${pkgver}"
@@ -120,11 +118,10 @@ check(){
 
 package(){
 
-  # locale-gen taken from Arch Linux
-  install -vdm755 "${pkgdir}/usr/bin"
-  install -vm755 "${srcdir}/locale-gen" "${pkgdir}/usr/bin"
+  # /etc/locale.gen only: the Arch locale-gen helper and its base list are
+  # not part of this tree, so write the file here.
   install -vdm755 "${pkgdir}/etc"
-  install -vm644 "${srcdir}/locale.gen.txt" "${pkgdir}/etc/locale.gen"
+  : > "${pkgdir}/etc/locale.gen"
 
   # uncommet locales by default required for LFS testsuites
   echo "# These locales are requried for LFS testsuites, do not comment out" \
@@ -161,7 +158,7 @@ package(){
   echo "ta_IN.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
   echo "tr_TR.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
   echo "zh_CN.GB18030 GB18030" >> "${pkgdir}/etc/locale.gen"
-  echo "zh_HK.BIG5-HKSCS BIG5-HKSCS"
+  echo "zh_HK.BIG5-HKSCS BIG5-HKSCS" >> "${pkgdir}/etc/locale.gen"
   echo "zh_TW.UTF-8 UTF-8" >> "${pkgdir}/etc/locale.gen"
   echo "" >> "${pkgdir}/etc/locale.gen"
 
