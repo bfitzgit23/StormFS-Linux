@@ -30,7 +30,7 @@ makedepends=('binutils'
 optdepends=('mitkrb5')
 backup=('etc/netconfig')
 source=(https://downloads.sourceforge.net/sourceforge/${pkgname}/${pkgname}-${pkgver}.tar.bz2)
-md5sum=('8de9e6af16c4bc65ba40d0924745f5b7')
+md5sums=('8de9e6af16c4bc65ba40d0924745f5b7')
 
 build() {
 # Optional deps must be handled here too if necesasry, for example:
