@@ -45,7 +45,11 @@ backup=('etc/default/useradd'
         'etc/pam.d/newusers'
         'etc/pam.d/useradd'
         'etc/pam.d/userdel'
-        'etc/pam.d/usermod')
+        'etc/pam.d/usermod'
+        'etc/pam.d/system-account'
+        'etc/pam.d/system-auth'
+        'etc/pam.d/system-session'
+        'etc/pam.d/system-password')
 
 prepare() {
   cd "${pkgname}-${pkgver}"
@@ -251,8 +255,8 @@ EOF
   # remove /etc/login.access and /etc/limits as they are not used
   rm -fv "${pkgdir}"/etc/{login.access,limits}
 
-  # Install the Linux-PAM file here too
-  cat > /etc/pam.d/system-account << "EOF"
+  # Install the Linux-PAM files here too
+  cat > "${pkgdir}/etc/pam.d/system-account" << "EOF"
 # Begin /etc/pam.d/system-account
 
 account   required    pam_unix.so
@@ -260,7 +264,7 @@ account   required    pam_unix.so
 # End /etc/pam.d/system-account
 EOF
 
-  cat > /etc/pam.d/system-auth << "EOF"
+  cat > "${pkgdir}/etc/pam.d/system-auth" << "EOF"
 # Begin /etc/pam.d/system-auth
 
 auth      optional    pam_cap.so
@@ -269,7 +273,7 @@ auth      required    pam_unix.so
 # End /etc/pam.d/system-auth
 EOF
 
-  cat > /etc/pam.d/system-session << "EOF"
+  cat > "${pkgdir}/etc/pam.d/system-session" << "EOF"
 # Begin /etc/pam.d/system-session
 
 session   required    pam_unix.so
@@ -277,7 +281,7 @@ session   required    pam_unix.so
 # End /etc/pam.d/system-session
 EOF
 
-  cat > /etc/pam.d/system-password << "EOF"
+  cat > "${pkgdir}/etc/pam.d/system-password" << "EOF"
 # Begin /etc/pam.d/system-password
 
 # check new passwords for strength (man pam_pwquality)
@@ -296,21 +300,6 @@ password  required    pam_pwquality.so   authtok_type=UNIX retry=1 difok=1 \
 password  required    pam_unix.so        yescrypt shadow try_first_pass
 
 # End /etc/pam.d/system-password
-EOF
-
-  cat > /etc/pam.d/other << "EOF"
-# Begin /etc/pam.d/other
-
-auth        required        pam_warn.so
-auth        required        pam_deny.so
-account     required        pam_warn.so
-account     required        pam_deny.so
-password    required        pam_warn.so
-password    required        pam_deny.so
-session     required        pam_warn.so
-session     required        pam_deny.so
-
-# End /etc/pam.d/other
 EOF
 
   # Ensure minimum group warning is below 1000 (system groups)
