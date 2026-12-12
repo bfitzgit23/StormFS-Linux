@@ -62,10 +62,10 @@ Architecture = auto
 CheckSpace
 #VerbosePkgLists
 
-# By default, pacman accepts packages signed by keys that its local keyring
-# trusts (see pacman-key and its man page), as well as unsigned packages.
-SigLevel    = Required DatabaseOptional
-LocalFileSigLevel = Optional
+# pacman is built without gpgme, so it has no signature support and rejects
+# the SigLevel option.  All packages in this system are unsigned.
+#SigLevel    = Required DatabaseOptional
+#LocalFileSigLevel = Optional
 #RemoteFileSigLevel = Required
 
 # NOTE: You must run `pacman-key --init` before first using pacman; the local
@@ -108,11 +108,9 @@ LocalFileSigLevel = Optional
 #Server = file:///home/custompkgs
 
 [Main]
-SigLevel = Optional TrustAll
 Server = file:///srv/pacman/repos/Main
 
 [Extra]
-SigLevel = Optional TrustAll
 Server = file:///srv/pacman/repos/Extra
 EOF
 cat > /etc/makepkg.conf << "EOF"
