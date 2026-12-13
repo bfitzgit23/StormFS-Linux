@@ -18,6 +18,11 @@ md5sums=('d599c09f9d386f3a0f7eb6aa4de9dcc5')
 
 build(){
   cd "${pkgname}-${pkgver}"
+  # pip builds pip, so a broken pip3 stops the build. Repair it with the
+  # pip that ships inside python (ensurepip), then use that one.
+  if ! pip3 --version >/dev/null 2>&1; then
+    python3 -m ensurepip --upgrade
+  fi
   pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD
 }
 
