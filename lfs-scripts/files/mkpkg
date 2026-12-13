@@ -63,17 +63,22 @@ pkgfile=$(ls -1t "$build"/*.pkg.tar.* 2>/dev/null | grep -v '\.src\.' | head -n1
 cp -v "$pkgfile" "$REPO/"
 repo-add "$DB" "$REPO/$(basename "$pkgfile")" >/dev/null || exit $?
 
+# The package to install is the PKGBUILD's pkgname.  The step directory name
+# can differ from it (procps holds the procps-ng package).
+pkgname=$(grep -m1 '^pkgname=' "$build/PKGBUILD" | sed 's/^pkgname=//; s/"//g; s/'\''//g')
+[ -n "$pkgname" ] || pkgname=$name
+
 # A package of the same version that an earlier build left in the cache has
 # an old checksum.  pacman then stops with "invalid or corrupted package
 # (checksum)" instead of fetching the new one, so drop the cached copy.
-rm -f /var/cache/pacman/pkg/$name-*.pkg.tar.*
+rm -f /var/cache/pacman/pkg/$pkgname-*.pkg.tar.*
 
 # A full upgrade can meet a file that a chapter 7 step left unowned.  A plain
 # -Syu then stops with "exists in filesystem"; use the same rule as the -S
 # below.  pacman ignores this for a path that is a directory in the target.
 pacman -Syu --overwrite '*' --noconfirm
-pacman -S "$name" --overwrite '*' -dd --noconfirm
+pacman -S "$pkgname" --overwrite '*' -dd --noconfirm
 
 cp -v "$build/PKGBUILD" "$SRCREPO/$name" 2>/dev/null || cp -v "$build/PKGBUILD" "$SRCREPO/"
 
-echo "mkpkg: $name installed"
+echo "mkpkg: $pkgname installed ($name)"
