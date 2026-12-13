@@ -35,22 +35,15 @@ checkdepends=('diffutils'
               'util-linux')
 optdepends=('expectpm'
             'io-tty')
-source=('https://mirror.csclub.uwaterloo.ca/gnu/coreutils/coreutils-9.12.tar.xz'
-        'https://www.linuxfromscratch.org/patches/lfs/12.3/coreutils-9.12-i18n-1.patch')
-md5sums=('d7451ac748c319e6e1bc30e9ec63956c'
-         'e776ce5c8e03e065dc07dc6f20ab65e9')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/coreutils/coreutils-9.12.tar.xz')
+md5sums=('d7451ac748c319e6e1bc30e9ec63956c')
     
 prepare(){
   cd ${pkgname}-${pkgver}
 
-  # POSIX requires that programs from Coreutils recognize character
-  # boundaries correctly even in multibyte locales. The following patch
-  # fixes this non-compliance and other internationalization-related bugs.
-  patch -Np1 -i ${srcdir}/${pkgname}-${pkgver}-i18n-1.patch
-
-  # In the past, many bugs were found in this patch. When reporting new
-  # bugs to Coreutils maintainers, please check first if they are reproducible
-  # without this patch.
+  # LFS publishes no i18n patch for coreutils 9.12: the newest is
+  # coreutils-9.7-i18n-1.patch in the 12.4 patches, and the 12.3 URL that
+  # held coreutils-9.12-i18n-1.patch answers 404. Build without the patch.
 }
 
 build(){
