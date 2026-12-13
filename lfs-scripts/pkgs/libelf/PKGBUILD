@@ -43,6 +43,9 @@ package(){
   cd elfutils-${pkgver}
   # Install only libelf
   make DESTDIR=${pkgdir} -C libelf install
-  install -vm644 config/libelf.pc ${pkgdir}/usr/lib/pkgconfig
+  # -D creates /usr/lib/pkgconfig first.  Without it, install treats the
+  # directory name as the output file and writes libelf.pc as a plain file
+  # called "pkgconfig", which then clashes with the real directory.
+  install -vDm644 config/libelf.pc ${pkgdir}/usr/lib/pkgconfig/libelf.pc
   rm ${pkgdir}/usr/lib/libelf.a
 }

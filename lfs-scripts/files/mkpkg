@@ -68,9 +68,9 @@ repo-add "$DB" "$REPO/$(basename "$pkgfile")" >/dev/null || exit $?
 # (checksum)" instead of fetching the new one, so drop the cached copy.
 rm -f /var/cache/pacman/pkg/$name-*.pkg.tar.*
 
-# Some directories exist in the target but in no package yet (/usr/lib/pkgconfig
-# is one), so a plain -Syu stops with "exists in filesystem" as soon as a
-# package ships that dir.  --overwrite '*' is the same rule the -S below uses.
+# A full upgrade can meet a file that a chapter 7 step left unowned.  A plain
+# -Syu then stops with "exists in filesystem"; use the same rule as the -S
+# below.  pacman ignores this for a path that is a directory in the target.
 pacman -Syu --overwrite '*' --noconfirm
 pacman -S "$name" --overwrite '*' -dd --noconfirm
 
