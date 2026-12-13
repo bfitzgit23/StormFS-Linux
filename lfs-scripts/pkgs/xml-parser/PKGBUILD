@@ -25,6 +25,12 @@ prepare(){
          -e "/'File::ShareDir::Install' => '0.06',/d" \
          -e "/'File::ShareDir' => 0,/d" \
          Makefile.PL
+  # Expat.pm loads File::ShareDir when it is used too.  Without it the
+  # module fails to load, and intltool then cannot find XML::Parser.  The
+  # encoding tables are found in @INC, so drop the share directory lookup.
+  sed -i -e '/^use File::ShareDir ();$/d' \
+         -e '/File::ShareDir::dist_dir/d' \
+         Expat/Expat.pm
 }
 
 build(){
