@@ -1,7 +1,7 @@
 # Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
 
 pkgname="pip"
-pkgver="25.0.1"
+pkgver="26.2.2"
 pkgrel="1"
 pkgdesc="The Pip package provides a method to easily download, build, install, upgrade, and uninstall Python packages"
 arch=('any')
@@ -11,8 +11,10 @@ license=('custom'
 groups=('core')
 depends=('python'
          'wheel')
-source=('https://github.com/pypa/pip/archive/25.0.1/pip-25.0.1.tar.gz')
-md5sums=('5ceb1f1c501c5999e907c5ae853e48bc')
+# pip 25.0.1 vendors a typing_extensions that calls
+# typing.no_type_check_decorator, which Python 3.15 removed.
+source=('https://github.com/pypa/pip/archive/26.2.2/pip-26.2.2.tar.gz')
+md5sums=('d599c09f9d386f3a0f7eb6aa4de9dcc5')
 
 build(){
   cd "${pkgname}-${pkgver}"
