@@ -26,6 +26,10 @@ md5sums=('e9c5675508fcd8be54aa4c8cb8e794fc')
 
 build(){
   cd "${pkgname}-${pkgver}"
+  # gcc 16 defaults to -std=gnu23, where bool, true and false are keywords.
+  # common/compat.h then fails with "cannot use keyword 'false' as enumeration
+  # constant" when configure did not find a C99 <stdbool.h>.
+  CFLAGS="${CFLAGS} -std=gnu17" \
   ./configure --prefix=/usr     \
               --sysconfdir=/etc \
               --with-trust-paths=/etc/pki/anchors
@@ -43,7 +47,7 @@ package(){
   ln -sfv ./pkcs11/p11-kit-trust.so "${pkgdir}/usr/lib/libnssckbi.so"
 
   # Configure the trust-extract-compat script to use make-ca
-  cat >> "{pkgdir}/usr/libexec/p11-kit/trust-extract-compat" << "EOF"
+  cat >> "${pkgdir}/usr/libexec/p11-kit/trust-extract-compat" << "EOF"
 
 # Copy existing anchor modifications to /etc/ssl/local
 /usr/libexec/make-ca/copy-trust-modifications
