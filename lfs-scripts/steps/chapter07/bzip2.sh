@@ -11,6 +11,10 @@ sed -i 's@\(ln -s -f \)$(PREFIX)/bin/@\1@' Makefile
 make -f Makefile-libbz2_so
 make clean
 make
+# A dangling bzcat link (an earlier package install left one) stops install
+# with "cp: not writing through dangling symlink".  The loop below makes the
+# links again, so remove the old ones first.
+rm -fv /usr/bin/bzcat /usr/bin/bunzip2
 make PREFIX=/usr install
 cp -av libbz2.so.* /usr/lib
 # -f: an earlier attempt, or make install, already left this link.

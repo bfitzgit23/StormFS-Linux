@@ -58,5 +58,5 @@ package(){
   install -vm755  bzip2-shared "${pkgdir}/usr/bin/bzip2"
   rm -v "${pkgdir}"/usr/bin/{bunzip2,bzcat}
   ln -sv bzip2 "${pkgdir}/usr/bin/bunzip2"
-  ln -sv bsip2 "${pkgdir}/usr/bin/bzcat"
+  ln -sv bzip2 "${pkgdir}/usr/bin/bzcat"
 }
