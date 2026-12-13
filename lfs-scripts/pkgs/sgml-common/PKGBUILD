@@ -15,9 +15,9 @@ makedepends=('autoconf'
              'make'
              'patch')
 source=('https://sourceware.org/ftp/docbook-tools/new-trials/SOURCES/sgml-common-0.6.3.tgz'
-        'https://www.linuxfromscratch.org/patches/lfs/12.3/sgml-common-0.6.3-manpage-1.patch')
+        'https://www.linuxfromscratch.org/patches/blfs/12.3/sgml-common-0.6.3-manpage-1.patch')
 md5sums=('103c9828f24820df86e55e7862e28974'
-         'https://www.linuxfromscratch.org/patches/lfs/12.3/645f3c898abd270a9143036824ae121a')
+         '645f3c898abd270a9143036824ae121a')
 
 prepare(){
   cd "${pkgname}-${pkgver}"

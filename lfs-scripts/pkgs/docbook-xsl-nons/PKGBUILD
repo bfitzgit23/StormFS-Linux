@@ -12,7 +12,7 @@ depends=('docbook-xml'
          'libxml2'
          'libxslt')
 source=('https://github.com/docbook/xslt10-stylesheets/releases/download/release/1.79.2/docbook-xsl-nons-1.79.2.tar.bz2'
-        'https://www.linuxfromscratch.org/patches/lfs/12.3/docbook-xsl-nons-1.79.2-stack_fix-1.patch'
+        'https://www.linuxfromscratch.org/patches/blfs/12.3/docbook-xsl-nons-1.79.2-stack_fix-1.patch'
         'https://github.com/docbook/xslt10-stylesheets/releases/download/release/1.79.2/docbook-xsl-doc-1.79.2.tar.bz2')
 md5sums=('2666d1488d6ced1551d15f31d7ed8c38'
          '8457bd6ee6b06fbc6dc540e1b096f766'
