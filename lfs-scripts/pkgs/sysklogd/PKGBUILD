@@ -33,7 +33,9 @@ build(){
 
 package(){
   cd "${pkgname}-${pkgver}"
-  make prefix="${pkgdir}" install
+  # DESTDIR, not prefix: docdir is set to an absolute path, so only DESTDIR
+  # keeps the files inside the package tree.
+  make prefix=/usr DESTDIR="${pkgdir}" install
 
   # Install the default syslog.conf - this will be replaced after the build
   install -vdm755 "${pkgdir}/etc"
