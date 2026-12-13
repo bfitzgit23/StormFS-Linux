@@ -26,7 +26,6 @@ package(){
   cd "${pkgname}-${pkgver}"
   make DESTDIR="${pkgdir}" install
   install -vdm755 "${pkgdir}/etc/ssl/local"
-  rm -r "${pkgdir}/usr/lib/systemd"
 
   # Install a weekly cron script to update the ca-certificates automatically
   install -vdm755 "${pkgdir}/etc/cron.weekly/"
