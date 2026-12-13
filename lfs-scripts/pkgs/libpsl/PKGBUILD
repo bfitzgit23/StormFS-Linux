@@ -35,6 +35,7 @@ build(){
 }
 
 package(){
-  cd "${pkgname}-${pkgver}"
+  # build.ninja is in build/, where build() ran meson
+  cd "${pkgname}-${pkgver}/build"
   DESTDIR="${pkgdir}" ninja install
 }
