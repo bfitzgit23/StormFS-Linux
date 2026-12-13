@@ -53,6 +53,7 @@ package(){
   # awk symlink is arleady installed, do the same with the man page
   ln -sv gawk.1 "${pkgdir}/usr/share/man/man1/awk.1"
   # Install the documentation
-  mkdir -v "${pkgdir}/usr/share/doc/gawk-${pkgver}"
+  # -p: /usr/share/doc does not exist yet in the package tree.
+  mkdir -pv "${pkgdir}/usr/share/doc/gawk-${pkgver}"
   cp    -v doc/{awkforai.txt,*.{eps,pdf,jpg}} "${pkgdir}/usr/share/doc/gawk-${pkgver}"
 }
