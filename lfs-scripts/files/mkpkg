@@ -79,6 +79,12 @@ rm -f /var/cache/pacman/pkg/$pkgname-*.pkg.tar.*
 pacman -Syu --overwrite '*' --noconfirm
 pacman -S "$pkgname" --overwrite '*' -dd --noconfirm
 
+# Nothing refreshes the linker cache in a SysV chroot, so a library installed
+# after the cache was built is found only when it sits in /lib or /usr/lib.
+if [ -x /usr/sbin/ldconfig ]; then
+	ldconfig
+fi
+
 cp -v "$build/PKGBUILD" "$SRCREPO/$name" 2>/dev/null || cp -v "$build/PKGBUILD" "$SRCREPO/"
 
 echo "mkpkg: $pkgname installed ($name)"

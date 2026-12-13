@@ -30,7 +30,9 @@ build(){
   cd "${pkgname}-${pkgver}"
   mkdir build
   cd    build
-  meson setup --prefix=/usr --buildtype=release
+  # --libdir=lib: the target has a real /usr/lib64, so meson picks lib64
+  # and the dynamic linker then cannot find libpsl.so.5 (wget failed).
+  meson setup --prefix=/usr --libdir=lib --buildtype=release
   ninja
 }
 

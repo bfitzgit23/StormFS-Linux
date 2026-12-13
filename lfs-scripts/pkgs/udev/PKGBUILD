@@ -67,6 +67,7 @@ build(){
   cd "${_pkgbase}-${pkgver}/build"
   meson setup ..                  \
         --prefix=/usr             \
+        --libdir=lib              \
         --buildtype=release       \
         -D mode=release           \
         -D dev-kvm-mode=0660      \

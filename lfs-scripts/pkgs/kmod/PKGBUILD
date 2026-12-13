@@ -35,8 +35,11 @@ prepare(){
 
 build(){
   cd "${pkgname}-${pkgver}/build"
+  # --libdir=lib: the target has a real /usr/lib64, so meson would pick lib64
+  # and modprobe could not find libkmod.so.2 at run time.
   meson setup --prefix=/usr ..    \
               --sbindir=/usr/sbin \
+              --libdir=lib        \
               --buildtype=release \
               -D manpages=false
   ninja
