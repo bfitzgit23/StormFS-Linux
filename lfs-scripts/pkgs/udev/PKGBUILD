@@ -92,23 +92,26 @@ package(){
                   awk '{print $3}' | tr -d ",'" | grep -v 'udevadm')
 
   # Install only what is needed from the systemd package for udev
+  # Make every target directory first: install -D does not accept a
+  # directory (path ending in /) as its destination.
+  install -vDm755 -d "${pkgdir}"/usr/{bin,sbin,include,share/man} \
+                     "${pkgdir}"/usr/{lib,share}/pkgconfig
   install -vDm755 -d "${pkgdir}"{/usr/lib,/etc}/udev/{hwdb.d,rules.d,network}
-  install -vDm755 -d "${pkgdir}"/usr/{lib,share}/pkgconfig
-  install -vDm755 udevadm                             "${pkgdir}/usr/bin/"
+  install -vDm755 -d "${pkgdir}/usr/lib/udev"
+  install -vm755  udevadm                             "${pkgdir}/usr/bin/"
   install -vDm755 systemd-hwdb                        "${pkgdir}/usr/bin/udev-hwdb"
-  install -vdm755 "${pkgdir}"/usr/sbin
   ln      -svfn   ../bin/udevadm                      "${pkgdir}/usr/sbin/udevd"
   cp      -av     libudev.so{,*[0-9]}                 "${pkgdir}/usr/lib/"
-  install -vDm644 ../src/libudev/libudev.h            "${pkgdir}/usr/include/"
-  install -vDm644 src/libudev/*.pc                    "${pkgdir}/usr/lib/pkgconfig/"
-  install -vDm644 src/udev/*.pc                       "${pkgdir}/usr/share/pkgconfig/"
-  install -vDm644 ../src/udev/udev.conf               "${pkgdir}/etc/udev/"
-  install -vDm644 rules.d/* ../rules.d/README         "${pkgdir}/usr/lib/udev/rules.d/"
-  install -vDm644 $(find ../rules.d/*.rules \
+  install -vm644  ../src/libudev/libudev.h            "${pkgdir}/usr/include/"
+  install -vm644  src/libudev/*.pc                    "${pkgdir}/usr/lib/pkgconfig/"
+  install -vm644  src/udev/*.pc                       "${pkgdir}/usr/share/pkgconfig/"
+  install -vm644  ../src/udev/udev.conf               "${pkgdir}/etc/udev/"
+  install -vm644  rules.d/* ../rules.d/README         "${pkgdir}/usr/lib/udev/rules.d/"
+  install -vm644  $(find ../rules.d/*.rules \
                          -not -name '*power-switch*') "${pkgdir}/usr/lib/udev/rules.d/"
-  install -vDm644 hwdb.d/*  ../hwdb.d/{*.hwdb,README} "${pkgdir}/usr/lib/udev/hwdb.d/"
-  install -vDm755 ${_udev_helpers}                    "${pkgdir}/usr/lib/udev"
-  install -vDm644 ../network/99-default.link          "${pkgdir}/usr/lib/udev/network"
+  install -vm644  hwdb.d/*  ../hwdb.d/{*.hwdb,README} "${pkgdir}/usr/lib/udev/hwdb.d/"
+  install -vm755  ${_udev_helpers}                    "${pkgdir}/usr/lib/udev"
+  install -vm644  ../network/99-default.link          "${pkgdir}/usr/lib/udev/network"
 
   # Install the LFS custom rules and support files
   tar -xvf "${srcdir}/udev-lfs-20230818.tar.xz"
