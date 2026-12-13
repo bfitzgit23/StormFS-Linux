@@ -27,7 +27,7 @@ noextract=("${pkgname}-doc-${_docver}.zip")
 
 prepare(){
   cd "${pkgname}-autoconf-${_docver}"
-  unzip -q ../sqlite-doc-.zip
+  unzip -q "../${pkgname}-doc-${_docver}.zip"
 }
 
 build(){
