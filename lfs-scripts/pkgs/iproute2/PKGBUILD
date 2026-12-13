@@ -25,8 +25,8 @@ makedepends=('bison'
              'pkgconf')
 optdepends=('db'
             'iptables'
-            'libbpf
-            'libmnl)
+            'libbpf'
+            'libmnl')
 source=('https://www.kernel.org/pub/linux/utils/net/iproute2/iproute2-7.3.0.tar.xz')
 md5sums=('b51e7e3eaf2cee927417192045f3466d')
 
