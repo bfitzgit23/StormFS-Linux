@@ -21,9 +21,14 @@ build(){
 
 package(){
   cd "${pkgname}-${pkgver}"
-  pip3 install --root "${pkgdir}" --no-index --find-links dist pip
+  # Name the wheel file: a bare "pip" is already satisfied by the pip in
+  # the host, so pip would install nothing.
+  pip3 install --root "${pkgdir}" --no-index --no-deps --ignore-installed \
+    --root-user-action=ignore dist/${pkgname}-${pkgver}-py3-none-any.whl
   # Also answer to the versioned names.
   for n in pip3 pip3.15; do
-    [ -e "${pkgdir}/usr/bin/${n}" ] || ln -sfv pip "${pkgdir}/usr/bin/${n}"
+    if [ -d "${pkgdir}/usr/bin" ] && [ ! -e "${pkgdir}/usr/bin/${n}" ]; then
+      ln -sfv pip "${pkgdir}/usr/bin/${n}"
+    fi
   done
 }
