@@ -62,10 +62,8 @@ package(){
   install -vdm755 "${pkgdir}/etc/grub"
   touch "${pkgdir}/etc/grub/grub.cfg"
 
-  # Install the Bash completion file
-  install -vdm755 "${pkgdir}/usr/share/bash-completions/completions"
-  mv -v "${pkgdir}/etc/bash_completion.d/grub" \
-        "${pkgdir}/usr/share/bash-completion/completions"
+  # Bash completions are installed by make install to
+  # /usr/share/bash-completion/completions since grub 2.16.
 
   # If you have Freetype installed, uncomment the next two lines
   # mkdir -pv "${pkgdir}/usr/share/fonts/unifont"
