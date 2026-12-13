@@ -68,7 +68,10 @@ repo-add "$DB" "$REPO/$(basename "$pkgfile")" >/dev/null || exit $?
 # (checksum)" instead of fetching the new one, so drop the cached copy.
 rm -f /var/cache/pacman/pkg/$name-*.pkg.tar.*
 
-pacman -Syu --noconfirm
+# Some directories exist in the target but in no package yet (/usr/lib/pkgconfig
+# is one), so a plain -Syu stops with "exists in filesystem" as soon as a
+# package ships that dir.  --overwrite '*' is the same rule the -S below uses.
+pacman -Syu --overwrite '*' --noconfirm
 pacman -S "$name" --overwrite '*' -dd --noconfirm
 
 cp -v "$build/PKGBUILD" "$SRCREPO/$name" 2>/dev/null || cp -v "$build/PKGBUILD" "$SRCREPO/"
