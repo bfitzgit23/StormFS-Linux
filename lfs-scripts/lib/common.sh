@@ -483,6 +483,57 @@ _layout_links_ok() {
 	return 0
 }
 
+# The book's /etc/pam.d/su has "account include system-account".  shadow ships
+# its own su file, and pacman keeps /etc/pam.d/su as a backup file, so the
+# wrong copy can survive a shadow reinstall.  Without the account line the
+# account stack is empty, pam_acct_mgmt returns "ignore", and every su run
+# prints "Authentication failure" (root then ignores it and the command
+# still runs).  _pam_su_fix writes the book's file back when it is missing.
+_pam_su_ok() {
+	grep -qs 'include[[:space:]]\{1,\}system-account' "$LFS/etc/pam.d/su"
+}
+
+_pam_su_fix() {
+	_pam_su_ok && return 0
+	echo "==> repair: /etc/pam.d/su has no 'account include system-account'"
+	mkdir -p "$LFS/etc/pam.d" || return 1
+	if [ -f "$LFS/etc/pam.d/su" ]; then
+		mkdir -p "$LFS/root" &&
+			cp -f "$LFS/etc/pam.d/su" "$LFS/root/pam.d-su.old" || return 1
+	fi
+	cat > "$LFS/etc/pam.d/su" <<'PAM_SU_EOF'
+# Begin /etc/pam.d/su
+
+# always allow root
+auth      sufficient  pam_rootok.so
+
+# Allow users in the wheel group to execute su without a password
+# disabled by default
+#auth      sufficient  pam_wheel.so trust use_uid
+
+# include system auth settings
+auth      include     system-auth
+
+# limit su to users in the wheel group
+# disabled by default
+#auth      required    pam_wheel.so use_uid
+
+# include system account settings
+account   include     system-account
+
+# Set default environment variables for the service user
+session   required    pam_env.so
+
+# include system session settings
+session   include     system-session
+
+# End /etc/pam.d/su
+PAM_SU_EOF
+	chmod 644 "$LFS/etc/pam.d/su" || return 1
+	chown 0:0 "$LFS/etc/pam.d/su" 2>/dev/null || true
+	_pam_su_ok
+}
+
 # _install_pkgs <list> [--skip-installed]
 # The flag is for stages that finish a target which may already hold some of
 # the packages, such as chapter 9 after a restore.  Without it every package
@@ -520,6 +571,7 @@ _install_pkgs() {
 			echo "layout repair: /bin, /lib or /sbin is not a link"
 			sh "$LFS_ROOT/layout.sh" || return 1
 		fi
+		_pam_su_fix || return 1
 		if _keep_going; then
 			_run_pkg "$name" "${_PKG_STAGE:-2}" || _fail_add "$name"
 		else
