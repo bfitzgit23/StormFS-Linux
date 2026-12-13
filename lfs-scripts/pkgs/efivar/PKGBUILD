@@ -31,6 +31,7 @@ package(){
   make DESTDIR="${pkgdir}" install ENABLE_DOCS=0 LIBDIR=/usr/lib
 
   # Install shipped man pages if mandoc is not installed
-  install -vDm644 docs/efivar.1 "${pkgdir}/usr/share/man/man1"
-  install -vDm644 docs/*.3      "${pkgdir}/usr/share/man/man3"
+  install -vdm755 "${pkgdir}/usr/share/man/man1" "${pkgdir}/usr/share/man/man3"
+  install -vm644 docs/efivar.1 "${pkgdir}/usr/share/man/man1"
+  install -vm644 docs/*.3    "${pkgdir}/usr/share/man/man3"
 }
