@@ -25,7 +25,7 @@ makedepends=('binutils'
              'patch'
              'sed')
 source=('https://www.kernel.org/pub/linux/utils/kbd/kbd-2.10.0.tar.xz'
-        'https://www.linuxfromscratch.org/patches/lfs/12.3/kbd-2.10.0-backspace-1.patch')
+        'https://www.linuxfromscratch.org/patches/lfs/12.4/kbd-2.8.0-backspace-1.patch')
 md5sums=('77ff950dfa4c34fdf41125547bfa831a'
          'f75cca16a38da6caa7d52151f7136895')
 
@@ -35,7 +35,7 @@ prepare(){
   # The behaviour of the backspace and delete keys is not consistent
   # across the keymaps in the Kbd package. The following patch fixes this
   # issue for i386 keymaps
-  patch -Np1 -i "${srcdir}/${pkgname}-${pkgver}-backspace-1.patch"
+  patch -Np1 -i "${srcdir}/${pkgname}-2.8.0-backspace-1.patch"
 
   # Remove the redundant resizeicons program (it requires the defunct svgalib to
   # provide the video mode files - for normal use setfont sizes the console
