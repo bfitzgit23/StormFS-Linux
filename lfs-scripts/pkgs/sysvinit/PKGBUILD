@@ -38,4 +38,15 @@ build(){
 package(){
   cd "${pkgname}-${pkgver}"
   make ROOT="${pkgdir}" install
+
+  # The book's /bin and /sbin are links to usr/.  The package tree has real
+  # directories, and pacman would replace the target's links with them: the
+  # next build then stops with "env: '/bin/sh': No such file or directory".
+  # Move the programs into usr/sbin and drop the empty directories.
+  if [ -d "${pkgdir}/sbin" ] && [ ! -L "${pkgdir}/sbin" ]; then
+    install -vdm755 "${pkgdir}/usr/sbin"
+    cp -av "${pkgdir}"/sbin/. "${pkgdir}/usr/sbin/"
+    rm -rf "${pkgdir}/sbin"
+  fi
+  rmdir "${pkgdir}/bin" 2>/dev/null || true
 }

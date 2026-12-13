@@ -512,6 +512,14 @@ _install_pkgs() {
 			continue
 		fi
 		echo "==> $name"
+		# A package that owns a file below /bin, /lib or /sbin makes pacman
+		# replace the link with a real directory.  Check again before each
+		# build, not only once before the list: the next su then stops with
+		# "env: '/bin/sh': No such file or directory".
+		if ! _layout_links_ok; then
+			echo "layout repair: /bin, /lib or /sbin is not a link"
+			sh "$LFS_ROOT/layout.sh" || return 1
+		fi
 		if _keep_going; then
 			_run_pkg "$name" "${_PKG_STAGE:-2}" || _fail_add "$name"
 		else
