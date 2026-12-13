@@ -7,5 +7,6 @@ set -e
             --docdir=/usr/share/doc/pkgconf-3.0.11
 make
 make install
-ln -sv pkgconf   /usr/bin/pkg-config
-ln -sv pkgconf.1 /usr/share/man/man1/pkg-config.1
+# -f: chapter 6, or an earlier run of this step, already made these links.
+ln -sfv pkgconf   /usr/bin/pkg-config
+ln -sfv pkgconf.1 /usr/share/man/man1/pkg-config.1
