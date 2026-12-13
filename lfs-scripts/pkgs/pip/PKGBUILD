@@ -5,7 +5,7 @@ pkgver="25.0.1"
 pkgrel="1"
 pkgdesc="The Pip package provides a method to easily download, build, install, upgrade, and uninstall Python packages"
 arch=('any')
-url=("https://pypi.org/project/pip/")
+url="https://pypi.org/project/pip/"
 license=('custom'
          'MIT')
 groups=('core')
@@ -16,12 +16,14 @@ md5sums=('5ceb1f1c501c5999e907c5ae853e48bc')
 
 build(){
   cd "${pkgname}-${pkgver}"
-  python3 -m build --wheel --no-isolation
+  pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD
 }
 
 package(){
   cd "${pkgname}-${pkgver}"
-  python3 -m installer dist/*.whl
-  ln -sfv pip3.15 ${pkgdir}/usr/bin/pip3
-  ln -sfv pip3.15 ${pkgdir}/usr/bin/pip
+  pip3 install --root "${pkgdir}" --no-index --find-links dist pip
+  # Also answer to the versioned names.
+  for n in pip3 pip3.15; do
+    [ -e "${pkgdir}/usr/bin/${n}" ] || ln -sfv pip "${pkgdir}/usr/bin/${n}"
+  done
 }
