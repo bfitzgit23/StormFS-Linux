@@ -35,6 +35,11 @@ prepare(){
 
 build(){
   cd "${pkgname}-${pkgver}"
+  # xsltproc only reads the system catalog when XML_CATALOG_FILES names
+  # it.  Without this, a2x cannot resolve the
+  # http://docbook.sourceforge.net/release/xsl/current import of
+  # asciidoc's manpage.xsl and every man page fails with exit status 5.
+  export XML_CATALOG_FILES=/etc/xml/catalog
   # /usr/lib64 is a real directory here, so meson puts libraries in
   # /usr/lib64 and the new pacman cannot find libalpm.  Keep libraries in
   # /usr/lib, which the dynamic linker searches.
