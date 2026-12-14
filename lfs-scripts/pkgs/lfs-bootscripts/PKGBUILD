@@ -23,4 +23,20 @@ md5sums=('a700c72b82c7162a4005ea78d7283f97')
 package(){
   cd "${pkgname}-${pkgver}"
   make DESTDIR="${pkgdir}" install
+
+  # The target has a merged /usr: /lib and /sbin are links to usr/lib and
+  # usr/sbin.  A real lib/ or sbin/ directory in the package makes pacman
+  # replace those links with directories.  Then
+  # /lib64/ld-linux-x86-64.so.2 points at nothing and no program can start
+  # ("cp: cannot execute: required file not found").  Put the same files
+  # under usr/ and drop the top-level directories.
+  for _d in lib sbin; do
+    [ -d "${pkgdir}/$_d" ] || continue
+    install -vdm755 "${pkgdir}/usr/$_d"
+    for _e in "${pkgdir}/$_d"/* "${pkgdir}/$_d"/.[!.]*; do
+      { [ -e "$_e" ] || [ -L "$_e" ]; } || continue
+      mv -f "$_e" "${pkgdir}/usr/$_d/"
+    done
+    rmdir "${pkgdir}/$_d"
+  done
 }
