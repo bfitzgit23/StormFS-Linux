@@ -64,7 +64,8 @@ check() {
 
   sed '/^Target/s@/\*@/*.info*@' -i \
      pacman-hooks-20210910/hooks/texinfo-install.hook
-  install -vdm755 /usr/share/libalpm/{hooks,scripts}/
+  install -vdm755 "${pkgdir}/usr/share/libalpm/hooks" \
+                  "${pkgdir}/usr/share/libalpm/scripts"
   install -vm644  pacman-hooks-20210910/hooks/* \
                   "${pkgdir}/usr/share/libalpm/hooks/"
   install -vm755  pacman-hooks-20210910/scripts/* \
@@ -82,7 +83,8 @@ package(){
 
   sed '/^Target/s@/\*@/*.info*@' -i \
      pacman-hooks-20210910/hooks/texinfo-install.hook
-  install -vdm755 /usr/share/libalpm/{hooks,scripts}/
+  install -vdm755 "${pkgdir}/usr/share/libalpm/hooks" \
+                  "${pkgdir}/usr/share/libalpm/scripts"
   install -vm644  pacman-hooks-20210910/hooks/* \
                   "${pkgdir}/usr/share/libalpm/hooks/"
   install -vm755  pacman-hooks-20210910/scripts/* \
