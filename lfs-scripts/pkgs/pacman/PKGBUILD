@@ -24,8 +24,8 @@ source=("https://gitlab.archlinux.org/pacman/pacman/-/releases/v7.0.0/downloads/
         "pacman.conf")
 md5sums=('e17ef35f24ad3b3dd3f8ee963554ba37'
          '721fd08ae68cae1a0f0f849436c51145'
-         ''
-         '')
+         'SKIP'
+         'SKIP')
 noextract=('pacman-hooks-20210910.tar.xz')
 prepare(){
   cd "${pkgname}-${pkgver}"
