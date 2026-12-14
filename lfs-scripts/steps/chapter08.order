@@ -115,6 +115,7 @@ lzo
 sgml-common
 docbook-xml
 docbook-xsl-nons
+libxslt
 asciidoc
 fakeroot
 pacman

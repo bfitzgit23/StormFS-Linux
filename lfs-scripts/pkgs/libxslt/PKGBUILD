@@ -1,0 +1,31 @@
+# Maintainer: Linux From Scratch <lfs-dev@lists.linuxfromscratch.org>
+
+pkgname="libxslt"
+pkgver="1.1.43"
+pkgrel="1"
+pkgdesc="The libxslt package contains XSLT libraries used for extending libxml2 libraries to support XSLT files."
+arch=('x86'
+      'x86_64')
+url="https://gitlab.gnome.org/GNOME/libxslt"
+license=('MIT')
+groups=('core')
+depends=('glibc'
+         'libxml2')
+makedepends=('bash'
+             'binutils'
+             'coreutils'
+             'gcc'
+             'make')
+source=('https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.43.tar.xz')
+md5sums=('5dc0179c81be7a3082b43030ecfdebd4')
+
+build(){
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr --disable-static
+  make
+}
+
+package(){
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}
