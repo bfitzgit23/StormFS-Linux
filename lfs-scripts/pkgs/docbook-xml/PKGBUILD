@@ -25,6 +25,9 @@ package(){
 
   # Create (or update) and populate the /etc/xml/docbook catalog
   xmlcatalog --noout --create "${pkgdir}/etc/xml/docbook"
+  # xmlcatalog cannot add to a catalog file that does not exist yet: it
+  # leaves an empty file and fails with "add command failed".
+  xmlcatalog --noout --create "${pkgdir}/etc/xml/catalog"
   xmlcatalog --noout --add "public" \
       "-//OASIS//DTD DocBook XML V4.5//EN" \
       "http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd" \
@@ -33,11 +36,11 @@ package(){
       "-//OASIS//DTD DocBook XML CALS Table Model V4.5//EN" \
       "file:///usr/share/xml/docbook/xml-dtd-4.5/calstblx.dtd" \
       "${pkgdir}/etc/xml/docbook"
-xmlcatalog --noout --add "public" \
+  xmlcatalog --noout --add "public" \
       "-//OASIS//DTD XML Exchange Table Model 19990315//EN" \
       "file:///usr/share/xml/docbook/xml-dtd-4.5/soextblx.dtd" \
       "${pkgdir}/etc/xml/docbook"
-xmlcatalog --noout --add "public" \
+  xmlcatalog --noout --add "public" \
       "-//OASIS//ELEMENTS DocBook XML Information Pool V4.5//EN" \
       "file:///usr/share/xml/docbook/xml-dtd-4.5/dbpoolx.mod" \
       "${pkgdir}/etc/xml/docbook"
