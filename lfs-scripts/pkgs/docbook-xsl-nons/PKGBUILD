@@ -36,7 +36,29 @@ package() {
          xhtml xhtml-1_1 xhtml5                                          \
          "${pkgdir}/usr/share/xml/docbook/${pkgname}-${pkgver}"
 
-  ln -sfv VERSION "${pkgdir}/usr/share/xml/docbook/${pkgname}-${pkgver}/VERSION.xls"
+  ln -sfv VERSION "${pkgdir}/usr/share/xml/docbook/${pkgname}-${pkgver}/VERSION.xsl"
+
+  # html/docbook.xsl includes ../VERSION.xsl, so the link above is required.
+  # Register the stylesheets in the catalog: asciidoc's manpage.xsl imports
+  # http://docbook.sourceforge.net/release/xsl/current/manpages/docbook.xsl,
+  # and without a catalog entry xsltproc cannot find it (exit 5).  Keep the
+  # entries that docbook-xml already put in /etc/xml/catalog.
+  install -vdm755 "${pkgdir}/etc/xml"
+  if [ -e /etc/xml/catalog ]; then
+    cp -v /etc/xml/catalog "${pkgdir}/etc/xml/catalog"
+  else
+    xmlcatalog --noout --create "${pkgdir}/etc/xml/catalog"
+  fi
+  _xsl="file:///usr/share/xml/docbook/${pkgname}-${pkgver}"
+  for _uri in http://docbook.sourceforge.net/release/xsl/${pkgver} \
+              http://docbook.sourceforge.net/release/xsl/current \
+              "https://cdn.jsdelivr.net/gh/docbook/xslt10-stylesheets@release%2F${pkgver}"
+  do
+    xmlcatalog --noout --add "rewriteSystem" "${_uri}" "${_xsl}" \
+        "${pkgdir}/etc/xml/catalog"
+    xmlcatalog --noout --add "rewriteURI" "${_uri}" "${_xsl}" \
+        "${pkgdir}/etc/xml/catalog"
+  done
 
   install -vdm755 "${pkgdir}/usr/share/doc/${pkgname}-${pkgver}"
   install -vm644 README \
