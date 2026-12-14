@@ -18,7 +18,7 @@ depends=('bash'
          'udev')
 makedepends=('make')
 source=('https://www.linuxfromscratch.org/lfs/downloads/development/lfs-bootscripts-20250827.tar.xz')
-md5sums=('68041e1251735f1806e08e4c1f96582f')
+md5sums=('a700c72b82c7162a4005ea78d7283f97')
 
 package(){
   cd "${pkgname}-${pkgver}"
