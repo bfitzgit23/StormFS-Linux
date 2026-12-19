@@ -576,6 +576,35 @@ PAM_SYSPW_EOF
 	_pam_system_password_ok
 }
 
+# shadow's make install writes its own /etc/pam.d/passwd with
+# "password include system-auth", and system-auth has no password line.
+# The password stack is then empty and passwd returns "Permission denied".
+# The book's file includes system-password instead.
+_pam_passwd_ok() {
+	grep -qs 'password[[:space:]]\{1,\}include[[:space:]]\{1,\}system-password' \
+		"$LFS/etc/pam.d/passwd"
+}
+
+_pam_passwd_fix() {
+	_pam_passwd_ok && return 0
+	echo "==> repair: /etc/pam.d/passwd does not include system-password"
+	mkdir -p "$LFS/etc/pam.d" || return 1
+	if [ -f "$LFS/etc/pam.d/passwd" ]; then
+		mkdir -p "$LFS/root" &&
+			cp -f "$LFS/etc/pam.d/passwd" "$LFS/root/pam.d-passwd.old" || return 1
+	fi
+	cat > "$LFS/etc/pam.d/passwd" <<'PAM_PASSWD_EOF'
+# Begin /etc/pam.d/passwd
+
+password  include     system-password
+
+# End /etc/pam.d/passwd
+PAM_PASSWD_EOF
+	chmod 644 "$LFS/etc/pam.d/passwd" || return 1
+	chown 0:0 "$LFS/etc/pam.d/passwd" 2>/dev/null || true
+	_pam_passwd_ok
+}
+
 # _install_pkgs <list> [--skip-installed]
 # The flag is for stages that finish a target which may already hold some of
 # the packages, such as chapter 9 after a restore.  Without it every package
@@ -615,6 +644,7 @@ _install_pkgs() {
 		fi
 		_pam_su_fix || return 1
 		_pam_system_password_fix || return 1
+		_pam_passwd_fix || return 1
 		if _keep_going; then
 			_run_pkg "$name" "${_PKG_STAGE:-2}" || _fail_add "$name"
 		else
