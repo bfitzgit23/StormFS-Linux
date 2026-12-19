@@ -129,15 +129,18 @@ The base build is 64-bit only by default. For a multilib system:
 LFS_MULTILIB=1 sudo -E ./lfs-scripts/bootstrap.sh 2
 ```
 
-That builds gcc with `--enable-multilib --with-multilib-list=m32,m64` (see
-`lfs-scripts/pkgs/gcc/PKGBUILD`). Then:
+That asks for gcc with `--enable-multilib --with-multilib-list=m32,m64` (see
+`lfs-scripts/pkgs/gcc/PKGBUILD`). The multilib group now also handles a base
+that fell back to 64-bit only. Run:
 
 ```sh
 sudo MULTILIB=1 ./blfs-scripts/blfs.sh multilib
 ```
 
-`pkgs/lib32-glibc` is a second glibc pass with `CC="gcc -m32"` into
-`/usr/lib32`, and `manifest/lib32.conf` adds zlib, libpng, expat, libffi,
+The group first builds `lib32-gcc-bootstrap` (a temporary 32-bit libgcc and
+start files), then `pkgs/lib32-glibc` (second glibc pass with `CC="gcc -m32"`
+into `/usr/lib32`), then `gcc-multilib` (the real multilib `gcc` package, which
+replaces the base 64-bit only gcc). `manifest/lib32.conf` adds zlib, libpng, expat, libffi,
 pcre2, GLib, FreeType, fontconfig and the X client libraries (`libX11`,
 `libxcb`, `libXext`, `libXrender`, `libXfixes`, `libXi`, `libXtst`,
 `libXrandr`, `libXcursor`, `libXinerama`, `libXcomposite`, `libXdamage`,
@@ -148,8 +151,9 @@ and turns off `libmount` and `selinux` for the 32-bit build. These groups run
 after `x11`, and `blfs.sh all` does that order for you. `lib32-nvidia-utils`
 and the Wine 32-bit build use them.
 
-If gcc has no 32-bit support, `gcc -m32` fails during the first `lib32-`
-package. That error means the base was built without `LFS_MULTILIB=1`.
+If `gcc -m32 -print-libgcc-file-name` does not end in `/32/libgcc.a`, the
+`gcc-multilib` step has not installed yet; finish the `multilib` group before
+building other 32-bit packages.
 
 ## ISO
 

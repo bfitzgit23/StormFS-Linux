@@ -303,14 +303,15 @@ lines inside a group, because that order is the build order.
 
 ## 6. Multilib
 
-`MULTILIB=1` builds the 32-bit runtime. It is off by default and needs a base
-`gcc` with multilib support (`--enable-multilib --with-multilib-list=m32,m64`),
-plus `lib32-glibc` matching glibc `2.44`. 32-bit libraries go to `/usr/lib32`;
-64-bit ones stay in `/usr/lib`.
+`MULTILIB=1` builds the 32-bit runtime. It is off by default. 32-bit libraries
+go to `/usr/lib32`; 64-bit ones stay in `/usr/lib`.
 
 The group runs after `x11`, because the 32-bit X libraries link against
-libxcb and libX11. Build order: `lib32-glibc` (32-bit C library and dynamic
-loader), then `lib32-runtime`: zlib, libpng, expat, libffi, pcre2, glib,
+libxcb and libX11. Build order: `lib32-gcc-bootstrap` (temporary 32-bit libgcc
+and start files; the base gcc may be 64-bit only), `lib32-glibc` (32-bit C
+library and dynamic loader matching glibc `2.44`), `gcc-multilib` (rebuilds
+`gcc` with `--enable-multilib --with-multilib-list=m32,m64` and replaces the
+64-bit only base gcc), then `lib32-runtime`: zlib, libpng, expat, libffi, pcre2, glib,
 freetype, fontconfig, and the X client libraries (`libXau`, `libXdmcp`,
 `libxcb`, `libX11`, `libXext`, `libXrender`, `libXfixes`, `libXi`, `libXtst`,
 `libXrandr`, `libXcursor`, `libXinerama`, `libXcomposite`, `libXdamage`).
@@ -325,10 +326,11 @@ the set does not have: `-Dlibmount=disabled -Dselinux=disabled`. Its
 dependencies are zlib, libffi and pcre2, which is what the GLib page calls
 Required.
 
-Test the compiler first: `gcc -m32 -o /tmp/t /tmp/t.c && /tmp/t`.
-
-If that fails, the base `gcc` has no multilib: rebuild it with the options above
-and rerun the base stage. `lib32-nvidia-utils` needs only `lib32-glibc`, because
+Test the compiler after the group: `gcc -m32 -print-libgcc-file-name` must end
+in `/32/libgcc.a`, and `gcc -m32 -o /tmp/t /tmp/t.c && /tmp/t` must work. The
+`lib32-glibc` recipe keeps `gnu/stubs-32.h` and `gnu/lib-names-32.h` in
+`/usr/include/gnu`; `gcc-multilib` needs them for its 32-bit target libraries.
+`lib32-nvidia-utils` needs only `lib32-glibc`, because
 the driver ships its own 32-bit `libGL`, `libEGL` and `libnvidia-*`.
 
 The 32-bit X libraries link against `libxcb` and `libX11`, so the group runs

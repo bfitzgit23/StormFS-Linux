@@ -1,0 +1,79 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# Bootstrap 32-bit runtime support for glibc.
+#
+# The base gcc is built for 64-bit only.  Before lib32-glibc exists, the
+# installed compiler has no 32-bit libgcc.a and cannot link a 32-bit program,
+# so lib32-glibc cannot link its loader ("cannot find -lgcc").
+#
+# Build a temporary i686 cross compiler pass and its libgcc only (like the
+# LFS GCC pass 1), without a C library.  The files are kept under a private
+# path so they do not conflict with the real gcc package.  lib32-glibc uses
+# them with -B.  After lib32-glibc installs the 32-bit C library and headers,
+# the gcc-multilib package builds the real multilib gcc.
+
+pkgname=lib32-gcc-bootstrap
+pkgver=16.2.0
+pkgrel=1
+pkgdesc="Bootstrap 32-bit libgcc and start files for building lib32-glibc"
+arch=('x86_64')
+url="https://gcc.gnu.org/"
+license=('GPL-3.0-or-later' 'GPL-2.0-or-later' 'LGPL-2.1-or-later')
+depends=('gcc')
+makedepends=('gcc' 'binutils' 'make' 'glibc' 'gmp' 'mpfr' 'mpc'
+             'm4' 'bison' 'flex' 'gawk' 'sed' 'texinfo' 'perl')
+options=('!strip' '!debug')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz')
+sha256sums=('e6738e29597f733270731aa90600f37ffdc045079dfc27ec7e8192cc81085c3e')
+
+build() {
+	cd "$srcdir/gcc-$pkgver"
+
+	# Cross compiler for the 32-bit target; no target C library needed for
+	# the compiler pass or for libgcc.
+	mkdir -p build
+	cd build
+	../configure \
+		--target=i686-pc-linux-gnu \
+		--prefix=/usr \
+		--with-glibc-version=2.44 \
+		--with-newlib \
+		--without-headers \
+		--enable-default-pie \
+		--enable-default-ssp \
+		--disable-nls \
+		--disable-shared \
+		--disable-multilib \
+		--disable-threads \
+		--disable-libatomic \
+		--disable-libgomp \
+		--disable-libquadmath \
+		--disable-libssp \
+		--disable-libvtv \
+		--disable-libstdcxx \
+		--disable-decimal-float \
+		--disable-bootstrap \
+		--disable-fixincludes \
+		--with-system-zlib \
+		--enable-languages=c
+	make -j"$(nproc)" all-gcc all-target-libgcc
+}
+
+package() {
+	local stage="$srcdir/stage"
+	local libdir
+
+	cd "$srcdir/gcc-$pkgver/build"
+	rm -rf "$stage"
+	mkdir -p "$stage"
+	make DESTDIR="$stage" install-target-libgcc
+
+	libdir=$(find "$stage/usr/lib/gcc" -mindepth 2 -maxdepth 2 -type d | head -n1)
+	[ -n "$libdir" ] && [ -f "$libdir/libgcc.a" ] || {
+		echo "lib32-gcc-bootstrap: libgcc.a was not installed" >&2
+		exit 1
+	}
+
+	install -d "$pkgdir/usr/lib/stormfs/lib32-bootstrap"
+	cp -a "$libdir/." "$pkgdir/usr/lib/stormfs/lib32-bootstrap/"
+}

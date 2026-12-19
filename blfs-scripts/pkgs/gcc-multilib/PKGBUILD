@@ -1,0 +1,68 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# Multilib GCC for the 32-bit runtime.
+#
+# Rebuilds the base gcc with x86_64 and i686 targets once lib32-glibc has
+# installed the 32-bit C library, its start files and the gnu/stubs-32.h
+# header.  The package is named gcc and replaces the 64-bit only base gcc.
+# Without lib32-glibc first, the 32-bit target libraries cannot link.
+
+pkgname=gcc
+pkgver=16.2.0
+pkgrel=2
+pkgdesc="The GNU Compiler Collection (multilib: x86_64 and i686)"
+arch=('x86_64')
+url="https://gcc.gnu.org/"
+license=('GPL-3.0-or-later' 'GPL-2.0-or-later' 'LGPL-2.1-or-later' 'GFDL-1.3-or-later')
+depends=('glibc' 'lib32-glibc')
+makedepends=('binutils' 'make' 'gmp' 'mpfr' 'mpc' 'm4' 'bison' 'flex'
+             'gawk' 'gettext' 'grep' 'perl' 'python' 'sed' 'tar'
+             'texinfo' 'zstd')
+options=('!emptydirs' 'staticlibs' '!strip')
+source=('https://mirror.csclub.uwaterloo.ca/gnu/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz')
+sha256sums=('e6738e29597f733270731aa90600f37ffdc045079dfc27ec7e8192cc81085c3e')
+
+prepare() {
+	cd "$srcdir/gcc-$pkgver"
+
+	# Use /usr/lib as the 64-bit library directory.
+	sed -e '/m64=/s/lib64/lib/' -i.orig gcc/config/i386/t-linux64
+
+	mkdir -p build
+}
+
+build() {
+	cd "$srcdir/gcc-$pkgver/build"
+
+	CFLAGS=${CFLAGS/-Werror=format-security/}
+	CXXFLAGS=${CXXFLAGS/-Werror=format-security/}
+	export CFLAGS CXXFLAGS
+
+	../configure --prefix=/usr \
+		LD=ld \
+		--enable-languages=c,c++ \
+		--enable-default-pie \
+		--enable-default-ssp \
+		--enable-host-pie \
+		--enable-multilib \
+		--with-multilib-list=m32,m64 \
+		--disable-bootstrap \
+		--disable-fixincludes \
+		--with-system-zlib
+	make -j"$(nproc)"
+}
+
+package() {
+	cd "$srcdir/gcc-$pkgver/build"
+	make DESTDIR="$pkgdir" install
+
+	# LFS: traditional names and compatibility links.
+	ln -sf gcc "$pkgdir/usr/bin/cc"
+	install -d "$pkgdir/usr/lib"
+	ln -sf ../bin/cpp "$pkgdir/usr/lib/cpp"
+
+	# Let binutils find the GCC LTO plugin.
+	install -d "$pkgdir/usr/lib/bfd-plugins"
+	ln -sf ../../libexec/gcc/x86_64-pc-linux-gnu/"$pkgver"/liblto_plugin.so \
+		"$pkgdir/usr/lib/bfd-plugins/liblto_plugin.so"
+}

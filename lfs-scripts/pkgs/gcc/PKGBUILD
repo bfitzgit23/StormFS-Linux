@@ -108,10 +108,13 @@ package(){
   cd "${pkgname}-${pkgver}/build"
   make DESTDIR="${pkgdir}" install
 
-  # LFS: provide the traditional name of the C compiler
-  ln -sv gcc "${pkgdir}/usr/bin/cc"
+  	# LFS: provide the traditional name of the C compiler and the /usr/lib/cpp
+	# compatibility link.
+	ln -sv gcc "${pkgdir}/usr/bin/cc"
+	install -vdm755 "${pkgdir}/usr/lib"
+	ln -sv ../bin/cpp "${pkgdir}/usr/lib/cpp"
 
-  # Let binutils find the GCC LTO plugin
+	# Let binutils find the GCC LTO plugin
   install -vdm755 "${pkgdir}/usr/lib/bfd-plugins"
   ln -svf ../../libexec/gcc/"${CARCH}"-pc-linux-gnu/"${pkgver}"/liblto_plugin.so \
           "${pkgdir}/usr/lib/bfd-plugins"
