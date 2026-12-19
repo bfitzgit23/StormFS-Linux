@@ -1,0 +1,41 @@
+# Maintainer: StormFS <stormfs@localhost>
+#
+# The cpio package contains tools for archiving.
+#
+# dracut packs the initramfs with cpio.  The base LFS set does not include
+# cpio, so it is built here with the kernel support packages.
+
+pkgname=cpio
+pkgver=2.15
+pkgrel=1
+pkgdesc="The cpio package contains tools for archiving."
+arch=('x86_64')
+url="https://www.gnu.org/software/cpio/"
+license=('GPL-3.0-or-later')
+depends=('glibc')
+makedepends=('gcc' 'make')
+options=('!strip' '!debug')
+source=("https://ftp.gnu.org/gnu/cpio/cpio-$pkgver.tar.bz2")
+sha256sums=('937610b97c329a1ec9268553fb780037bcfff0dcffe9725ebc4fd9c1aa9075db')
+
+build() {
+	cd "$srcdir/cpio-$pkgver"
+
+	# Tell gcc the real argument types of the xstat function pointers.
+	sed -e "/^extern int (\*xstat)/s/()/(const char * restrict,  struct stat * restrict)/" \
+		-i src/extern.h
+	sed -e "/^int (\*xstat)/s/()/(const char * restrict,  struct stat * restrict)/" \
+		-i src/global.c
+
+	CFLAGS="$CFLAGS -fcommon" \
+	./configure \
+		--prefix=/usr \
+		--enable-mt \
+		--with-rmt=/usr/libexec/rmt
+	make
+}
+
+package() {
+	cd "$srcdir/cpio-$pkgver"
+	make DESTDIR="$pkgdir" install
+}
