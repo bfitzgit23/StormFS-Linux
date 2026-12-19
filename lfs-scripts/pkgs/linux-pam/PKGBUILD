@@ -32,11 +32,7 @@ source=("https://github.com/${pkgname}/${pkgname}/releases/download/v${pkgver}/L
 md5sums=('895e8adfa14af334f679bbeb28503f66'
          'ceb3dc248cb2f49a40904b93cb91db1b')
 noextract=("Linux-PAM-${pkgver}-docs.tar.xz")
-backup=('etc/pam.d/system-account'
-        'etc/pam.d/system-auth'
-        'etc/pam.d/system-session'
-        'etc/pam.d/system-password'
-        'etc/pam.d/other')
+backup=('etc/pam.d/other')
 
 prepare(){
   cd "Linux-PAM-${pkgver}"
@@ -61,43 +57,11 @@ package(){
   rm -rf "${pkgdir}/usr/lib/systemd"
   chmod -v 4755 "${pkgdir}/usr/sbin/unix_chkpwd"
 
-# /etc/pam.d files
+# /etc/pam.d files.  The system-* files belong to shadow: it ships the
+# final stack (pam_pwquality plus pam_unix with yescrypt).  Shipping them here
+# too makes pacman keep this older sha512 stack and put shadow's copy in
+# system-password.pacnew.
   install -vdm755 "${pkgdir}/etc/pam.d"
-  cat > "${pkgdir}/etc/pam.d/system-account" << "EOF"
-# Begin /etc/pam.d/system-account
-
-account   required    pam_unix.so
-
-# End /etc/pam.d/system-account
-EOF
-
-  cat > "${pkgdir}/etc/pam.d/system-auth" << "EOF"
-# Begin /etc/pam.d/system-auth
-
-auth      required    pam_unix.so
-auth      optional    pam_cap.so
-
-# End /etc/pam.d/system-auth
-EOF
-
-  cat > "${pkgdir}/etc/pam.d/system-session" << "EOF"
-# Begin /etc/pam.d/system-session
-
-session   required    pam_unix.so
-
-# End /etc/pam.d/system-session
-EOF
-
-  cat > "${pkgdir}/etc/pam.d/system-password" << "EOF"
-# Begin /etc/pam.d/system-password
-
-# use sha512 hash for encryption, use shadow, and use any previously
-# defined authentication token (chosen password) set by prior module
-password  required    pam_unix.so       sha512 shadow try_first_pass
-
-# End /etc/pam.d/system-password
-EOF
-
   cat > "${pkgdir}/etc/pam.d/other" << "EOF"
 # Begin /etc/pam.d/other
 

@@ -534,6 +534,48 @@ PAM_SU_EOF
 	_pam_su_ok
 }
 
+# The book's /etc/pam.d/system-password uses pam_pwquality and pam_unix with
+# yescrypt.  linux-pam used to ship an older sha512 stack under the same
+# name, and pacman kept it as a backup file, so the sha512 file stayed in
+# place.  Put the book's stack back when the pwquality line is missing.
+_pam_system_password_ok() {
+	grep -qs 'pam_pwquality\.so' "$LFS/etc/pam.d/system-password" &&
+		grep -qs 'yescrypt' "$LFS/etc/pam.d/system-password"
+}
+
+_pam_system_password_fix() {
+	_pam_system_password_ok && return 0
+	echo "==> repair: /etc/pam.d/system-password is not the book's stack"
+	mkdir -p "$LFS/etc/pam.d" || return 1
+	if [ -f "$LFS/etc/pam.d/system-password" ]; then
+		mkdir -p "$LFS/root" &&
+			cp -f "$LFS/etc/pam.d/system-password" "$LFS/root/pam.d-system-password.old" || return 1
+	fi
+	cat > "$LFS/etc/pam.d/system-password" <<'PAM_SYSPW_EOF'
+# Begin /etc/pam.d/system-password
+
+# check new passwords for strength (man pam_pwquality)
+password  required    pam_pwquality.so   authtok_type=UNIX retry=1 difok=1 \
+                                         minlen=8 dcredit=0 ucredit=0 \
+                                         lcredit=0 ocredit=0 minclass=1 \
+                                         maxrepeat=0 maxsequence=0 \
+                                         maxclassrepeat=0 gecoscheck=0 \
+                                         dictcheck=1 usercheck=1 \
+                                         enforcing=1 badwords="" \
+                                         dictpath=/usr/lib/cracklib/pw_dict
+
+# use yescrypt hash for encryption, use shadow, and try to use any
+# previously defined authentication token (chosen password) set by any
+# prior module.
+password  required    pam_unix.so        yescrypt shadow try_first_pass
+
+# End /etc/pam.d/system-password
+PAM_SYSPW_EOF
+	chmod 644 "$LFS/etc/pam.d/system-password" || return 1
+	chown 0:0 "$LFS/etc/pam.d/system-password" 2>/dev/null || true
+	_pam_system_password_ok
+}
+
 # _install_pkgs <list> [--skip-installed]
 # The flag is for stages that finish a target which may already hold some of
 # the packages, such as chapter 9 after a restore.  Without it every package
@@ -572,6 +614,7 @@ _install_pkgs() {
 			sh "$LFS_ROOT/layout.sh" || return 1
 		fi
 		_pam_su_fix || return 1
+		_pam_system_password_fix || return 1
 		if _keep_going; then
 			_run_pkg "$name" "${_PKG_STAGE:-2}" || _fail_add "$name"
 		else
