@@ -51,4 +51,13 @@ package(){
   ln -v -sf cracklib-words.xz "${pkgdir}/usr/share/dict/words"
   echo "linuxfromscratch" >> "${pkgdir}/usr/share/dict/cracklib-extra-words"
   install -v -m755 -d "${pkgdir}/usr/lib/cracklib"
+  # pam_pwquality (used by /etc/pam.d/system-password) needs a built
+  # dictionary at /usr/lib/cracklib/pw_dict.  Without it passwd fails with
+  # "Authentication token manipulation error".  Build it into the package
+  # here; a call to create-cracklib-dict after install is not enough.
+  xz -dc "${srcdir}/cracklib-words-${pkgver}.xz" > "${srcdir}/cracklib-words"
+  ./util/cracklib-format "${srcdir}/cracklib-words" \
+      "${pkgdir}/usr/share/dict/cracklib-extra-words" |
+    ./util/cracklib-packer "${pkgdir}/usr/lib/cracklib/pw_dict"
+  test -s "${pkgdir}/usr/lib/cracklib/pw_dict.pwd"
 }
