@@ -38,7 +38,9 @@ build() {
 		--prefix=/usr \
 		--sysconfdir=/etc \
 		--localstatedir=/var \
-		--libdir=/usr/lib
+		--libdir=/usr/lib \
+		--disable-documentation
+# Build without man pages: asciidoctor is not part of the base system.
 	make
 }
 
