@@ -35,6 +35,13 @@ prepare() {
 build() {
 	cd "$srcdir/glibc-$pkgver/build32"
 
+	# glibc defines its own fortification.  With the makepkg CFLAGS flag
+	# -Wp,-D_FORTIFY_SOURCE=3, misc/syslog.c stops with "inlining failed in
+	# call to 'always_inline' 'syslog'".  The 64-bit glibc recipe removes
+	# the flag in the same way.
+	CFLAGS=${CFLAGS/-Wp,-D_FORTIFY_SOURCE=3/}
+	export CFLAGS
+
 	# 32-bit pass.  --libdir and libc_cv_slibdir both point at /usr/lib32 so
 	# the 64-bit files in /usr/lib are never touched.
 	CC="gcc -m32" CXX="g++ -m32" \
