@@ -228,6 +228,8 @@ _base() {
 	_mountfs
 	_seed_target
 
+	# LFS_ONE builds one chapter 8 or 9 package: skip the chapter 7 part.
+	if [ -z "${LFS_ONE:-}" ]; then
 	echo "==> chapter 7: filesystem"
 	for name in changingowner kernfs creatingdirs createfiles; do
 		step=$STEPS/chapter07/$name.sh
@@ -239,6 +241,9 @@ _base() {
 		case $name in
 			''|chroot|changingowner|kernfs|creatingdirs|createfiles) continue ;;
 		esac
+		if [ -n "${LFS_ONE:-}" ] && [ "$LFS_ONE" != "$name" ]; then
+			continue
+		fi
 		step=$STEPS/chapter07/$name.sh
 		if [ ! -f "$step" ]; then
 			_pk=$(_pkgfile "$name")
@@ -276,7 +281,8 @@ _base() {
 		else
 			die "$name: the chapter 7 step failed; run '$0 2 $name' to build it again"
 		fi
-	done < "$STEPS/chapter07.order"
+		done < "$STEPS/chapter07.order"
+	fi
 
 	echo "==> chapter 8: basic system software"
 	_PKG_STAGE=2
