@@ -306,10 +306,63 @@ PAM_PASSWD_EOF
 	_pam_passwd_ok
 }
 
+# The repaired su and passwd include system-account, system-auth and
+# system-session.  If one of those files is missing or has no line for its
+# stack, PAM sees an empty stack and returns "Permission denied" again.
+_pam_system_files_ok() {
+	grep -qs 'account[[:space:]]\{1,\}required[[:space:]]\{1,\}pam_unix\.so' \
+		"$LFS/etc/pam.d/system-account" &&
+	grep -qs 'auth[[:space:]]\{1,\}required[[:space:]]\{1,\}pam_unix\.so' \
+		"$LFS/etc/pam.d/system-auth" &&
+	grep -qs 'session[[:space:]]\{1,\}required[[:space:]]\{1,\}pam_unix\.so' \
+		"$LFS/etc/pam.d/system-session"
+}
+
+_pam_system_files_fix() {
+	_pam_system_files_ok && return 0
+	echo "--> repair: /etc/pam.d/system-* files are missing or incomplete"
+	mkdir -p "$LFS/etc/pam.d" "$LFS/root" || return 1
+	for _f in system-account system-auth system-session; do
+		if [ -f "$LFS/etc/pam.d/$_f" ]; then
+			cp -f "$LFS/etc/pam.d/$_f" "$LFS/root/pam.d-$_f.old" || return 1
+		fi
+	done
+	cat > "$LFS/etc/pam.d/system-account" <<'PAM_SYSACCT_EOF'
+# Begin /etc/pam.d/system-account
+
+account   required    pam_unix.so
+
+# End /etc/pam.d/system-account
+PAM_SYSACCT_EOF
+	cat > "$LFS/etc/pam.d/system-auth" <<'PAM_SYSAUTH_EOF'
+# Begin /etc/pam.d/system-auth
+
+auth      optional    pam_cap.so
+auth      required    pam_unix.so
+
+# End /etc/pam.d/system-auth
+PAM_SYSAUTH_EOF
+	cat > "$LFS/etc/pam.d/system-session" <<'PAM_SYSSESS_EOF'
+# Begin /etc/pam.d/system-session
+
+session   required    pam_unix.so
+
+# End /etc/pam.d/system-session
+PAM_SYSSESS_EOF
+	chmod 644 "$LFS/etc/pam.d/system-account" \
+		"$LFS/etc/pam.d/system-auth" \
+		"$LFS/etc/pam.d/system-session" || return 1
+	chown 0:0 "$LFS/etc/pam.d/system-account" \
+		"$LFS/etc/pam.d/system-auth" \
+		"$LFS/etc/pam.d/system-session" 2>/dev/null || true
+	_pam_system_files_ok
+}
+
 _pam_repair() {
 	_pam_su_fix || return 1
 	_pam_system_password_fix || return 1
 	_pam_passwd_fix || return 1
+	_pam_system_files_fix || return 1
 }
 
 # --------------------------------------------------------------- chroot ------
