@@ -113,6 +113,7 @@ build_pkg() {
 	name=$1; dir=$2
 	[ -f "$dir/PKGBUILD" ] || { err "no PKGBUILD for $name"; return 1; }
 	ensure_mkpkg
+	_pam_repair || return 1
 	mkdir -p "$LFS/sources/blfs-ports/$name" "$LOGS/pkg"
 	rm -rf "$LFS/sources/blfs-ports/$name"
 	cp -a "$dir" "$LFS/sources/blfs-ports/$name"

@@ -193,6 +193,125 @@ run_step() {
 	fi
 }
 
+# ------------------------------------------------------------- pam files -----
+# The target can still have the upstream shadow /etc/pam.d/su and passwd files
+# from an older base build.  They include system-auth, which has no account or
+# password lines, so su and passwd stop with "Permission denied".  lfs-scripts
+# repairs these files before every package; do the same here.
+_pam_su_ok() {
+	grep -qs 'include[[:space:]]\{1,\}system-account' "$LFS/etc/pam.d/su"
+}
+
+_pam_su_fix() {
+	_pam_su_ok && return 0
+	echo "--> repair: /etc/pam.d/su has no 'account include system-account'"
+	mkdir -p "$LFS/etc/pam.d" || return 1
+	if [ -f "$LFS/etc/pam.d/su" ]; then
+		mkdir -p "$LFS/root" &&
+			cp -f "$LFS/etc/pam.d/su" "$LFS/root/pam.d-su.old" || return 1
+	fi
+	cat > "$LFS/etc/pam.d/su" <<'PAM_SU_EOF'
+# Begin /etc/pam.d/su
+
+# always allow root
+auth      sufficient  pam_rootok.so
+
+# Allow users in the wheel group to execute su without a password
+# disabled by default
+#auth      sufficient  pam_wheel.so trust use_uid
+
+# include system auth settings
+auth      include     system-auth
+
+# limit su to users in the wheel group
+# disabled by default
+#auth      required    pam_wheel.so use_uid
+
+# include system account settings
+account   include     system-account
+
+# Set default environment variables for the service user
+session   required    pam_env.so
+
+# include system session settings
+session   include     system-session
+
+# End /etc/pam.d/su
+PAM_SU_EOF
+	chmod 644 "$LFS/etc/pam.d/su" || return 1
+	chown 0:0 "$LFS/etc/pam.d/su" 2>/dev/null || true
+	_pam_su_ok
+}
+
+_pam_system_password_ok() {
+	grep -qs 'pam_pwquality\.so' "$LFS/etc/pam.d/system-password" &&
+		grep -qs 'yescrypt' "$LFS/etc/pam.d/system-password"
+}
+
+_pam_system_password_fix() {
+	_pam_system_password_ok && return 0
+	echo "--> repair: /etc/pam.d/system-password is not the book's stack"
+	mkdir -p "$LFS/etc/pam.d" || return 1
+	if [ -f "$LFS/etc/pam.d/system-password" ]; then
+		mkdir -p "$LFS/root" &&
+			cp -f "$LFS/etc/pam.d/system-password" "$LFS/root/pam.d-system-password.old" || return 1
+	fi
+	cat > "$LFS/etc/pam.d/system-password" <<'PAM_SYSPW_EOF'
+# Begin /etc/pam.d/system-password
+
+# check new passwords for strength (man pam_pwquality)
+password  required    pam_pwquality.so   authtok_type=UNIX retry=1 difok=1 \
+                                         minlen=8 dcredit=0 ucredit=0 \
+                                         lcredit=0 ocredit=0 minclass=1 \
+                                         maxrepeat=0 maxsequence=0 \
+                                         maxclassrepeat=0 gecoscheck=0 \
+                                         dictcheck=1 usercheck=1 \
+                                         enforcing=1 badwords="" \
+                                         dictpath=/usr/lib/cracklib/pw_dict
+
+# use yescrypt hash for encryption, use shadow, and try to use any
+# previously defined authentication token (chosen password) set by any
+# prior module.
+password  required    pam_unix.so        yescrypt shadow try_first_pass
+
+# End /etc/pam.d/system-password
+PAM_SYSPW_EOF
+	chmod 644 "$LFS/etc/pam.d/system-password" || return 1
+	chown 0:0 "$LFS/etc/pam.d/system-password" 2>/dev/null || true
+	_pam_system_password_ok
+}
+
+_pam_passwd_ok() {
+	grep -qs 'password[[:space:]]\{1,\}include[[:space:]]\{1,\}system-password' \
+		"$LFS/etc/pam.d/passwd"
+}
+
+_pam_passwd_fix() {
+	_pam_passwd_ok && return 0
+	echo "--> repair: /etc/pam.d/passwd does not include system-password"
+	mkdir -p "$LFS/etc/pam.d" || return 1
+	if [ -f "$LFS/etc/pam.d/passwd" ]; then
+		mkdir -p "$LFS/root" &&
+			cp -f "$LFS/etc/pam.d/passwd" "$LFS/root/pam.d-passwd.old" || return 1
+	fi
+	cat > "$LFS/etc/pam.d/passwd" <<'PAM_PASSWD_EOF'
+# Begin /etc/pam.d/passwd
+
+password  include     system-password
+
+# End /etc/pam.d/passwd
+PAM_PASSWD_EOF
+	chmod 644 "$LFS/etc/pam.d/passwd" || return 1
+	chown 0:0 "$LFS/etc/pam.d/passwd" 2>/dev/null || true
+	_pam_passwd_ok
+}
+
+_pam_repair() {
+	_pam_su_fix || return 1
+	_pam_system_password_fix || return 1
+	_pam_passwd_fix || return 1
+}
+
 # --------------------------------------------------------------- chroot ------
 _mounts() {
 	for m in dev proc sys run; do
