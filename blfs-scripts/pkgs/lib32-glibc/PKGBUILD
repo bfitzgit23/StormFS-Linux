@@ -92,12 +92,19 @@ package() {
 	install -m 0644 "$srcdir/stubs-32.h" "$pkgdir/usr/include/gnu/stubs-32.h"
 	install -m 0644 "$srcdir/lib-names-32.h" \
 		"$pkgdir/usr/include/gnu/lib-names-32.h"
-	rm -rf "$pkgdir"/usr/lib32/*.a
+	# Remove the static archives, but keep libc_nonshared.a: the
+	# /usr/lib32/libc.so linker script names it for every 32-bit link.
+	find "$pkgdir/usr/lib32" -maxdepth 1 -name '*.a' ! -name '*_nonshared.a' -delete
 
 	# The loader has to be reachable at the path 32-bit binaries record.
 	[ -e "$pkgdir/usr/lib32/ld-linux.so.2" ] || \
 		ln -sf "$(ls -1 "$pkgdir"/usr/lib32/ld-*.so | head -n1 | xargs basename)" \
 			"$pkgdir/usr/lib32/ld-linux.so.2"
+
+	# gcc -m32 records /lib/ld-linux.so.2, which is /usr/lib/ld-linux.so.2
+	# on the merged-/usr tree.  Put the loader there as well.
+	install -d "$pkgdir/usr/lib"
+	ln -sf ../lib32/ld-linux.so.2 "$pkgdir/usr/lib/ld-linux.so.2"
 
 	# Let the 64-bit ldconfig see the 32-bit directory.
 	install -d "$pkgdir/etc/ld.so.conf.d"
