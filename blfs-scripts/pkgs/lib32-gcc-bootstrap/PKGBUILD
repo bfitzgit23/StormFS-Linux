@@ -29,10 +29,15 @@ sha256sums=('e6738e29597f733270731aa90600f37ffdc045079dfc27ec7e8192cc81085c3e')
 build() {
 	cd "$srcdir/gcc-$pkgver"
 
-	# GCC 16 triggers -Werror=format-security in libcpp with our CFLAGS.
-	CFLAGS=${CFLAGS/-Werror=format-security/}
-	CXXFLAGS=${CXXFLAGS/-Werror=format-security/}
-	export CFLAGS CXXFLAGS
+	# This cross compiler targets i686, so the x86-64 makepkg CFLAGS must not
+	# reach the target compiler or target libgcc.  Plain -O2 also avoids the
+	# GCC 16 libcpp -Werror=format-security failure.
+	CFLAGS="-O2"
+	CXXFLAGS="-O2"
+	CFLAGS_FOR_TARGET="-O2"
+	CXXFLAGS_FOR_TARGET="-O2"
+	LDFLAGS_FOR_TARGET=""
+	export CFLAGS CXXFLAGS CFLAGS_FOR_TARGET CXXFLAGS_FOR_TARGET LDFLAGS_FOR_TARGET
 
 	# Cross compiler for the 32-bit target; no target C library needed for
 	# the compiler pass or for libgcc.
