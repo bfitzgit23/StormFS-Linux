@@ -46,10 +46,17 @@ build() {
 	# the 64-bit files in /usr/lib are never touched.
 	# Link against the bootstrap 32-bit libgcc and start files until the
 	# real multilib gcc is built (pkgs/gcc-multilib, after lib32-glibc).
+	# The bootstrap has no libgcc_eh.a (--disable-shared puts the unwind
+	# code in libgcc.a), but the linker asks for -lgcc_eh.  Give it the
+	# same archive under that name in a build-only directory.
+	mkdir -p "$srcdir/lib32-link"
+	ln -sf /usr/lib/stormfs/lib32-bootstrap/libgcc.a \
+		"$srcdir/lib32-link/libgcc_eh.a"
+
 	# GCC 16 links libatomic by default (gcc 16 -flink-libatomic); there is
 	# no 32-bit libatomic yet, and glibc does not need it, so turn it off.
-	CC="gcc -m32 -B/usr/lib/stormfs/lib32-bootstrap/ -fno-link-libatomic" \
-	CXX="g++ -m32 -B/usr/lib/stormfs/lib32-bootstrap/ -fno-link-libatomic" \
+	CC="gcc -m32 -B/usr/lib/stormfs/lib32-bootstrap/ -L$srcdir/lib32-link -fno-link-libatomic" \
+	CXX="g++ -m32 -B/usr/lib/stormfs/lib32-bootstrap/ -L$srcdir/lib32-link -fno-link-libatomic" \
 	../configure \
 		--host=i686-pc-linux-gnu \
 		--build=x86_64-pc-linux-gnu \
