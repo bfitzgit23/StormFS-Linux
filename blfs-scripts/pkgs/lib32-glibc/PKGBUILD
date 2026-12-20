@@ -46,8 +46,10 @@ build() {
 	# the 64-bit files in /usr/lib are never touched.
 	# Link against the bootstrap 32-bit libgcc and start files until the
 	# real multilib gcc is built (pkgs/gcc-multilib, after lib32-glibc).
-	CC="gcc -m32 -B/usr/lib/stormfs/lib32-bootstrap/" \
-	CXX="g++ -m32 -B/usr/lib/stormfs/lib32-bootstrap/" \
+	# GCC 16 links libatomic by default (gcc 16 -flink-libatomic); there is
+	# no 32-bit libatomic yet, and glibc does not need it, so turn it off.
+	CC="gcc -m32 -B/usr/lib/stormfs/lib32-bootstrap/ -fno-link-libatomic" \
+	CXX="g++ -m32 -B/usr/lib/stormfs/lib32-bootstrap/ -fno-link-libatomic" \
 	../configure \
 		--host=i686-pc-linux-gnu \
 		--build=x86_64-pc-linux-gnu \

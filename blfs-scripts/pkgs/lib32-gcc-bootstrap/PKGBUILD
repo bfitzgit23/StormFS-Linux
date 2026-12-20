@@ -100,4 +100,9 @@ package() {
 
 	install -d "$pkgdir/usr/lib/stormfs/lib32-bootstrap"
 	cp -a "$libdir/." "$pkgdir/usr/lib/stormfs/lib32-bootstrap/"
+
+	# --disable-shared puts the unwind objects into libgcc.a and does not
+	# create libgcc_eh.a.  The driver still asks for -lgcc_eh, so link it to
+	# libgcc.a (same fix as the LFS GCC pass 1 step).
+	ln -sf libgcc.a "$pkgdir/usr/lib/stormfs/lib32-bootstrap/libgcc_eh.a"
 }
