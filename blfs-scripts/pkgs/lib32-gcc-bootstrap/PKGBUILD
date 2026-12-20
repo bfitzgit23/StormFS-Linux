@@ -29,6 +29,11 @@ sha256sums=('e6738e29597f733270731aa90600f37ffdc045079dfc27ec7e8192cc81085c3e')
 build() {
 	cd "$srcdir/gcc-$pkgver"
 
+	# GCC 16 triggers -Werror=format-security in libcpp with our CFLAGS.
+	CFLAGS=${CFLAGS/-Werror=format-security/}
+	CXXFLAGS=${CXXFLAGS/-Werror=format-security/}
+	export CFLAGS CXXFLAGS
+
 	# Cross compiler for the 32-bit target; no target C library needed for
 	# the compiler pass or for libgcc.
 	mkdir -p build
