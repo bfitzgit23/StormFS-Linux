@@ -44,6 +44,14 @@ build() {
 	printf '#!/bin/sh\nexec /usr/bin/as --32 "$@"\n' > "$srcdir/as32"
 	chmod +x "$srcdir/as32"
 
+	# Target libgcc calls i686-pc-linux-gnu-ar/ranlib.  Point those names at
+	# the host binutils tools in a build-only directory.
+	mkdir -p "$srcdir/bin"
+	for tool in ar ranlib nm strip objdump objcopy readelf size strings; do
+		ln -sf "/usr/bin/$tool" "$srcdir/bin/i686-pc-linux-gnu-$tool"
+	done
+	export PATH="$srcdir/bin:$PATH"
+
 	# Cross compiler for the 32-bit target; no target C library needed for
 	# the compiler pass or for libgcc.
 	mkdir -p build
