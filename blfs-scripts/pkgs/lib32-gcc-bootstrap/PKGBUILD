@@ -39,6 +39,11 @@ build() {
 	LDFLAGS_FOR_TARGET=""
 	export CFLAGS CXXFLAGS CFLAGS_FOR_TARGET CXXFLAGS_FOR_TARGET LDFLAGS_FOR_TARGET
 
+	# The host assembler is x86_64 and defaults to 64-bit mode.  An i686 target
+	# compiler does not pass --32 by itself, so give it a wrapper that does.
+	printf '#!/bin/sh\nexec /usr/bin/as --32 "$@"\n' > "$srcdir/as32"
+	chmod +x "$srcdir/as32"
+
 	# Cross compiler for the 32-bit target; no target C library needed for
 	# the compiler pass or for libgcc.
 	mkdir -p build
@@ -46,6 +51,7 @@ build() {
 	../configure \
 		--target=i686-pc-linux-gnu \
 		--prefix=/usr \
+		--with-as="$srcdir/as32" \
 		--with-glibc-version=2.44 \
 		--with-newlib \
 		--without-headers \
